@@ -646,6 +646,27 @@ section.guide h2{scroll-margin-top:12px}
 .m2-tbl th{background:var(--paper);font-weight:400}
 .m2-tbl th.pk{font-weight:700;text-decoration:underline}
 .m2-tbl .hl{background:color-mix(in srgb,var(--mark) 30%,var(--card))}
+/* ---- 学びやすさの仕上げ ---- */
+.page-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.page-tools .back-nav{margin:0}
+.page-tools-r{display:flex;gap:6px;margin-left:auto}
+.tool-btn{min-height:40px;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
+.practice-result .mascot,.practice-result svg.mascot{width:96px!important;height:auto!important}
+.practice-result>svg:first-child{max-width:96px;max-height:110px}
+.res-secs{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;text-align:left}
+.res-secs div{display:flex;justify-content:space-between;gap:6px;background:var(--paper);border-radius:10px;padding:6px 10px;font-size:13px}
+.res-secs b.good{color:var(--good)}.res-secs b.bad{color:var(--bad)}
+.missed{width:100%;text-align:left;display:grid;gap:6px}
+.miss-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+.miss-item summary{cursor:pointer;font-size:14px;line-height:1.5}
+.miss-item p{margin:6px 0 0;font-size:14px}
+.miss-item .mine{color:var(--bad);font-weight:700}
+.miss-item .right{color:var(--good);font-weight:700}
+.res-tip{text-align:left;width:100%}
+.guess-btn{margin-top:8px;font-size:13px;min-height:40px;border-style:dashed}
+.rec-card{border-left:6px solid var(--c);gap:6px}
+.rec-card .rec-sec{font-size:20px;font-weight:700;color:var(--c);margin:0}
 /* ---- 見やすさの修正 ---- */
 .cardslink{color:var(--ink)}
 .tabs button{white-space:nowrap;letter-spacing:-.02em}
@@ -695,30 +716,31 @@ section.guide h2{scroll-margin-top:12px}
   </div>
 </nav>
 
-<script src="data.js?v=52"></script>
-<script src="visuals.js?v=52"></script>
-<script src="glossary.js?v=52"></script>
-<script src="terms.js?v=52"></script>
-<script src="terms2.js?v=52"></script>
-<script src="terms3.js?v=52"></script>
-<script src="dbterms.js?v=52"></script>
-<script src="usage.js?v=52"></script>
-<script src="lessons2.js?v=52"></script>
-<script src="motion.js?v=52"></script>
-<script src="motion2.js?v=52"></script>
-<script src="motion3.js?v=52"></script>
-<script src="motion4.js?v=52"></script>
-<script src="motion5.js?v=52"></script>
-<script src="motion6.js?v=52"></script>
-<script src="motion7.js?v=52"></script>
-<script src="guide.js?v=52"></script>
-<script src="questions.js?v=52"></script>
-<script src="balance.js?v=52"></script>
-<script src="app.js?v=52"></script>
-<script src="extras.js?v=52"></script>
-<script src="learn.js?v=52"></script>
-<script src="layout.js?v=52"></script>
-<script src="reference.js?v=52"></script>
+<script src="data.js?v=53"></script>
+<script src="visuals.js?v=53"></script>
+<script src="glossary.js?v=53"></script>
+<script src="terms.js?v=53"></script>
+<script src="terms2.js?v=53"></script>
+<script src="terms3.js?v=53"></script>
+<script src="dbterms.js?v=53"></script>
+<script src="usage.js?v=53"></script>
+<script src="lessons2.js?v=53"></script>
+<script src="motion.js?v=53"></script>
+<script src="motion2.js?v=53"></script>
+<script src="motion3.js?v=53"></script>
+<script src="motion4.js?v=53"></script>
+<script src="motion5.js?v=53"></script>
+<script src="motion6.js?v=53"></script>
+<script src="motion7.js?v=53"></script>
+<script src="guide.js?v=53"></script>
+<script src="questions.js?v=53"></script>
+<script src="balance.js?v=53"></script>
+<script src="app.js?v=53"></script>
+<script src="extras.js?v=53"></script>
+<script src="learn.js?v=53"></script>
+<script src="layout.js?v=53"></script>
+<script src="reference.js?v=53"></script>
+<script src="polish.js?v=53"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

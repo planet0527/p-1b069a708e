@@ -343,13 +343,24 @@ function renderPractice(){
     const pass = st.ok >= Math.ceil(st.list.length * 0.6);
     if(st.ok === st.list.length) setTimeout(confetti, 150);
     p.style.alignItems = "center"; p.style.textAlign = "center";
-    p.innerHTML = `${mascot(pass ? "happy" : "normal", "bob")}<span class="phase">${st.ok === st.list.length ? "全問正解！" : pass ? "合格ライン（6割）クリア！" : "あと少し！"}</span>
+    const ans = st.answers || [], bySec = {};
+    st.list.forEach((x, k) => { const name = x.term ? "用語クイズ" : (secOf(x.sec)?.title || "その他"); const o = bySec[name] ||= {ok:0, n:0}; o.n++; if(ans[k] === x.a) o.ok++; });
+    const guess = st.guess || [];
+    const missRow = x => { const k = st.list.indexOf(x), mine = ans[k];
+      return `<details class="miss-item"><summary>${esc(x.q.length > 70 ? x.q.slice(0,70)+"…" : x.q)}</summary>
+        <p>${Number.isInteger(mine) && mine !== x.a ? `<span class="mine">あなたの答え：${esc(x.opts[mine])}</span><br>` : ""}<span class="right">正解：${esc(x.opts[x.a])}</span></p><p class="small">${esc(x.exp || "")}</p></details>`; };
+    p.classList.add("practice-result");
+    p.innerHTML = `${mascot(pass ? "happy" : "normal", "bob")}<span class="phase">${st.ok === st.list.length && !guess.length ? "全問正解！" : pass ? "合格ライン（6割）クリア！" : "あと少し！"}</span>
       <span class="big">${st.ok}<span style="font-size:22px"> / ${st.list.length}</span></span>
-      ${st.miss.length ? `<div class="missed" style="text-align:left;width:100%"><b>間違えた問題</b>${st.miss.map(q=>`<div>${esc(q.q.length > 60 ? q.q.slice(0,60)+"…" : q.q)}<br>→ <b>${esc(q.opts[q.a])}</b></div>`).join("")}</div>` : ""}`;
+      <div class="res-secs">${Object.entries(bySec).map(([n, o]) => `<div><span>${n}</span><b class="${o.ok === o.n ? "good" : o.ok / o.n < .6 ? "bad" : ""}">${o.ok}/${o.n}</b></div>`).join("")}</div>
+      ${st.miss.length ? `<div class="missed"><b>間違えた問題（タップで解説）</b>${st.miss.map(missRow).join("")}</div>` : ""}
+      ${guess.length ? `<div class="missed"><b>勘で当たった問題</b><p class="small muted">正解でも、理由を説明できない問題は間違いノートに入れました。</p>${guess.map(missRow).join("")}</div>` : ""}
+      <p class="small muted res-tip">${st.miss.length + guess.length ? "間違えた直後の解き直しがいちばん記憶に残ります。下のボタンから、もう一度解いてみましょう。" : "全部わかったなら、別の分野や「未回答だけ」に進みましょう。"}</p>`;
     const btns = document.createElement("div");
     btns.style.cssText = "display:grid;gap:10px;width:100%";
-    if(st.miss.length){ const b = document.createElement("button"); b.type="button"; b.className="btn primary"; b.textContent=`間違えた${st.miss.length}問だけもう一度`; b.onclick=()=>{ PR.set = {list: shuffle(st.miss), i:0, ok:0, miss:[]}; render(); }; btns.appendChild(b); }
-    const again = document.createElement("button"); again.type="button"; again.className="btn" + (st.miss.length ? "" : " primary"); again.textContent=`同じ条件で次の${PR.count || 10}問`; again.onclick=startPractice;
+    const redo = [...st.miss, ...(st.guess || []).filter(x => !st.miss.includes(x))];
+    if(redo.length){ const b = document.createElement("button"); b.type="button"; b.className="btn primary"; b.textContent=`間違えた・勘の${redo.length}問をもう一度`; b.onclick=()=>{ PR.set = {list: shuffle(redo), i:0, ok:0, miss:[]}; render(); }; btns.appendChild(b); }
+    const again = document.createElement("button"); again.type="button"; again.className="btn" + (redo.length ? "" : " primary"); again.textContent=`同じ条件で次の${PR.count || 10}問`; again.onclick=startPractice;
     btns.appendChild(again);
     const back = document.createElement("button"); back.type="button"; back.className="btn"; back.textContent="条件を変える"; back.onclick=()=>{ PR.set = null; render(); };
     btns.appendChild(back);
@@ -372,9 +383,18 @@ function renderPractice(){
     if(ok){ st.ok++; S.practice.ok++; gainXP(4); } else { st.miss.push(q); gainXP(1); }
     save(); checkMissions();
     next.hidden = false;
-    return `<p class="xp-pop">+${ok?4:1} XP</p>`;
+    return `<p class="xp-pop">+${ok?4:1} XP</p>${ok ? `<button type="button" class="btn guess-btn" data-guess>実は勘で当たった → 復習に回す</button>` : ""}`;
   }, `<p>${gl(q.exp)}</p>`, st.answers[st.i]));
   if(Number.isInteger(st.answers[st.i])) next.hidden = false;
+  /* 勘で当たった問題は「わかった」と区別して、間違いノートに回す（メタ認知） */
+  p.addEventListener("click", e => {
+    const g = e.target.closest("[data-guess]");
+    if(!g) return;
+    st.guess ||= [];
+    if(!st.guess.includes(q)) st.guess.push(q);
+    if(S.log?.[q.id]){ S.log[q.id].last = 0; save(); }
+    g.disabled = true; g.textContent = "✓ 間違いノートに入れました。あとで解き直そう";
+  });
   next.onclick = () => { st.i++; render(); };
   p.appendChild(next);
   const settings = document.createElement("button");

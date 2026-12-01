@@ -351,7 +351,7 @@ function render(){
   let fn = ROUTES[v];
   if(v.startsWith("lesson-")) fn = () => renderLesson(v.slice(7));
   if(!fn){ v = "home"; fn = renderHome; }
-  const tab = (v.startsWith("lesson-") || v === "terms" || v === "glossary" || v === "practice" || v === "notebook") ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result") ? "home" : v;
+  const tab = (v.startsWith("lesson-") || v === "terms" || v === "glossary") ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook") ? "home" : v;
   document.querySelectorAll(".tabs button").forEach(b => { if(b.dataset.tab === tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   app.innerHTML = "";
   app.style.removeProperty("--sec");
@@ -810,6 +810,7 @@ function renderDrill(){
     if(ok && DR.streak > 0 && DR.streak % 5 === 0) toast(`計算 ${DR.streak}問連続正解！`);
     checkMissions(); save();
     next.hidden = false;
+    const tp = panel.querySelector(".drill-trap"); if(tp) tp.hidden = false;
     return `<p class="xp-pop">+${ok?6:1} XP</p>`;
   }, "", p.choice));
   const sol = document.createElement("div");
@@ -817,7 +818,9 @@ function renderDrill(){
   sol.style.cssText = "background:var(--paper);border:0;padding:12px";
   sol.innerHTML = `<b>解き方</b>`;
   sol.appendChild(stepper({list:p.steps}, "ヒントを1つずつ見る", gl));
-  sol.insertAdjacentHTML("beforeend", `<p class="small muted">ひっかけ注意：${p.trap}</p>`);
+  const trap = document.createElement("p");
+  trap.className = "small muted drill-trap"; trap.textContent = "ひっかけ注意：" + p.trap; trap.hidden = !Number.isInteger(p.choice);
+  sol.appendChild(trap);
   panel.appendChild(sol);
   next.onclick = () => { newDrill(); render(); };
   panel.appendChild(next);
