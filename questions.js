@@ -348,7 +348,7 @@ function renderPractice(){
     const guess = st.guess || [];
     const missRow = x => { const k = st.list.indexOf(x), mine = ans[k];
       return `<details class="miss-item"><summary>${esc(x.q.length > 70 ? x.q.slice(0,70)+"…" : x.q)}</summary>
-        <p>${Number.isInteger(mine) && mine !== x.a ? `<span class="mine">あなたの答え：${esc(x.opts[mine])}</span><br>` : ""}<span class="right">正解：${esc(x.opts[x.a])}</span></p><p class="small">${esc(x.exp || "")}</p></details>`; };
+        <p>${Number.isInteger(mine) && mine !== x.a ? `<span class="mine">あなたの答え：${esc(x.opts[mine])}</span><br>` : ""}<span class="right">正解：${esc(x.opts[x.a])}</span></p><p class="small">${esc(x.exp || "")}</p>${typeof optionNotes === "function" ? optionNotes(x) : ""}</details>`; };
     p.classList.add("practice-result");
     p.innerHTML = `${mascot(pass ? "happy" : "normal", "bob")}<span class="phase">${st.ok === st.list.length && !guess.length ? "全問正解！" : pass ? "合格ライン（6割）クリア！" : "あと少し！"}</span>
       <span class="big">${st.ok}<span style="font-size:22px"> / ${st.list.length}</span></span>
@@ -383,7 +383,7 @@ function renderPractice(){
     if(ok){ st.ok++; S.practice.ok++; gainXP(4); } else { st.miss.push(q); gainXP(1); }
     save(); checkMissions();
     next.hidden = false;
-    const more = (typeof scheduleNote === "function" ? scheduleNote(q) : "") + (typeof optionNotes === "function" ? optionNotes(q) : "");
+    const more = typeof scheduleNote === "function" ? scheduleNote(q) : "";
     return `<p class="xp-pop">+${ok?4:1} XP</p>${more}${ok ? `<button type="button" class="btn guess-btn" data-guess>実は勘で当たった → 復習に回す</button>` : ""}`;
   }, `<p>${gl(q.exp)}</p>`, st.answers[st.i]));
   if(Number.isInteger(st.answers[st.i])) next.hidden = false;

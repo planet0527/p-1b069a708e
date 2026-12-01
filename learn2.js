@@ -36,8 +36,22 @@ const termByName = name => {
   return TERMS.find(t => t.t === n) || TERMS.find(t => t.t.split(/[・と]/).includes(n)) || null;
 };
 const firstSentence = s => { const m = String(s).match(/^.*?。/); return m ? m[0] : String(s); };
+const sigOf = opts => opts.map(String).slice().sort().join("|");
+let WHYSIG = null;
+const whyFor = q => {
+  if(typeof WHY === "undefined") return null;
+  if(q.id && WHY[q.id]) return WHY[q.id];
+  if(!WHYSIG && typeof QBANK !== "undefined"){ WHYSIG = {}; QBANK.forEach(x => { if(WHY[x.id]) WHYSIG[sigOf(x.opts)] = WHY[x.id]; });
+    if(typeof CARDS !== "undefined") CARDS.forEach((c, i) => { if(c.quiz && WHY["c:" + i]) WHYSIG[sigOf(c.quiz.opts)] = WHY["c:" + i]; }); }
+  return WHYSIG && WHYSIG[sigOf(q.opts)] || null;
+};
 window.optionNotes = q => {
   if(!q || !Array.isArray(q.opts)) return "";
+  const why = whyFor(q);
+  if(why){
+    const rows = q.opts.map((o, k) => why[o] ? `<div class="${k === q.a ? "ok" : ""}"><dt>${k === q.a ? "✓ " : ""}${o}</dt><dd>${why[o]}</dd></div>` : "").filter(Boolean);
+    if(rows.length >= 2) return `<details class="opt-notes"><summary>ほかの選択肢はどういう意味？（くらべて覚える）</summary><dl>${rows.join("")}</dl></details>`;
+  }
   const rows = q.opts.map((o, k) => {
     const key = String(o).trim(), t = termByName(key);
     const g = typeof GLOSS !== "undefined" && GLOSS[key];
@@ -47,6 +61,24 @@ window.optionNotes = q => {
   if(rows.length < 2) return "";
   return `<details class="opt-notes"><summary>ほかの選択肢はどういう意味？（くらべて覚える）</summary><dl>${rows.join("")}</dl></details>`;
 };
+
+/* 問題文から問題IDを探す（同じ選択肢の組をもつ別の問題と取り違えないため） */
+let TEXT2ID = null;
+const idOfText = html => {
+  if(!TEXT2ID){ TEXT2ID = new Map();
+    if(typeof QBANK !== "undefined") QBANK.forEach(x => TEXT2ID.set(x.q, x.id));
+    if(typeof CARDS !== "undefined") CARDS.forEach((c, i) => { if(c.quiz) TEXT2ID.set(c.quiz.q, "c:" + i); }); }
+  const plain = String(html).replace(/<span class="abbr">.*?<\/span>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+  return TEXT2ID.get(plain) || null;
+};
+/* どの画面の4択でも、答えた後に表示する（レッスン・復習ボックス・ボス戦・問題演習） */
+if(typeof quiz === "function"){
+  const baseQuiz = quiz;
+  quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
+    const id = idOfText(qHTML);
+    return baseQuiz(qHTML, opts, ans, (ok, i) => (onAnswer ? onAnswer(ok, i) || "" : "") + optionNotes({opts, a:ans, id}), expHTML, prev);
+  };
+}
 
 /* ---------- 3. いまの実力（推定） ---------- */
 const FIELD = {tech:{name:"テクノロジ系", n:41, secs:["basic","hw","sys","db","nw","sec","dev"]}, mgmt:{name:"マネジメント系", n:7, secs:["mgmt"]}, strat:{name:"ストラテジ系", n:12, secs:["sysst","st"]}};

@@ -61,7 +61,7 @@ function renderNotebook(){
   });
   p.appendChild(list);
   const det = document.createElement("details");
-  det.innerHTML = `<summary style="cursor:pointer;font-weight:700;color:var(--accent)">問題と答えを一覧で見る</summary><div class="missed" style="margin-top:8px">${qs.map(q=>`<div>${esc(q.q)}<br>→ <b>${esc(q.opts[q.a])}</b></div>`).join("")}</div>`;
+  det.innerHTML = `<summary style="cursor:pointer;font-weight:700;color:var(--accent)">問題と答えを一覧で見る</summary><div class="missed" style="margin-top:8px">${qs.map(q=>`<div>${esc(q.q)}<br>→ <b>${esc(q.opts[q.a])}</b>${typeof optionNotes === "function" ? optionNotes(q) : ""}</div>`).join("")}</div>`;
   p.appendChild(det);
 }
 
@@ -231,7 +231,7 @@ function mockResult(){
   w.className = "panel";
   w.innerHTML = `<div class="row between"><h2>間違えた問題</h2><span class="pill bad num">${wrong.length}問</span></div>
     <p class="small muted">間違えた問題は間違いノートに入りました。</p>
-    <details><summary style="cursor:pointer;font-weight:700;color:var(--accent)">解説を見る</summary><div class="missed" style="margin-top:8px">${wrong.map(x=>`<div>${esc(x.q.q)}<br><span class="small">あなたの答え：${x.a===null?"未解答":esc(x.q.opts[x.a])}</span><br>→ 正解 <b>${esc(x.q.opts[x.q.a])}</b><br><span class="small muted">${esc(x.q.exp||"")}</span></div>`).join("")}</div></details>`;
+    <details><summary style="cursor:pointer;font-weight:700;color:var(--accent)">解説を見る</summary><div class="missed" style="margin-top:8px">${wrong.map(x=>`<div>${esc(x.q.q)}<br><span class="small">あなたの答え：${x.a===null?"未解答":esc(x.q.opts[x.a])}</span><br>→ 正解 <b>${esc(x.q.opts[x.q.a])}</b><br><span class="small muted">${esc(x.q.exp||"")}</span>${typeof optionNotes === "function" ? optionNotes(x.q) : ""}</div>`).join("")}</div></details>`;
   const b1 = document.createElement("button"); b1.type="button"; b1.className="btn primary wide"; b1.textContent="間違えた問題を解き直す"; b1.onclick=()=>startSet(wrong.map(x=>x.q).slice(0,10));
   const b2 = document.createElement("button"); b2.type="button"; b2.className="btn wide"; b2.textContent="もう一度模擬試験を受ける"; b2.onclick=()=>{ S.mockCur = newMock(); save(); go("#mock"); };
   if(wrong.length) w.appendChild(b1);
