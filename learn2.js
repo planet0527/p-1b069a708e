@@ -40,9 +40,10 @@ const sigOf = opts => opts.map(String).slice().sort().join("|");
 let WHYSIG = null;
 const whyFor = q => {
   if(typeof WHY === "undefined") return null;
-  if(q.id && WHY[q.id]) return WHY[q.id];
-  if(!WHYSIG && typeof QBANK !== "undefined"){ WHYSIG = {}; QBANK.forEach(x => { if(WHY[x.id]) WHYSIG[sigOf(x.opts)] = WHY[x.id]; });
+  if(q.why) return q.why;
+  if(!WHYSIG && typeof QBANK !== "undefined"){ WHYSIG = {}; QBANK.forEach(x => { if(x.why && !WHY[x.id]) WHY[x.id] = x.why; if(WHY[x.id]) WHYSIG[sigOf(x.opts)] = WHY[x.id]; });
     if(typeof CARDS !== "undefined") CARDS.forEach((c, i) => { if(c.quiz && WHY["c:" + i]) WHYSIG[sigOf(c.quiz.opts)] = WHY["c:" + i]; }); }
+  if(q.id && WHY[q.id]) return WHY[q.id];
   return WHYSIG && WHYSIG[sigOf(q.opts)] || null;
 };
 window.optionNotes = q => {
