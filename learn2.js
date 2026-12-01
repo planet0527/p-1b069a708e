@@ -88,7 +88,7 @@ function estimate(){
   const rates = {};
   Object.entries(S.log || {}).forEach(([id, r]) => {
     if(!r.sec) return;
-    if(id.startsWith("b:")){ const q = QBANK[+id.slice(2)]; if(q && (q.kind === "tf" || q.kind === "abbr")) return; }
+    if(id.startsWith("b:")){ const q = QBANK[+id.slice(2)]; if(q && ["tf","abbr","abbr2","full"].includes(q.kind)) return; }
     const o = rates[r.sec] ||= {ids:0, right:0}; o.ids++; o.right += r.last ? 1 : 0;
   });
   let score = 0, measured = 0, total = 0;

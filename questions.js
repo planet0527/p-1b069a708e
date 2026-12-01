@@ -361,7 +361,7 @@ function startPractice(){
 }
 function renderPractice(){
   S.practice ||= {done:0, ok:0, best:{}};
-  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。8種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
+  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。13種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
   const p = document.createElement("section");
   p.className = "panel";
   app.appendChild(p);
@@ -377,7 +377,7 @@ function renderPractice(){
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
-    const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["abbr","略語"],["term","用語クイズ"]];
+    const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["order","順番"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["scene","使われる場面"],["point","覚え方"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","正式名称"],["term","用語クイズ"]];
     const count = () => practicePool().length;
     const draw = () => {
       sEl.innerHTML = ""; cEl.innerHTML = "";
