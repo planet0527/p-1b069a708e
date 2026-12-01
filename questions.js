@@ -333,8 +333,8 @@ const SEC2TCAT = {basic:"basic", hw:"hw", sys:"sys", db:"db", nw:"nw", sec:"sec"
 /* ---------- 問題演習の画面 ---------- */
 let PR = {sec:"all", src:"mix", filter:"all", count:10, set:null};
 function practicePool(){
-  const bank = PR.src === "term" ? [] : QBANK.filter(q => PR.sec === "all" || q.sec === PR.sec);
-  const terms = PR.src === "bank" ? [] : termQuestions(PR.sec === "all" ? null : SEC2TCAT[PR.sec]);
+  const bank = PR.src === "term" ? [] : QBANK.filter(q => (PR.sec === "all" || q.sec === PR.sec) && (PR.src === "diff" ? !!q.diff : PR.src === "bank" ? !q.diff : true));
+  const terms = (PR.src === "bank" || PR.src === "diff") ? [] : termQuestions(PR.sec === "all" ? null : SEC2TCAT[PR.sec]);
   return [...bank, ...terms].filter(q => {
     const record = S.log?.[q.id];
     return PR.filter === "unseen" ? !record?.n : PR.filter === "wrong" ? record?.last === 0 : true;
@@ -358,7 +358,7 @@ function startPractice(){
 }
 function renderPractice(){
   S.practice ||= {done:0, ok:0, best:{}};
-  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.length}問と用語クイズ。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
+  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff).length}問、用語の区別${QBANK.filter(x => x.diff).length}問、用語クイズ。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
   const p = document.createElement("section");
   p.className = "panel";
   app.appendChild(p);
@@ -374,7 +374,7 @@ function renderPractice(){
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
-    const srcs = [["mix","ミックス"],["bank","過去問風"],["term","用語クイズ"]];
+    const srcs = [["mix","ミックス"],["bank","過去問風"],["diff","用語の区別"],["term","用語クイズ"]];
     const count = () => practicePool().length;
     const draw = () => {
       sEl.innerHTML = ""; cEl.innerHTML = "";
