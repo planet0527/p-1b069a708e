@@ -342,16 +342,57 @@ function practicePool(){
     return PR.filter === "unseen" ? !record?.n : PR.filter === "wrong" ? record?.last === 0 : true;
   });
 }
+/* ---------- 出題の傾向（苦手を多めに など） ---------- */
+const BIASES = [["even","ランダム"],["weak","苦手な分野を多めに"],["review","間違い・未回答を優先"]];
+const biasNow = () => (S.ui && S.ui.bias) || "weak";
+/* 分野ごとの正答率（○×や略語の暗記問題は、苦手の判定に使わない） */
+function weakRates(){
+  const out = {};
+  Object.entries(S.log || {}).forEach(([id, r]) => {
+    if(!r.sec) return;
+    if(id.startsWith("b:")){ const q = QBANK[+id.slice(2)]; if(q && ["tf","abbr","abbr2","full"].includes(q.kind)) return; }
+    const o = out[r.sec] ||= {n:0, ok:0}; o.n++; o.ok += r.last ? 1 : 0;
+  });
+  return out;
+}
+function secWeight(sec, rates){
+  const r = rates[sec];
+  if(!r || r.n < 3) return 1.5;                 // まだ記録が少ない分野は少し多めに
+  return 0.4 + 3 * (1 - r.ok / r.n);            // 正答率100%→0.4、50%→1.9、0%→3.4
+}
+function itemWeight(q, mode){
+  const r = S.log?.[q.id];
+  if(mode === "review") return !r ? 2 : r.last === 0 ? 5 : 0.3;
+  return !r ? 1.3 : r.last === 0 ? 3 : 0.7;
+}
+/* 重み付きで重複なく選ぶ（重みが大きいほど選ばれやすい） */
+function pickN(arr, n){
+  const mode = biasNow();
+  if(mode === "even" || !arr.length) return shuffle(arr).slice(0, n);
+  const rates = weakRates();
+  return arr.map(q => { const w = (mode === "weak" ? secWeight(q.sec, rates) : 1) * itemWeight(q, mode); return [Math.pow(Math.random(), 1 / Math.max(w, 0.01)), q]; })
+    .sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
+}
+function biasInfo(){
+  const mode = biasNow();
+  if(mode === "even") return "どの分野からも同じように出します。";
+  if(mode === "review") return "前回間違えた問題を最優先に、次に未回答の問題を多めに出します。";
+  const rates = weakRates();
+  const rows = SECTIONS.map(s => ({s, r:rates[s.id]})).filter(x => x.r && x.r.n >= 3).map(x => ({...x, p: x.r.ok / x.r.n})).sort((a, b) => a.p - b.p);
+  const weak = rows.filter(x => x.p < .7).slice(0, 3);
+  if(!rows.length) return "まだ記録が少ないので、解いていない分野を多めに出します。解くほど苦手に合わせて変わります。";
+  return weak.length ? `多めに出す分野：${weak.map(x => `${x.s.title}（${Math.round(x.p * 100)}%）`).join("、")}。前回間違えた問題も出やすくなります。` : "どの分野も正答率7割以上です。正答率の低い順に、少しずつ多めに出します。";
+}
 function practiceSet(){
   const pool = practicePool(), count = [5,10,20].includes(PR.count) ? PR.count : 10;
   if(!pool.length) return [];
-  if(PR.src !== "mix") return shuffle(pool).slice(0,count);
+  if(PR.src !== "mix") return shuffle(pickN(pool, count));
   /* ミックス：オリジナル問題4割、区別・説明・○×・略語3割、用語クイズ3割 */
-  const orig = shuffle(pool.filter(q => !q.term && !q.diff && !q.kind)), gen = shuffle(pool.filter(q => !q.term && (q.diff || q.kind))), terms = shuffle(pool.filter(q => q.term));
-  const picked = [...orig.slice(0,Math.ceil(count*0.4)), ...gen.slice(0,Math.floor(count*0.3)), ...terms.slice(0,Math.floor(count*0.3))];
+  const orig = pool.filter(q => !q.term && !q.diff && !q.kind), gen = pool.filter(q => !q.term && (q.diff || q.kind)), terms = pool.filter(q => q.term);
+  const picked = [...pickN(orig, Math.ceil(count*0.4)), ...pickN(gen, Math.floor(count*0.3)), ...pickN(terms, Math.floor(count*0.3))];
   const ids = new Set(picked.map(q => q.id));
-  const rest = shuffle(pool.filter(q => !ids.has(q.id)));
-  return shuffle([...picked, ...rest.slice(0,Math.max(0,count-picked.length))]);
+  const rest = pickN(pool.filter(q => !ids.has(q.id)), Math.max(0, count - picked.length));
+  return shuffle([...picked, ...rest]);
 }
 function startPractice(){
   const list = practiceSet();
@@ -374,6 +415,8 @@ function renderPractice(){
       <p class="small muted">問題の種類</p><div class="chips" id="psrc"></div>
       <p class="small muted">出題対象</p><div class="chips" id="pfilter" role="group" aria-label="出題対象"></div>
       <p class="small muted">1回の問題数</p><div class="chips" id="pcount" role="group" aria-label="1回の問題数"></div>
+      <p class="small muted">出題の傾向</p><div class="chips" id="pbias" role="group" aria-label="出題の傾向"></div>
+      <p class="small bias-info" id="pbiasinfo"></p>
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
@@ -388,6 +431,9 @@ function renderPractice(){
         const wrap = p.querySelector(sel); wrap.innerHTML = "";
         options.forEach(([value,label]) => { const b=document.createElement("button"); b.type="button"; b.className="chipbtn"; b.textContent=label; b.setAttribute("aria-pressed",String(PR[key]===value)); b.onclick=()=>{PR[key]=value;draw();}; wrap.appendChild(b); });
       });
+      const bEl = p.querySelector("#pbias"); bEl.innerHTML = "";
+      BIASES.forEach(([k, l]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chipbtn"; b.textContent = l; b.setAttribute("aria-pressed", String(biasNow() === k)); b.onclick = () => { S.ui ||= {}; S.ui.bias = k; save(); draw(); }; bEl.appendChild(b); });
+      p.querySelector("#pbiasinfo").textContent = biasInfo();
       const available = count(), n = Math.min(available, PR.count || 10);
       info.textContent = available ? `この条件の問題：${available}問。今回は${n}問出題します。` : "この条件の問題はありません。分野や出題対象を変えてください。";
       go1.disabled = available === 0;
