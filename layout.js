@@ -117,7 +117,8 @@ ROUTES.home = function(){
     const scheduleLink = document.createElement("p");
     scheduleLink.className = "small muted";
     scheduleLink.innerHTML = `日程が変わることがあります。<a href="https://www.ipa.go.jp/shiken/mousikomi/cbt_sg_fe.html" target="_blank" rel="noopener noreferrer">IPA公式の試験実施案内</a>`;
-    settings.appendChild(scheduleLink);
+    const dateRow = settings.querySelector('input[type="date"]')?.closest("label, .row, div");
+    if(dateRow && dateRow !== settings) dateRow.after(scheduleLink); else settings.appendChild(scheduleLink);
   }
 
   /* 試験日程はホームで確認し、設定画面からも公式情報へ戻れるようにする */
