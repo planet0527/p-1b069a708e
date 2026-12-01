@@ -233,10 +233,18 @@ const GL_RE = new RegExp(`(?<![A-Za-z0-9])(${GL_KEYS.map(k => k.replace(/[.*+?^$
 function glossText(k){ const [en, ja] = GLOSS[k]; return en === ja || !ja ? en : `${en}：${ja}`; }
 function glosser(){
   const used = new Set();
-  return html => String(html).split(/(<[^>]+>)/).map(part =>
-    part.startsWith("<") ? part : part.replace(GL_RE, m => {
-      if(used.has(m)) return m;
-      used.add(m);
-      return `${m}<span class="abbr">（${glossText(m)}）</span>`;
-    })).join("");
+  return html => {
+    const src = String(html), plain = src.replace(/<[^>]+>/g, "").toLowerCase();
+    return src.split(/(<[^>]+>)/).map(part =>
+      part.startsWith("<") ? part : part.replace(GL_RE, (m, ...rest) => {
+        if(used.has(m)) return m;
+        used.add(m);
+        /* 文中にすでに正式名称が書いてある、または直後に（…）の説明が続くときは付けない */
+        const full = (GLOSS[m] && GLOSS[m][0] || "").toLowerCase();
+        const off = rest[rest.length - 2], whole = rest[rest.length - 1];
+        const after = typeof off === "number" ? whole.slice(off + m.length, off + m.length + 1) : "";
+        if((full && plain.includes(full)) || after === "（" || after === "(") return m;
+        return `${m}<span class="abbr">（${glossText(m)}）</span>`;
+      })).join("");
+  };
 }

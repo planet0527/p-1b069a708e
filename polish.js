@@ -34,7 +34,7 @@ function addTools(){
   bar.appendChild(right);
   syncBody();
 }
-function syncBody(){ document.body.classList.toggle("tools-on", !!app.querySelector(".page-tools")); }
+function syncBody(){ document.body.classList.toggle("tools-on", !!app.querySelector(".page-tools, .home-memo")); }
 new MutationObserver(addTools).observe(app, {childList:true});
 addTools();
 
@@ -77,6 +77,16 @@ if(typeof ROUTES !== "undefined" && ROUTES.home){
     const card = recCard();
     const today = [...app.querySelectorAll(".block")].find(b => b.querySelector(".block-h h2")?.textContent === "今日やること");
     if(card && today) today.querySelector(".block-h").after(card);
+    /* ホームでは「学習メモ」を上部のチップに置き、本文に重ならないようにする */
+    const chips = app.querySelector(".ht-chips");
+    if(chips && document.querySelector(".reference-fab") && !chips.querySelector(".home-memo")){
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip-lg home-memo"; b.textContent = "📖 メモ";
+      b.setAttribute("aria-label", "学習メモを開く");
+      b.onclick = () => document.querySelector(".reference-fab")?.click();
+      chips.prepend(b);
+    }
+    syncBody();
   };
 }
 })();

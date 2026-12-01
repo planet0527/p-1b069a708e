@@ -450,7 +450,7 @@ button.ok .st-mark{background:var(--good);border-color:var(--good);color:#fff}
 .tabs button[aria-current="page"] svg{transform:translateY(-1px)}
 .tabs .cnt{position:absolute;top:0;right:16%;min-width:18px;height:18px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;padding:0 4px}
 
-.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:toast 2.6s forwards;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));max-width:90vw;text-align:center;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:toast 2.6s forwards;white-space:normal}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
 
 /* マスコット */
@@ -667,6 +667,11 @@ body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
 .guess-btn{margin-top:8px;font-size:13px;min-height:40px;border-style:dashed}
 .rec-card{border-left:6px solid var(--c);gap:6px}
 .rec-card .rec-sec{font-size:20px;font-weight:700;color:var(--c);margin:0}
+.home-top .chip-lg{padding:4px 8px;font-size:12px}
+:root[data-theme="dark"] .home-top{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 45%,#000) 0%,color-mix(in srgb,#7a55e0 45%,#000) 100%);box-shadow:0 4px 0 #0006}
+:root[data-theme="dark"] .stats-compact .ring span{background:color-mix(in srgb,var(--accent) 45%,#000)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .home-top{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 45%,#000) 0%,color-mix(in srgb,#7a55e0 45%,#000) 100%);box-shadow:0 4px 0 #0006}
+:root:not([data-theme="light"]) .stats-compact .ring span{background:color-mix(in srgb,var(--accent) 45%,#000)}}
 /* ---- 見やすさの修正 ---- */
 .cardslink{color:var(--ink)}
 .tabs button{white-space:nowrap;letter-spacing:-.02em}
@@ -716,31 +721,31 @@ body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
   </div>
 </nav>
 
-<script src="data.js?v=53"></script>
-<script src="visuals.js?v=53"></script>
-<script src="glossary.js?v=53"></script>
-<script src="terms.js?v=53"></script>
-<script src="terms2.js?v=53"></script>
-<script src="terms3.js?v=53"></script>
-<script src="dbterms.js?v=53"></script>
-<script src="usage.js?v=53"></script>
-<script src="lessons2.js?v=53"></script>
-<script src="motion.js?v=53"></script>
-<script src="motion2.js?v=53"></script>
-<script src="motion3.js?v=53"></script>
-<script src="motion4.js?v=53"></script>
-<script src="motion5.js?v=53"></script>
-<script src="motion6.js?v=53"></script>
-<script src="motion7.js?v=53"></script>
-<script src="guide.js?v=53"></script>
-<script src="questions.js?v=53"></script>
-<script src="balance.js?v=53"></script>
-<script src="app.js?v=53"></script>
-<script src="extras.js?v=53"></script>
-<script src="learn.js?v=53"></script>
-<script src="layout.js?v=53"></script>
-<script src="reference.js?v=53"></script>
-<script src="polish.js?v=53"></script>
+<script src="data.js?v=54"></script>
+<script src="visuals.js?v=54"></script>
+<script src="glossary.js?v=54"></script>
+<script src="terms.js?v=54"></script>
+<script src="terms2.js?v=54"></script>
+<script src="terms3.js?v=54"></script>
+<script src="dbterms.js?v=54"></script>
+<script src="usage.js?v=54"></script>
+<script src="lessons2.js?v=54"></script>
+<script src="motion.js?v=54"></script>
+<script src="motion2.js?v=54"></script>
+<script src="motion3.js?v=54"></script>
+<script src="motion4.js?v=54"></script>
+<script src="motion5.js?v=54"></script>
+<script src="motion6.js?v=54"></script>
+<script src="motion7.js?v=54"></script>
+<script src="guide.js?v=54"></script>
+<script src="questions.js?v=54"></script>
+<script src="balance.js?v=54"></script>
+<script src="app.js?v=54"></script>
+<script src="extras.js?v=54"></script>
+<script src="learn.js?v=54"></script>
+<script src="layout.js?v=54"></script>
+<script src="reference.js?v=54"></script>
+<script src="polish.js?v=54"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
