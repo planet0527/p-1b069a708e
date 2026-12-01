@@ -383,7 +383,8 @@ function renderPractice(){
     if(ok){ st.ok++; S.practice.ok++; gainXP(4); } else { st.miss.push(q); gainXP(1); }
     save(); checkMissions();
     next.hidden = false;
-    return `<p class="xp-pop">+${ok?4:1} XP</p>${ok ? `<button type="button" class="btn guess-btn" data-guess>実は勘で当たった → 復習に回す</button>` : ""}`;
+    const more = (typeof scheduleNote === "function" ? scheduleNote(q) : "") + (typeof optionNotes === "function" ? optionNotes(q) : "");
+    return `<p class="xp-pop">+${ok?4:1} XP</p>${more}${ok ? `<button type="button" class="btn guess-btn" data-guess>実は勘で当たった → 復習に回す</button>` : ""}`;
   }, `<p>${gl(q.exp)}</p>`, st.answers[st.i]));
   if(Number.isInteger(st.answers[st.i])) next.hidden = false;
   /* 勘で当たった問題は「わかった」と区別して、間違いノートに回す（メタ認知） */
@@ -392,7 +393,7 @@ function renderPractice(){
     if(!g) return;
     st.guess ||= [];
     if(!st.guess.includes(q)) st.guess.push(q);
-    if(S.log?.[q.id]){ S.log[q.id].last = 0; save(); }
+    if(S.log?.[q.id]){ S.log[q.id].last = 0; S.log[q.id].box = 0; S.log[q.id].due = addDays(1); save(); }
     g.disabled = true; g.textContent = "✓ 間違いノートに入れました。あとで解き直そう";
   });
   next.onclick = () => { st.i++; render(); };

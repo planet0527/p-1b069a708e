@@ -676,6 +676,24 @@ body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
 .seg button{white-space:nowrap;font-size:12px}
 .page-tools .back-nav{font-size:14px;padding:8px 10px;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .page-tools-r{flex:none}
+.sched-note{margin:8px 0 0;font-size:13px;background:color-mix(in srgb,var(--accent) 10%,var(--card));border-radius:8px;padding:6px 8px}
+.sched-note.good{background:color-mix(in srgb,var(--good) 14%,var(--card))}
+.opt-notes{margin-top:8px;font-size:13px}
+.opt-notes summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.opt-notes dl{margin:6px 0 0;display:grid;gap:6px}
+.opt-notes dl div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.opt-notes dl div.ok{border-color:var(--good)}
+.opt-notes dt{font-weight:700}.opt-notes dd{margin:2px 0 0;line-height:1.5}
+.est-card,.due-card{gap:8px}
+.due-card{border-left:6px solid var(--bad)}
+.est-score{margin:0;font-size:15px}.est-score .num{font-size:34px;font-family:var(--font-display)}
+.est-score .good{color:var(--good)}.est-score .bad{color:var(--bad)}
+.est-bar{position:relative;height:10px;border-radius:99px;background:var(--paper);overflow:visible}
+.est-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.est-bar s{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink)}
+.est-rows{display:grid;gap:4px}
+.est-rows div{display:flex;justify-content:space-between;font-size:14px}
+.est-rows small{margin-left:6px;color:var(--muted);font-size:11px}
 /* ---- 見やすさの修正 ---- */
 .cardslink{color:var(--ink)}
 .tabs button{white-space:nowrap;letter-spacing:-.02em}
@@ -725,31 +743,32 @@ body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
   </div>
 </nav>
 
-<script src="data.js?v=55"></script>
-<script src="visuals.js?v=55"></script>
-<script src="glossary.js?v=55"></script>
-<script src="terms.js?v=55"></script>
-<script src="terms2.js?v=55"></script>
-<script src="terms3.js?v=55"></script>
-<script src="dbterms.js?v=55"></script>
-<script src="usage.js?v=55"></script>
-<script src="lessons2.js?v=55"></script>
-<script src="motion.js?v=55"></script>
-<script src="motion2.js?v=55"></script>
-<script src="motion3.js?v=55"></script>
-<script src="motion4.js?v=55"></script>
-<script src="motion5.js?v=55"></script>
-<script src="motion6.js?v=55"></script>
-<script src="motion7.js?v=55"></script>
-<script src="guide.js?v=55"></script>
-<script src="questions.js?v=55"></script>
-<script src="balance.js?v=55"></script>
-<script src="app.js?v=55"></script>
-<script src="extras.js?v=55"></script>
-<script src="learn.js?v=55"></script>
-<script src="layout.js?v=55"></script>
-<script src="reference.js?v=55"></script>
-<script src="polish.js?v=55"></script>
+<script src="data.js?v=57"></script>
+<script src="visuals.js?v=57"></script>
+<script src="glossary.js?v=57"></script>
+<script src="terms.js?v=57"></script>
+<script src="terms2.js?v=57"></script>
+<script src="terms3.js?v=57"></script>
+<script src="dbterms.js?v=57"></script>
+<script src="usage.js?v=57"></script>
+<script src="lessons2.js?v=57"></script>
+<script src="motion.js?v=57"></script>
+<script src="motion2.js?v=57"></script>
+<script src="motion3.js?v=57"></script>
+<script src="motion4.js?v=57"></script>
+<script src="motion5.js?v=57"></script>
+<script src="motion6.js?v=57"></script>
+<script src="motion7.js?v=57"></script>
+<script src="guide.js?v=57"></script>
+<script src="questions.js?v=57"></script>
+<script src="balance.js?v=57"></script>
+<script src="app.js?v=57"></script>
+<script src="extras.js?v=57"></script>
+<script src="learn.js?v=57"></script>
+<script src="layout.js?v=57"></script>
+<script src="reference.js?v=57"></script>
+<script src="polish.js?v=57"></script>
+<script src="learn2.js?v=57"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
