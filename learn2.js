@@ -84,7 +84,13 @@ if(typeof quiz === "function"){
 /* ---------- 3. いまの実力（推定） ---------- */
 const FIELD = {tech:{name:"テクノロジ系", n:41, secs:["basic","hw","sys","db","nw","sec","dev"]}, mgmt:{name:"マネジメント系", n:7, secs:["mgmt"]}, strat:{name:"ストラテジ系", n:12, secs:["sysst","st"]}};
 function estimate(){
-  const rates = typeof secRates === "function" ? secRates() : {};
+  /* ○×（2択）は勘でも半分当たるので、推定点には使わない */
+  const rates = {};
+  Object.entries(S.log || {}).forEach(([id, r]) => {
+    if(!r.sec) return;
+    if(id.startsWith("b:")){ const q = QBANK[+id.slice(2)]; if(q && (q.kind === "tf" || q.kind === "abbr")) return; }
+    const o = rates[r.sec] ||= {ids:0, right:0}; o.ids++; o.right += r.last ? 1 : 0;
+  });
   let score = 0, measured = 0, total = 0;
   const rows = Object.values(FIELD).map(f => {
     const o = f.secs.reduce((a, s) => { const r = rates[s]; if(r){ a.ids += r.ids; a.right += r.right; } return a; }, {ids:0, right:0});

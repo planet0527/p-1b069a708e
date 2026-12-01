@@ -37,7 +37,7 @@ function qTools(q){
 }
 
 /* ---------- 今日の1問 ---------- */
-function dailyPool(){ return [...QBANK, ...CARDS.map((c,i)=>({...c.quiz, id:"c:"+i, sec:c.sec}))]; }
+function dailyPool(){ return [...QBANK.filter(q => !q.kind), ...CARDS.map((c,i)=>({...c.quiz, id:"c:"+i, sec:c.sec}))]; }
 function dailyQ(){
   const pool = dailyPool(), k = today();
   let h = 0; for(const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

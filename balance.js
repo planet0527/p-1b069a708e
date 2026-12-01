@@ -5,7 +5,7 @@
   const numeric = opts => opts.every(o => /^[\d０-９.,，\-−＋+]/.test(String(o).trim()));
   const hash = s => { let h = 0; for(const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
   const place = (q, key) => {
-    if(!q || !Array.isArray(q.opts) || q.a == null || numeric(q.opts)) return;
+    if(!q || !Array.isArray(q.opts) || q.a == null || q.opts.length < 3 || numeric(q.opts)) return;
     const n = q.opts.length, to = hash(key) % n;
     if(to === q.a) return;
     const o = q.opts.slice();

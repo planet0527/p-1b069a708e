@@ -74,7 +74,7 @@ const FIELDS = [
 const MOCK_MIN = 90;
 function mockPool(){
   const items = [
-    ...QBANK.map(q => ({q:q.q, opts:q.opts, a:q.a, exp:q.exp, id:q.id, sec:q.sec})),
+    ...QBANK.filter(q => !q.diff && !q.kind).map(q => ({q:q.q, opts:q.opts, a:q.a, exp:q.exp, id:q.id, sec:q.sec})),
     ...CARDS.map((c,i) => ({q:c.quiz.q, opts:c.quiz.opts, a:c.quiz.a, exp:c.quiz.exp, id:"c:"+i, sec:c.sec})),
     ...termQuestions()
   ];

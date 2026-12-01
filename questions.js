@@ -333,8 +333,10 @@ const SEC2TCAT = {basic:"basic", hw:"hw", sys:"sys", db:"db", nw:"nw", sec:"sec"
 /* ---------- 問題演習の画面 ---------- */
 let PR = {sec:"all", src:"mix", filter:"all", count:10, set:null};
 function practicePool(){
-  const bank = PR.src === "term" ? [] : QBANK.filter(q => (PR.sec === "all" || q.sec === PR.sec) && (PR.src === "diff" ? !!q.diff : PR.src === "bank" ? !q.diff : true));
-  const terms = (PR.src === "bank" || PR.src === "diff") ? [] : termQuestions(PR.sec === "all" ? null : SEC2TCAT[PR.sec]);
+  const kindOf = q => q.diff ? "diff" : q.kind || "bank";
+  const want = q => PR.src === "mix" ? true : PR.src === "calc" ? !!q.calcQ : kindOf(q) === PR.src;
+  const bank = PR.src === "term" ? [] : QBANK.filter(q => (PR.sec === "all" || q.sec === PR.sec) && want(q));
+  const terms = PR.src !== "mix" && PR.src !== "term" ? [] : termQuestions(PR.sec === "all" ? null : SEC2TCAT[PR.sec]);
   return [...bank, ...terms].filter(q => {
     const record = S.log?.[q.id];
     return PR.filter === "unseen" ? !record?.n : PR.filter === "wrong" ? record?.last === 0 : true;
@@ -344,8 +346,9 @@ function practiceSet(){
   const pool = practicePool(), count = [5,10,20].includes(PR.count) ? PR.count : 10;
   if(!pool.length) return [];
   if(PR.src !== "mix") return shuffle(pool).slice(0,count);
-  const bank = shuffle(pool.filter(q => !q.term)), terms = shuffle(pool.filter(q => q.term));
-  const picked = [...bank.slice(0,Math.ceil(count*0.6)), ...terms.slice(0,Math.floor(count*0.4))];
+  /* ミックス：オリジナル問題4割、区別・説明・○×・略語3割、用語クイズ3割 */
+  const orig = shuffle(pool.filter(q => !q.term && !q.diff && !q.kind)), gen = shuffle(pool.filter(q => !q.term && (q.diff || q.kind))), terms = shuffle(pool.filter(q => q.term));
+  const picked = [...orig.slice(0,Math.ceil(count*0.4)), ...gen.slice(0,Math.floor(count*0.3)), ...terms.slice(0,Math.floor(count*0.3))];
   const ids = new Set(picked.map(q => q.id));
   const rest = shuffle(pool.filter(q => !ids.has(q.id)));
   return shuffle([...picked, ...rest.slice(0,Math.max(0,count-picked.length))]);
@@ -358,7 +361,7 @@ function startPractice(){
 }
 function renderPractice(){
   S.practice ||= {done:0, ok:0, best:{}};
-  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff).length}問、用語の区別${QBANK.filter(x => x.diff).length}問、用語クイズ。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
+  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。8種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
   const p = document.createElement("section");
   p.className = "panel";
   app.appendChild(p);
@@ -374,7 +377,7 @@ function renderPractice(){
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
-    const srcs = [["mix","ミックス"],["bank","過去問風"],["diff","用語の区別"],["term","用語クイズ"]];
+    const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["abbr","略語"],["term","用語クイズ"]];
     const count = () => practicePool().length;
     const draw = () => {
       sEl.innerHTML = ""; cEl.innerHTML = "";
@@ -437,7 +440,7 @@ function renderPractice(){
   next.type = "button"; next.className = "btn primary wide"; next.hidden = true;
   next.textContent = st.i === st.list.length-1 ? "結果を見る" : "次の問題";
   st.answers ||= [];
-  p.appendChild(quiz(gl(q.q), q.opts, q.a, (ok, choice) => {
+  p.appendChild(quiz(q.kind ? esc(q.q) : gl(q.q), q.opts, q.a, (ok, choice) => {
     st.answers[st.i] = choice;
     S.practice.done++;
     rec(q, ok);
