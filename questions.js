@@ -411,17 +411,20 @@ function renderPractice(){
     const tq = termQuestions().length;
     p.innerHTML = `
       <div class="row between"><h2>出題の設定</h2><span class="small muted num">これまで ${S.practice.ok} / ${S.practice.done}問 正解</span></div>
-      <p class="small muted">分野</p><div class="chips" id="psec"></div>
+      <p class="small muted">分野 <span class="hint-s">（迷ったら「全分野」）</span></p><div class="chips" id="psec"></div>
+      <p class="small muted">1回の問題数 <span class="hint-s">（はじめは5問がおすすめ）</span></p><div class="chips" id="pcount" role="group" aria-label="1回の問題数"></div>
+      <details class="adv" id="padv"${S.ui && S.ui.prAdv ? " open" : ""}><summary>くわしい設定 <span class="adv-sum" id="padvsum"></span></summary>
       <p class="small muted">問題の種類</p><div class="chips" id="psrc"></div>
+      <p class="small src-desc" id="psrcdesc"></p>
       <p class="small muted">出題対象</p><div class="chips" id="pfilter" role="group" aria-label="出題対象"></div>
-      <p class="small muted">1回の問題数</p><div class="chips" id="pcount" role="group" aria-label="1回の問題数"></div>
       <p class="small muted">出題の傾向</p><div class="chips" id="pbias" role="group" aria-label="出題の傾向"></div>
-      <p class="small bias-info" id="pbiasinfo"></p>
+      <p class="small bias-info" id="pbiasinfo"></p></details>
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
     const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["order","順番"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["scene","使われる場面"],["point","覚え方"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","正式名称"],["term","用語クイズ"]];
     const count = () => practicePool().length;
+    p.querySelector("#padv").addEventListener("toggle", e => { S.ui ||= {}; S.ui.prAdv = e.target.open; save(); });
     const draw = () => {
       sEl.innerHTML = ""; cEl.innerHTML = "";
       secs.forEach(s => { const b = document.createElement("button"); b.type="button"; b.className="chipbtn"; b.setAttribute("aria-pressed", String(PR.sec===s.id)); b.textContent = s.title; b.onclick=()=>{ PR.sec=s.id; draw(); }; sEl.appendChild(b); });
@@ -434,6 +437,12 @@ function renderPractice(){
       const bEl = p.querySelector("#pbias"); bEl.innerHTML = "";
       BIASES.forEach(([k, l]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chipbtn"; b.textContent = l; b.setAttribute("aria-pressed", String(biasNow() === k)); b.onclick = () => { S.ui ||= {}; S.ui.bias = k; save(); draw(); }; bEl.appendChild(b); });
       p.querySelector("#pbiasinfo").textContent = biasInfo();
+      const SRC_DESC = {mix:"いろいろな形式を混ぜて出します。迷ったらこれ。", bank:"本番に近い形のオリジナル問題です。", calc:"数字を答える計算問題だけを出します。", order:"手順や流れの正しい順番を選びます。",
+        diff:"説明を読んで、似た用語の中から正しいものを選びます。", rev:"用語を見て、正しい説明を選びます。", tf:"説明が正しいかを○か×で答えます。いちばん気軽な形式です。", scene:"実際に使われる場面から、用語を当てます。",
+        point:"覚え方のヒントから、用語を当てます。", abbr:"略語（VPNなど）の意味を選びます。", abbr2:"意味から、略語を選びます。", full:"略語の英語の正式名称を選びます。", term:"用語の説明から、用語を選びます。"};
+      p.querySelector("#psrcdesc").textContent = SRC_DESC[PR.src] || "";
+      const lab = (arr, v) => (arr.find(x => x[0] === v) || [, ""])[1];
+      p.querySelector("#padvsum").textContent = `いま：${lab(srcs, PR.src)}・${lab([["all","すべて"],["unseen","未回答だけ"],["wrong","前回間違えた問題だけ"]], PR.filter)}・${lab(BIASES, biasNow())}`;
       const available = count(), n = Math.min(available, PR.count || 10);
       info.textContent = available ? `この条件の問題：${available}問。今回は${n}問出題します。` : "この条件の問題はありません。分野や出題対象を変えてください。";
       go1.disabled = available === 0;
