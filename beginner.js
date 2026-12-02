@@ -71,7 +71,7 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
   const box = baseQuiz(qHTML, opts, ans, wrapped, expHTML, prev);
   const isGen = /^【/.test(String(qHTML).replace(/<[^>]+>/g, "").trim());
   const qEl = box.querySelector(".q");
-  if(qEl && !isGen && !noHelp()) linkTerms(qEl, opts);
+  if(qEl && !isGen && !noHelp() && !(S.ui && S.ui.cfg && S.ui.cfg.tap === "off")) linkTerms(qEl, opts);
   if(!easy() || noHelp() || (Number.isInteger(prev) && prev >= 0)) return box;
   const btns = [...box.querySelectorAll(".opt")];
   const tools = document.createElement("div");
