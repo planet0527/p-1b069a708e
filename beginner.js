@@ -53,7 +53,7 @@ function linkTerms(qEl, opts){
     if(pop && pop.dataset.term === t.t){ pop.remove(); return; }
     pop?.remove();
     pop = document.createElement("div"); pop.className = "tdef"; pop.dataset.term = t.t; pop.setAttribute("role", "note");
-    pop.innerHTML = `<b>${t.t}</b>${t.y ? `<small>${t.y}</small>` : ""}<p>${first(t.d)}</p><button type="button" class="link-btn">閉じる</button>`;
+    pop.innerHTML = `<b>${t.t}</b>${t.y ? `<small>${t.y}</small>` : ""}<p>${first(t.d)}</p>${t.easy ? `<p class="tdef-easy">💡 たとえると：${t.easy}</p>` : ""}<button type="button" class="link-btn">閉じる</button>`;
     pop.querySelector("button").onclick = () => pop.remove();
     qEl.after(pop);
   });
