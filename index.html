@@ -783,6 +783,23 @@ body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
 .m5-wave{width:100%;max-width:500px;height:auto}.m5-notice{padding:10px;border:2px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
 .m6-graph{display:block;width:100%;max-width:450px;height:auto;margin:0 auto}
 .m7-tree{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
+/* ---- 見やすさの改良（デザイン） ---- */
+html{scroll-padding-top:76px}
+.page-tools{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--paper) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);margin:calc(-16px - env(safe-area-inset-top)) -16px 8px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+.sec .row.between{flex-wrap:wrap;gap:2px 8px}
+.sec .row.between>b{flex:1 1 100%;line-height:1.35}
+.exam-note summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none}
+.exam-note summary::-webkit-details-marker{display:none}
+.exam-note summary .small{color:var(--muted)}
+.exam-note summary::after{content:"くわしく ▾";font-size:12px;color:var(--accent)}
+.exam-note[open] summary::after{content:"閉じる ▴"}
+:root[data-theme="dark"] .fb.ng,:root[data-theme="dark"] .opt.ng{background:color-mix(in srgb,var(--bad) 16%,var(--card))}
+:root[data-theme="dark"] .fb.ok,:root[data-theme="dark"] .opt.ok{background:color-mix(in srgb,var(--good) 16%,var(--card))}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fb.ng,:root:not([data-theme="light"]) .opt.ng{background:color-mix(in srgb,var(--bad) 16%,var(--card))}
+:root:not([data-theme="light"]) .fb.ok,:root:not([data-theme="light"]) .opt.ok{background:color-mix(in srgb,var(--good) 16%,var(--card))}
+:root:not([data-theme="light"]) .btn.primary{background:color-mix(in srgb,var(--sec,var(--accent)) 52%,#000)}}
+:root[data-theme="dark"] .btn.primary{background:color-mix(in srgb,var(--sec,var(--accent)) 52%,#000)}
+.fb .sched-note,.fb .dk-note{background:color-mix(in srgb,var(--card) 70%,transparent)}
 </style>
 </head>
 <body>
@@ -798,42 +815,42 @@ body.tools-on .reference-fab,body.tools-on .memo-fab{display:none!important}
   </div>
 </nav>
 
-<script src="data.js?v=68"></script>
-<script src="visuals.js?v=68"></script>
-<script src="glossary.js?v=68"></script>
-<script src="terms.js?v=68"></script>
-<script src="terms2.js?v=68"></script>
-<script src="terms3.js?v=68"></script>
-<script src="dbterms.js?v=68"></script>
-<script src="easy.js?v=68"></script>
-<script src="usage.js?v=68"></script>
-<script src="lessons2.js?v=68"></script>
-<script src="motion.js?v=68"></script>
-<script src="motion2.js?v=68"></script>
-<script src="motion3.js?v=68"></script>
-<script src="motion4.js?v=68"></script>
-<script src="motion5.js?v=68"></script>
-<script src="motion6.js?v=68"></script>
-<script src="motion7.js?v=68"></script>
-<script src="guide.js?v=68"></script>
-<script src="questions.js?v=68"></script>
-<script src="distinguish.js?v=68"></script>
-<script src="qtypes.js?v=68"></script>
-<script src="qtypes2.js?v=68"></script>
-<script src="whynotes.js?v=68"></script>
-<script src="balance.js?v=68"></script>
-<script src="app.js?v=68"></script>
-<script src="extras.js?v=68"></script>
-<script src="learn.js?v=68"></script>
-<script src="layout.js?v=68"></script>
-<script src="reference.js?v=68"></script>
-<script src="polish.js?v=68"></script>
-<script src="learn2.js?v=68"></script>
-<script src="polish2.js?v=68"></script>
-<script src="motivation.js?v=68"></script>
-<script src="beginner.js?v=68"></script>
-<script src="firststeps.js?v=68"></script>
-<script src="simplify.js?v=68"></script>
+<script src="data.js?v=69"></script>
+<script src="visuals.js?v=69"></script>
+<script src="glossary.js?v=69"></script>
+<script src="terms.js?v=69"></script>
+<script src="terms2.js?v=69"></script>
+<script src="terms3.js?v=69"></script>
+<script src="dbterms.js?v=69"></script>
+<script src="easy.js?v=69"></script>
+<script src="usage.js?v=69"></script>
+<script src="lessons2.js?v=69"></script>
+<script src="motion.js?v=69"></script>
+<script src="motion2.js?v=69"></script>
+<script src="motion3.js?v=69"></script>
+<script src="motion4.js?v=69"></script>
+<script src="motion5.js?v=69"></script>
+<script src="motion6.js?v=69"></script>
+<script src="motion7.js?v=69"></script>
+<script src="guide.js?v=69"></script>
+<script src="questions.js?v=69"></script>
+<script src="distinguish.js?v=69"></script>
+<script src="qtypes.js?v=69"></script>
+<script src="qtypes2.js?v=69"></script>
+<script src="whynotes.js?v=69"></script>
+<script src="balance.js?v=69"></script>
+<script src="app.js?v=69"></script>
+<script src="extras.js?v=69"></script>
+<script src="learn.js?v=69"></script>
+<script src="layout.js?v=69"></script>
+<script src="reference.js?v=69"></script>
+<script src="polish.js?v=69"></script>
+<script src="learn2.js?v=69"></script>
+<script src="polish2.js?v=69"></script>
+<script src="motivation.js?v=69"></script>
+<script src="beginner.js?v=69"></script>
+<script src="firststeps.js?v=69"></script>
+<script src="simplify.js?v=69"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

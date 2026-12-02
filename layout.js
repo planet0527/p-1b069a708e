@@ -79,7 +79,7 @@ ROUTES.home = function(){
   const review = document.createElement("button");
   review.type = "button"; review.className = "btn wide home-review";
   const due = dueList().length;
-  review.textContent = due ? `今日の復習をする（${due}問）` : "復習ボックスを見る（今日の出題なし）";
+  review.textContent = due ? `今日の復習をする（${due}問）` : "復習ボックス（今日はなし）";
   review.onclick = () => go("#review");
   top.appendChild(review);
   if(stats){ stats.classList.add("stats-compact"); top.appendChild(stats); }
@@ -127,9 +127,9 @@ ROUTES.home = function(){
   examNotice.setAttribute("aria-label", "試験日程の公式情報");
   const inPauseNoticeWindow = Date.now() < Date.parse("2027-02-01T00:00:00+09:00");
   examNotice.innerHTML = inPauseNoticeWindow
-    ? `<strong>試験日程の確認</strong><br>
+    ? `<details class="exam-note"><summary><strong>📅 試験日程のお知らせ</strong><span class="small">12/28〜1月下旬は試験が一時休止の予定</span></summary>
       IPAは、2026年12月28日から基本情報技術者試験を一時休止し、2027年1月下旬に再開予定と案内しています（2026年11月20日更新）。受験日を設定する前に、最新の実施予定を確認してください。<br>
-      <a href="https://www.ipa.go.jp/shiken/mousikomi/cbt_sg_fe.html" target="_blank" rel="noopener noreferrer">IPA公式の試験実施案内</a>`
+      <a href="https://www.ipa.go.jp/shiken/mousikomi/cbt_sg_fe.html" target="_blank" rel="noopener noreferrer">IPA公式の試験実施案内</a></details>`
     : `試験日程は変更されることがあります。受験前に<a href="https://www.ipa.go.jp/shiken/mousikomi/cbt_sg_fe.html" target="_blank" rel="noopener noreferrer">IPA公式の試験実施案内</a>で最新情報を確認してください。`;
   app.appendChild(examNotice);
   if(reset) det.appendChild(reset);
