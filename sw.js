@@ -1,7 +1,7 @@
 /* このアプリのファイルだけを保存し、ほかのアプリのキャッシュを保護する。 */
 const PREFIX = "kamokuA-p-1b069a708e-";
-const CACHE = PREFIX + "v70";
-const FILES = ["./","index.html","data.js?v=70","visuals.js?v=70","glossary.js?v=70","terms.js?v=70","terms2.js?v=70","terms3.js?v=70","dbterms.js?v=70","easy.js?v=70","usage.js?v=70","lessons2.js?v=70","guide.js?v=70","questions.js?v=70","distinguish.js?v=70","qtypes.js?v=70","qtypes2.js?v=70","whynotes.js?v=70","balance.js?v=70","app.js?v=70","extras.js?v=70","learn.js?v=70","layout.js?v=70","reference.js?v=70","polish.js?v=70","learn2.js?v=70","polish2.js?v=70","motivation.js?v=70","beginner.js?v=70","firststeps.js?v=70","simplify.js?v=70","custom.js?v=70","motion.js?v=70","motion2.js?v=70","motion3.js?v=70","motion4.js?v=70","motion5.js?v=70","motion6.js?v=70","motion7.js?v=70","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"];
+const CACHE = PREFIX + "v71";
+const FILES = ["./","index.html","data.js?v=71","visuals.js?v=71","glossary.js?v=71","terms.js?v=71","terms2.js?v=71","terms3.js?v=71","dbterms.js?v=71","easy.js?v=71","usage.js?v=71","lessons2.js?v=71","guide.js?v=71","questions.js?v=71","distinguish.js?v=71","qtypes.js?v=71","qtypes2.js?v=71","whynotes.js?v=71","balance.js?v=71","app.js?v=71","extras.js?v=71","learn.js?v=71","layout.js?v=71","reference.js?v=71","polish.js?v=71","learn2.js?v=71","polish2.js?v=71","motivation.js?v=71","beginner.js?v=71","firststeps.js?v=71","simplify.js?v=71","custom.js?v=71","features.js?v=71","motion.js?v=71","motion2.js?v=71","motion3.js?v=71","motion4.js?v=71","motion5.js?v=71","motion6.js?v=71","motion7.js?v=71","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

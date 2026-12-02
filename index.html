@@ -827,6 +827,19 @@ html{scroll-padding-top:76px}
 .swatch::before{content:"";position:absolute;left:8px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--sw)}
 .sw-blue{--sw:#2b59c3}.sw-green{--sw:#16865a}.sw-orange{--sw:#c75f12}.sw-pink{--sw:#c2387a}.sw-purple{--sw:#6a46c9}
 :root:not([data-accent="blue"])[data-accent] .chipbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 75%,#000);border-color:color-mix(in srgb,var(--accent) 75%,#000);color:#fff}
+.pace-card,.week-card{gap:8px}
+.pace-bar{height:10px;border-radius:99px;background:var(--paper);overflow:hidden}
+.pace-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.pace-goal{margin:0;font-size:15px}
+.week-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;color:var(--muted)}
+.week-dots span{display:grid;justify-items:center;gap:2px}
+.week-dots i{width:22px;height:22px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line)}
+.week-dots .on i{background:var(--good);border-color:var(--good)}
+.week-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.week-nums div{background:var(--paper);border-radius:10px;padding:6px 4px}
+.week-nums b{display:block;font-size:24px;font-family:var(--font-display);font-weight:400}
+.week-nums small{font-size:11px;color:var(--muted);line-height:1.3;display:block}
+.install-set ol{margin:4px 0 0;padding-left:1.3em}
 </style>
 </head>
 <body>
@@ -842,43 +855,44 @@ html{scroll-padding-top:76px}
   </div>
 </nav>
 
-<script src="data.js?v=70"></script>
-<script src="visuals.js?v=70"></script>
-<script src="glossary.js?v=70"></script>
-<script src="terms.js?v=70"></script>
-<script src="terms2.js?v=70"></script>
-<script src="terms3.js?v=70"></script>
-<script src="dbterms.js?v=70"></script>
-<script src="easy.js?v=70"></script>
-<script src="usage.js?v=70"></script>
-<script src="lessons2.js?v=70"></script>
-<script src="motion.js?v=70"></script>
-<script src="motion2.js?v=70"></script>
-<script src="motion3.js?v=70"></script>
-<script src="motion4.js?v=70"></script>
-<script src="motion5.js?v=70"></script>
-<script src="motion6.js?v=70"></script>
-<script src="motion7.js?v=70"></script>
-<script src="guide.js?v=70"></script>
-<script src="questions.js?v=70"></script>
-<script src="distinguish.js?v=70"></script>
-<script src="qtypes.js?v=70"></script>
-<script src="qtypes2.js?v=70"></script>
-<script src="whynotes.js?v=70"></script>
-<script src="balance.js?v=70"></script>
-<script src="app.js?v=70"></script>
-<script src="extras.js?v=70"></script>
-<script src="learn.js?v=70"></script>
-<script src="layout.js?v=70"></script>
-<script src="reference.js?v=70"></script>
-<script src="polish.js?v=70"></script>
-<script src="learn2.js?v=70"></script>
-<script src="polish2.js?v=70"></script>
-<script src="motivation.js?v=70"></script>
-<script src="beginner.js?v=70"></script>
-<script src="firststeps.js?v=70"></script>
-<script src="simplify.js?v=70"></script>
-<script src="custom.js?v=70"></script>
+<script src="data.js?v=71"></script>
+<script src="visuals.js?v=71"></script>
+<script src="glossary.js?v=71"></script>
+<script src="terms.js?v=71"></script>
+<script src="terms2.js?v=71"></script>
+<script src="terms3.js?v=71"></script>
+<script src="dbterms.js?v=71"></script>
+<script src="easy.js?v=71"></script>
+<script src="usage.js?v=71"></script>
+<script src="lessons2.js?v=71"></script>
+<script src="motion.js?v=71"></script>
+<script src="motion2.js?v=71"></script>
+<script src="motion3.js?v=71"></script>
+<script src="motion4.js?v=71"></script>
+<script src="motion5.js?v=71"></script>
+<script src="motion6.js?v=71"></script>
+<script src="motion7.js?v=71"></script>
+<script src="guide.js?v=71"></script>
+<script src="questions.js?v=71"></script>
+<script src="distinguish.js?v=71"></script>
+<script src="qtypes.js?v=71"></script>
+<script src="qtypes2.js?v=71"></script>
+<script src="whynotes.js?v=71"></script>
+<script src="balance.js?v=71"></script>
+<script src="app.js?v=71"></script>
+<script src="extras.js?v=71"></script>
+<script src="learn.js?v=71"></script>
+<script src="layout.js?v=71"></script>
+<script src="reference.js?v=71"></script>
+<script src="polish.js?v=71"></script>
+<script src="learn2.js?v=71"></script>
+<script src="polish2.js?v=71"></script>
+<script src="motivation.js?v=71"></script>
+<script src="beginner.js?v=71"></script>
+<script src="firststeps.js?v=71"></script>
+<script src="simplify.js?v=71"></script>
+<script src="custom.js?v=71"></script>
+<script src="features.js?v=71"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
