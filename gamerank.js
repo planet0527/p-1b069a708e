@@ -67,6 +67,8 @@
   const origEnd = gameEnd;
   gameEnd = function(p){
     origEnd(p);
+    if(GM.mode && GM.mode !== "time") return;
+    if(!GM.n) return;
     const g = store();
     const acc = accOf(GM.ok, GM.n), cur = rankOf(GM.pts, acc);
     let firstRank = false, showB = false;
@@ -117,8 +119,9 @@
     const cnt = RANKS.filter(x => g.count[x.r]).map(x => `${badge(x.r)}<span class="num small">×${g.count[x.r]}</span>`).join(" ");
     info.innerHTML = `${g.best ? `<p>これまでの最高ランク ${badge(g.best)}</p>` : `<p class="small">点数と正答率で <b>C〜SS</b> のランクが付きます。まずはBランクを目指そう。</p>`}
       ${cnt ? `<p class="small">取ったランク：${cnt}</p>` : ""}${g.bShown ? `<p class="small">🎯 科目Bの準備OK：<a href="${B_URL}" target="_blank" rel="noopener">科目B対策アプリを開く ↗</a></p>` : ""}${tableHTML()}`;
-    const btn = p.querySelector("button");
+    const btn = [...p.children].find(b => b.tagName === "BUTTON" && /スタート/.test(b.textContent));
     btn ? p.insertBefore(info, btn) : p.appendChild(info);
+    info.hidden = (S.ui.gm?.mode || "time") !== "time";
   };
   ROUTES.game = renderGame;
   window.KAMOKU_B_URL = B_URL;
