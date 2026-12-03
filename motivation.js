@@ -22,7 +22,8 @@ const U = () => (S.ui ||= {});
 const M = () => (U().mot ||= {});
 const todayN = () => {
   const d = S.days?.[today()] || {};
-  return (S.qday?.[today()] || 0) + (d.lesson || 0) + (d.drill || 0) + (d.review || 0);
+  /* レッスン・復習・問題演習の解答は rec() で qday に数えているので、ここで重ねて足さない（計算ドリルだけ別に数える） */
+  return (S.qday?.[today()] || 0) + (d.drill || 0);
 };
 const yesterday = (n = 1) => { const d = new Date(); d.setDate(d.getDate() - n); return dstr(d); };
 

@@ -105,7 +105,9 @@ const STEPS = [
   ["③ 間違いは自動で復習", "間違えた問題は1日後・3日後・7日後にもう一度出ます。ホームの「今日のひと押し」の3問だけでも毎日続けるのがコツです。", null, "はじめる"]
 ];
 function tourCard(){
-  let i = 0;
+  /* もう済ませたステップは飛ばす（レッスンをやった人に「まずはレッスン」を出さない） */
+  const didLesson = Object.keys(S.cards || {}).length > 0, didPractice = (S.practice?.done || 0) > 0;
+  let i = didLesson ? (didPractice ? 2 : 1) : 0;
   const el = document.createElement("section");
   el.className = "panel tour-card";
   const draw = () => {

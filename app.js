@@ -658,7 +658,8 @@ function lessonSummary(sec){
     <span class="big">${hit}<span style="font-size:22px"> / ${n}</span></span><p>予想が当たった数</p>
     <p class="xp-pop">このレッスンで +${LP.xp} XP</p>
     <div class="row" style="width:100%"><div class="bar"><i style="width:${t.done/t.total*100}%"></i></div><span class="small muted num">理解 ${t.done}/${t.total}</span></div>
-    <p class="small muted">${hit < n ? "外れた問題は復習ボックスへ。少し時間をおいて解き直すと定着するよ。" : "全問的中！ 計算ドリルや仕分けゲームで仕上げよう。"}</p>`;
+    <p class="small muted">${hit < n ? "外れた問題は復習ボックスへ。少し時間をおいて解き直すと定着するよ。" : "全問的中！ 計算ドリルや仕分けゲームで仕上げよう。"}</p>
+    ${t.done < t.total ? `<p class="small">「理解」は、予想が当たったカードと、復習ボックスで卒業したカードの数です。残り${t.total - t.done}枚は復習ボックスで正解を重ねると増えていきます。</p>` : ""}`;
   const btns = document.createElement("div");
   btns.style.cssText = "display:grid;gap:10px;width:100%";
   if(hit < n){ const b = document.createElement("button"); b.type="button"; b.className="btn primary"; b.textContent="間違えた問題を復習する"; b.onclick=()=>{ LP=null; go("#review"); }; btns.appendChild(b); }
