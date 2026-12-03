@@ -11,6 +11,7 @@
   ];
   const STREAK = 3;          // 何回続けたら科目Bをすすめるか
   const B_RANK = "S";        // その目安となるランク
+  const B_URL = "https://planet0527.github.io/p-7792622002/?v=3";   // 科目B対策アプリ
   const order = r => RANKS.findIndex(x => x.r === r);   // 小さいほど上
   const accOf = (ok, n) => n ? Math.round(ok / n * 100) : 0;
   function rankOf(pts, acc){ return RANKS.find(x => pts >= x.pts && acc >= x.acc) || RANKS[RANKS.length-1]; }
@@ -48,9 +49,10 @@
     return `<div class="grank-b">
       <b>🎯 科目Bにも挑戦してみよう</b>
       <p>${B_RANK}ランク以上を${STREAK}回続けて取れました。科目Aの用語の区別はかなり身についています。</p>
-      <p>科目Bは、短いプログラム（擬似言語）を読んで動きを追う問題と、情報セキュリティの事例問題です。まずは「処理を1行ずつ追う練習」から始めると入りやすいです。</p>
-      <button type="button" class="btn primary wide" data-gotrace>処理を1行ずつ追う練習へ</button>
-      <p class="small muted">科目Bのサンプル問題は、IPA（試験の実施団体）の公式サイトでも公開されています。</p>
+      <p>科目Bは、短いプログラム（擬似言語）を読んで動きを追う問題と、情報セキュリティの事例問題です。専用の学習アプリ「科目B、ゼロから。」で、図を見ながら1行ずつ追う練習からはじめられます。</p>
+      <a class="btn primary wide" href="${B_URL}" target="_blank" rel="noopener">科目B対策アプリを開く ↗</a>
+      <button type="button" class="btn wide" data-gotrace>先にこのアプリで「処理を1行ずつ追う練習」を見る</button>
+      <p class="small muted">このアプリの記録はそのまま残ります。科目Aの復習はいつでもここに戻ってこられます。</p>
     </div>`;
   }
   function goTrace(){
@@ -114,9 +116,10 @@
     info.className = "grank-start";
     const cnt = RANKS.filter(x => g.count[x.r]).map(x => `${badge(x.r)}<span class="num small">×${g.count[x.r]}</span>`).join(" ");
     info.innerHTML = `${g.best ? `<p>これまでの最高ランク ${badge(g.best)}</p>` : `<p class="small">点数と正答率で <b>C〜SS</b> のランクが付きます。まずはBランクを目指そう。</p>`}
-      ${cnt ? `<p class="small">取ったランク：${cnt}</p>` : ""}${tableHTML()}`;
+      ${cnt ? `<p class="small">取ったランク：${cnt}</p>` : ""}${g.bShown ? `<p class="small">🎯 科目Bの準備OK：<a href="${B_URL}" target="_blank" rel="noopener">科目B対策アプリを開く ↗</a></p>` : ""}${tableHTML()}`;
     const btn = p.querySelector("button");
     btn ? p.insertBefore(info, btn) : p.appendChild(info);
   };
   ROUTES.game = renderGame;
+  window.KAMOKU_B_URL = B_URL;
 })();

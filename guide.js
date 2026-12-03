@@ -102,6 +102,7 @@ function renderGuide(target = app){
 
 
   sec("処理を1行ずつ追う練習", "アルゴリズム", `
+    <p class="small">科目Bの対策をしっかりやるなら、専用アプリ <a href="https://planet0527.github.io/p-7792622002/?v=3" target="_blank" rel="noopener">「科目B、ゼロから。」↗</a> で図を見ながら練習できます。</p>
     <p>プログラムを頭の中だけで動かそうとせず、変数の値を紙に書きます。代入のたびに更新し、条件を判定した時点の値を使いましょう。</p>
     <details class="usage"><summary>① 代入と入れ替え：a ← b は、何をする？</summary><div class="usage-body">
       <p><b>代入は、右の値を左へ保存すること</b>a ← b は「bの値をaへ入れる」。数学の等式と違い、aとbをずっと同じ値に保つ約束ではありません。bの元の値も消えません。</p>
