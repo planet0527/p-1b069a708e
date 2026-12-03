@@ -66,6 +66,8 @@
   const origRender = renderGame;
   renderGame = function(){
     origRender();
+    const sub = app.querySelector(".pagehead p");
+    if(sub && /1分間/.test(sub.textContent)) sub.textContent = "説明を見て、どっちの用語かをどんどん仕分けよう。連続正解でコンボボーナス！";
     if(GM.state === "end") return;
     const p = [...app.querySelectorAll(".panel")].pop();
     if(!p) return;
@@ -82,7 +84,7 @@
         <small class="g2-best num">${k === "time" ? `ベスト ${S.best.game}点` : k === "sudden" ? `ベスト ${bs.sudden}問連続` : k === "daily" ? (dailyRec()[today()] != null ? `今日 ${dailyRec()[today()]}/20 済` : (dailyStreak() ? `${dailyStreak()}日連続中` : "まだ挑戦していない")) : bs.slow ? `ベスト ${bs.slow}/20` : ""}</small></button>`).join("")}</div>
       <label class="g2-sec">分野 <select id="g2sec"><option value="all">すべての分野（${POOL.length}問）</option>
         ${secs.map(s => `<option value="${s.id}"${c.sec === s.id ? " selected" : ""}>${esc(s.title)}（${poolFor(s.id).length}問・マスター${poolFor(s.id).filter(x => isMastered(x.d)).length}）</option>`).join("")}</select></label>
-      <div class="g2-mas"><div class="row between small"><span>マスターした説明 <b class="num">${mc}</b> / ${POOL.length}</span><span class="muted">3回続けて正解でマスター</span></div><div class="bar"><i style="width:${mc / POOL.length * 100}%"></i></div></div>
+      <div class="g2-mas"><div class="small">マスターした説明 <b class="num">${mc}</b> / ${POOL.length}　<span class="muted">（3回続けて正解でマスター）</span></div><div class="bar"><i style="width:${mc / POOL.length * 100}%"></i></div></div>
       ${weak ? `<p class="small muted">前に間違えた説明（${weak}個）は、多めに出ます。</p>` : ""}
       ${matchMedia("(hover:hover)").matches ? `<p class="small muted">← → キー（または 1・2）でも答えられます。</p>` : ""}`;
     p.style.textAlign = "";
@@ -270,4 +272,10 @@
     p.appendChild(extra);
   };
   ROUTES.game = renderGame;
+  /* ホームの練習メニューに仕分けゲームを追加（今日の20問の状況つき） */
+  if(typeof MENU !== "undefined" && !MENU.some(m => m.go === "#game")){
+    const i = MENU.findIndex(m => m.go === "#test");
+    MENU.splice(i < 0 ? MENU.length : i, 0, {go:"#game", icon:"仕", title:"仕分けゲーム", color:"#d0405a",
+      sub:() => { const r = S.ui?.gdaily?.[today()]; return r != null ? `今日の20問 ${r}/20 済` : "今日の20問 まだ"; }});
+  }
 })();

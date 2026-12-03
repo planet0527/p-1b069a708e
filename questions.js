@@ -472,7 +472,7 @@ function weakRates(){
   const out = {};
   Object.entries(S.log || {}).forEach(([id, r]) => {
     if(!r.sec) return;
-    if(/^[bg]:/.test(id)){ const q = questionById(id); if(q && ["tf","abbr","abbr2","full"].includes(q.kind)) return; }
+    if(/^[bg]:/.test(id)){ const q = questionById(id); if(q && ["tf","abbr","abbr2","full","odd","cat"].includes(q.kind)) return; }
     const o = out[r.sec] ||= {n:0, ok:0}; o.n++; o.ok += r.last ? 1 : 0;
   });
   return out;
