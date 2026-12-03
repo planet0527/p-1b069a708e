@@ -337,7 +337,7 @@ function trackScreen(route){
 }
 function previousScreen(){ return screenTrail[screenTrail.length-1] || "#home"; }
 function screenName(route){
-  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"からだで覚える"};
+  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える"};
   const key = route.slice(1);
   return key.startsWith("lesson-") ? "レッスン" : names[key] || "ホーム";
 }
