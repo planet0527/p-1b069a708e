@@ -19,7 +19,8 @@ function secRates(){
   return out;
 }
 function questionById(id){
-  if(id.startsWith("b:")) return QBANK[+id.slice(2)];
+  if(id.startsWith("b:")){ const q = QBANK[+id.slice(2)]; return q && q.id === id ? q : null; }
+  if(id.startsWith("g:")){ questionById.map ||= new Map(QBANK.map(q => [q.id, q])); return questionById.map.get(id) || null; }
   if(id.startsWith("c:")){ const i = +id.slice(2), c = CARDS[i]; return c && {...c.quiz, id, sec:c.sec}; }
   if(id.startsWith("t:")){ const name = id.slice(2); return termQuestions().find(x => x.id === id) || null; }
   return null;

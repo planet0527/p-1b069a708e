@@ -118,5 +118,5 @@ ORDERS.forEach(([sec, label, steps]) => {
   QBANK.push({sec, kind:"order", q:`【順番】${label}の正しい順番は？`, opts, a:0, exp:`正しい順番：${ok}`, why});
 });
 
-QBANK.forEach((x, i) => { if(!x.id) x.id = "b:" + i; });
+assignGenIds();
 })();

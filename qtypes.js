@@ -63,7 +63,7 @@ if(typeof GLOSS !== "undefined"){
   });
 }
 
-QBANK.forEach((x, i) => { if(!x.id) x.id = "b:" + i; });
+assignGenIds();
 
 /* ---------- 計算問題の目印 ---------- */
 const numeric = opts => opts.every(o => /^[−\-]?[\d０-９.,，]+\s*[^\s]{0,8}$/.test(String(o).trim()));

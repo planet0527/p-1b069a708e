@@ -418,6 +418,19 @@ const QBANK = [
 {sec:"mgmt", q:"ファシリティマネジメントの例として、適切なものはどれか。", opts:["停電に備えてUPSや自家発電装置を設置する","障害の根本原因を分析する","サーバの構成情報をデータベースで管理する","利用者からの問い合わせを一つの窓口で受ける"], a:0, exp:"ファシリティ＝建物や電源、空調などの設備。UPS、免震、入退室管理などが含まれる。", why:{"停電に備えてUPSや自家発電装置を設置する":"設備（ファシリティ）の管理。","障害の根本原因を分析する":"問題管理。","サーバの構成情報をデータベースで管理する":"構成管理。","利用者からの問い合わせを一つの窓口で受ける":"サービスデスク。"}},
 ];
 QBANK.forEach((x,i) => x.id = "b:" + i);
+/* 自動で作る問題のID：中身から決めるので、問題を追加しても既存のIDが変わらない */
+function assignGenIds(){
+  const seen = new Set(QBANK.map(x => x.id).filter(Boolean));
+  QBANK.forEach(x => {
+    if(x.id) return;
+    let h = 2166136261;
+    for(const ch of (x.kind || (x.diff ? "diff" : "")) + "|" + x.q + "|" + x.opts[x.a]) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const base = "g:" + (h >>> 0).toString(36);
+    let id = base, k = 1;
+    while(seen.has(id)) id = base + "-" + (k++);
+    x.id = id; seen.add(id);
+  });
+}
 FINAL_POOL.push(...QBANK.map(({q,opts,a,exp,id,sec}) => ({q,opts,a,exp,id,sec})));
 /* 用語ずかんの分野 → 問題の分野 */
 const TC2SEC = {ai:"basic", sec:"sec", nw:"nw", db:"db", hw:"hw", sys:"sys", basic:"basic", dev:"dev", mgmt:"mgmt", st:"st", law:"st"};
@@ -459,7 +472,7 @@ function weakRates(){
   const out = {};
   Object.entries(S.log || {}).forEach(([id, r]) => {
     if(!r.sec) return;
-    if(id.startsWith("b:")){ const q = QBANK[+id.slice(2)]; if(q && ["tf","abbr","abbr2","full"].includes(q.kind)) return; }
+    if(/^[bg]:/.test(id)){ const q = questionById(id); if(q && ["tf","abbr","abbr2","full"].includes(q.kind)) return; }
     const o = out[r.sec] ||= {n:0, ok:0}; o.n++; o.ok += r.last ? 1 : 0;
   });
   return out;
@@ -511,7 +524,7 @@ function startPractice(){
 }
 function renderPractice(){
   S.practice ||= {done:0, ok:0, best:{}};
-  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。13種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
+  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。15種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
   const p = document.createElement("section");
   p.className = "panel";
   app.appendChild(p);
@@ -531,7 +544,7 @@ function renderPractice(){
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
-    const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["order","順番"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["scene","使われる場面"],["point","覚え方"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","正式名称"],["term","用語クイズ"]];
+    const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["order","順番"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["scene","使われる場面"],["point","覚え方"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","正式名称"],["odd","仲間はずれ"],["cat","どの分類？"],["term","用語クイズ"]];
     const count = () => practicePool().length;
     p.querySelector("#padv").addEventListener("toggle", e => { S.ui ||= {}; S.ui.prAdv = e.target.open; save(); });
     const draw = () => {
@@ -547,7 +560,7 @@ function renderPractice(){
       BIASES.forEach(([k, l]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chipbtn"; b.textContent = l; b.setAttribute("aria-pressed", String(biasNow() === k)); b.onclick = () => { S.ui ||= {}; S.ui.bias = k; save(); draw(); }; bEl.appendChild(b); });
       p.querySelector("#pbiasinfo").textContent = biasInfo();
       const SRC_DESC = {mix:"いろいろな形式を混ぜて出します。迷ったらこれ。", bank:"本番に近い形のオリジナル問題です。", calc:"数字を答える計算問題だけを出します。", order:"手順や流れの正しい順番を選びます。",
-        diff:"説明を読んで、似た用語の中から正しいものを選びます。", rev:"用語を見て、正しい説明を選びます。", tf:"説明が正しいかを○か×で答えます。いちばん気軽な形式です。", scene:"実際に使われる場面から、用語を当てます。",
+        diff:"説明を読んで、似た用語の中から正しいものを選びます。", rev:"用語を見て、正しい説明を選びます。", tf:"説明が正しいかを○か×で答えます。いちばん気軽な形式です。", scene:"実際に使われる場面から、用語を当てます。", odd:"4つの用語から、1つだけ仲間でないものを選びます。", cat:"用語を見て、どの分類の仲間かを選びます。",
         point:"覚え方のヒントから、用語を当てます。", abbr:"略語（VPNなど）の意味を選びます。", abbr2:"意味から、略語を選びます。", full:"略語の英語の正式名称を選びます。", term:"用語の説明から、用語を選びます。"};
       p.querySelector("#psrcdesc").textContent = SRC_DESC[PR.src] || "";
       const lab = (arr, v) => (arr.find(x => x[0] === v) || [, ""])[1];
