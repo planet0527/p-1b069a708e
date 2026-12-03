@@ -825,7 +825,6 @@ html{scroll-padding-top:76px}
 .custom-set .setrow>span{font-size:14px}
 .swatch{position:relative;padding-left:26px!important}
 .swatch::before{content:"";position:absolute;left:8px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--sw)}
-.sw-blue{--sw:#2b59c3}.sw-green{--sw:#16865a}.sw-orange{--sw:#c75f12}.sw-pink{--sw:#c2387a}.sw-purple{--sw:#6a46c9}
 :root:not([data-accent="blue"])[data-accent] .chipbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 75%,#000);border-color:color-mix(in srgb,var(--accent) 75%,#000);color:#fff}
 .pace-card,.week-card{gap:8px}
 .pace-bar{height:10px;border-radius:99px;background:var(--paper);overflow:hidden}
@@ -889,16 +888,6 @@ html{scroll-padding-top:76px}
 .body-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .body-tabs button{flex:1;white-space:nowrap;border:2px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:8px 10px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .body-tabs button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
-.sw-stage{position:relative;height:260px;display:grid;place-items:center;overflow:hidden;border-radius:18px;background:var(--paper);border:2px dashed var(--line);touch-action:pan-y}
-.sw-side{position:absolute;top:0;bottom:0;width:26%;word-break:break-all;display:grid;place-items:center;padding:6px;text-align:center;font-weight:800;font-size:14px;line-height:1.3;transition:background .15s}
-.sw-side.l{left:0;background:color-mix(in srgb,var(--accent) 10%,transparent);border-right:2px solid color-mix(in srgb,var(--accent) 30%,transparent)}
-.sw-side.r{right:0;background:color-mix(in srgb,var(--calc,#c75f12) 12%,transparent);border-left:2px solid color-mix(in srgb,var(--calc,#c75f12) 30%,transparent)}
-.sw-side.near{background:color-mix(in srgb,var(--accent) 30%,transparent)}.sw-side.hit{background:var(--good-soft)}.sw-side.ng{background:var(--bad-soft)}
-.sw-card{position:relative;z-index:1;width:44%;min-height:150px;display:grid;place-items:center;text-align:center;padding:12px;border-radius:16px;background:var(--card);border:2px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.15);font-weight:700;font-size:15px;line-height:1.45;cursor:grab;user-select:none;touch-action:none;transition:transform .3s ease,opacity .3s}
-.sw-card.drag{transition:none;cursor:grabbing}.sw-card.fly{opacity:0}.sw-card.back{border-color:var(--bad)}
-.sw-card.in{animation:swin .25s ease-out}@keyframes swin{from{transform:translateY(30px) scale(.9);opacity:0}}
-.sw-ans{display:block;margin-top:8px;color:var(--bad);font-size:14px}
-.sw-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tw-list{display:flex;flex-direction:column;gap:6px}.tw-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer}
 .tw-tower{display:flex;gap:4px;padding:8px;border-radius:14px;background:var(--paper);border:2px dashed var(--line)}
 .tw-tower.down{flex-direction:column}.tw-tower.up{flex-direction:column-reverse}
@@ -933,8 +922,7 @@ html{scroll-padding-top:76px}
 @keyframes mGrip{0%,100%{transform:scale(1)}50%{transform:scale(.8)}}
 @keyframes mV{0%{transform:translateY(-24px)}100%{transform:translateY(24px)}}
 @keyframes mH{0%{transform:translateX(-24px) rotate(90deg)}100%{transform:translateX(24px) rotate(90deg)}}
-@media (prefers-reduced-motion:reduce){.act-fig span,.sw-card.in,.tw-slot.filled{animation:none}}
-</style>
+@media (prefers-reduced-motion:reduce){.act-fig span,</style>
 </head>
 <body>
 <main class="wrap" id="app" aria-live="polite"></main>
@@ -949,49 +937,49 @@ html{scroll-padding-top:76px}
   </div>
 </nav>
 
-<script src="data.js?v=84"></script>
-<script src="visuals.js?v=84"></script>
-<script src="glossary.js?v=84"></script>
-<script src="terms.js?v=84"></script>
-<script src="terms2.js?v=84"></script>
-<script src="terms3.js?v=84"></script>
-<script src="dbterms.js?v=84"></script>
-<script src="easy.js?v=84"></script>
-<script src="usage.js?v=84"></script>
-<script src="lessons2.js?v=84"></script>
-<script src="motion.js?v=84"></script>
-<script src="motion2.js?v=84"></script>
-<script src="motion3.js?v=84"></script>
-<script src="motion4.js?v=84"></script>
-<script src="motion5.js?v=84"></script>
-<script src="motion6.js?v=84"></script>
-<script src="motion7.js?v=84"></script>
-<script src="guide.js?v=84"></script>
-<script src="questions.js?v=84"></script>
-<script src="distinguish.js?v=84"></script>
-<script src="qtypes.js?v=84"></script>
-<script src="qtypes2.js?v=84"></script>
-<script src="qtypes3.js?v=84"></script>
-<script src="whynotes.js?v=84"></script>
-<script src="balance.js?v=84"></script>
-<script src="app.js?v=84"></script>
-<script src="extras.js?v=84"></script>
-<script src="learn.js?v=84"></script>
-<script src="layout.js?v=84"></script>
-<script src="reference.js?v=84"></script>
-<script src="polish.js?v=84"></script>
-<script src="learn2.js?v=84"></script>
-<script src="polish2.js?v=84"></script>
-<script src="motivation.js?v=84"></script>
-<script src="beginner.js?v=84"></script>
-<script src="firststeps.js?v=84"></script>
-<script src="simplify.js?v=84"></script>
-<script src="custom.js?v=84"></script>
-<script src="features.js?v=84"></script>
-<script src="features2.js?v=84"></script>
-<script src="game2.js?v=84"></script>
-<script src="body.js?v=84"></script>
-<script src="gamerank.js?v=84"></script>
+<script src="data.js?v=85"></script>
+<script src="visuals.js?v=85"></script>
+<script src="glossary.js?v=85"></script>
+<script src="terms.js?v=85"></script>
+<script src="terms2.js?v=85"></script>
+<script src="terms3.js?v=85"></script>
+<script src="dbterms.js?v=85"></script>
+<script src="easy.js?v=85"></script>
+<script src="usage.js?v=85"></script>
+<script src="lessons2.js?v=85"></script>
+<script src="motion.js?v=85"></script>
+<script src="motion2.js?v=85"></script>
+<script src="motion3.js?v=85"></script>
+<script src="motion4.js?v=85"></script>
+<script src="motion5.js?v=85"></script>
+<script src="motion6.js?v=85"></script>
+<script src="motion7.js?v=85"></script>
+<script src="guide.js?v=85"></script>
+<script src="questions.js?v=85"></script>
+<script src="distinguish.js?v=85"></script>
+<script src="qtypes.js?v=85"></script>
+<script src="qtypes2.js?v=85"></script>
+<script src="qtypes3.js?v=85"></script>
+<script src="whynotes.js?v=85"></script>
+<script src="balance.js?v=85"></script>
+<script src="app.js?v=85"></script>
+<script src="extras.js?v=85"></script>
+<script src="learn.js?v=85"></script>
+<script src="layout.js?v=85"></script>
+<script src="reference.js?v=85"></script>
+<script src="polish.js?v=85"></script>
+<script src="learn2.js?v=85"></script>
+<script src="polish2.js?v=85"></script>
+<script src="motivation.js?v=85"></script>
+<script src="beginner.js?v=85"></script>
+<script src="firststeps.js?v=85"></script>
+<script src="simplify.js?v=85"></script>
+<script src="custom.js?v=85"></script>
+<script src="features.js?v=85"></script>
+<script src="features2.js?v=85"></script>
+<script src="game2.js?v=85"></script>
+<script src="body.js?v=85"></script>
+<script src="gamerank.js?v=85"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
