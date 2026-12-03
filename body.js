@@ -2,7 +2,10 @@
    ① 積み上げ：手順や層をブロックで正しい順に積む。完成したら、文字を隠して思い出すモード
    ② つなぐ：用語と説明を、線でつなぐように組にしていく
    ③ 表パズル：比べる表のマスに、ピースをはめて完成させる
-   ④ 式パズル：計算式をピースから組み立てる */
+   ④ 式パズル：計算式をピースから組み立てる
+   ⑤ SQLパズル：やりたいことに合うSQL文を組み立てる
+   ⑥ 2進数パズル：ビットの電球を点けて、目標の数をつくる
+   ⑦ 回路パズル：論理回路の真理値表を完成させる */
 (function(){
   const vib = ms => { try{ if(S.ui?.cfg?.motion !== "off" && navigator.vibrate) navigator.vibrate(ms); }catch(e){} };
   const st = () => { S.ui ||= {}; const b = (S.ui.body ||= {}); b.tower ||= {}; b.table ||= {}; b.formula ||= {}; b.link ||= 0; return b; };
@@ -184,19 +187,22 @@
     {name:"進捗率（工数で重み付け）", parts:["終わった工程の割合の合計","＋","途中の工程の割合","×","その工程の進み具合"], dummy:["÷","−"]},
     {name:"伝送遅延（衛星経由など）", parts:["距離","÷","電波の速さ","＋","中継の遅延"], dummy:["×","−"]}
   ];
-  function formulaGame(p, idx){
+  /* 式・SQLを組み立てる共通エンジン */
+  function pieceGame(p, idx, C){
+    const L = C.list, done = st()[C.key] ||= {};
     if(idx == null){
-      p.innerHTML = `<p class="small muted">ピースを左から順にタップして、<b>計算式を組み立てよう</b>。いらないピースもまざっています。</p>
-        <div class="tw-list">${FORMULAS.map((f, k) => `<button type="button" class="tw-pick" data-k="${k}"><b>${esc(f.name)}</b><span class="small muted">${f.parts.length}ピース${st().formula[f.name] ? "　✓ 完成" : ""}</span></button>`).join("")}</div>`;
-      p.querySelectorAll("[data-k]").forEach(b => b.onclick = () => formulaGame(p, +b.dataset.k));
+      p.innerHTML = `<p class="small muted">${C.intro}</p>
+        <div class="tw-list">${L.map((f, k) => `<button type="button" class="tw-pick" data-k="${k}"><b>${esc(f.name)}</b><span class="small muted">${f.parts.length}ピース${done[f.name] ? "　✓ 完成" : ""}</span></button>`).join("")}</div>`;
+      p.querySelectorAll("[data-k]").forEach(b => b.onclick = () => pieceGame(p, +b.dataset.k, C));
       return;
     }
-    const F = FORMULAS[idx];
+    const F = L[idx];
     const pool = shuffle([...F.parts.map((v, k) => ({v, k})), ...F.dummy.map(v => ({v, k:-1}))]);
     let next = 0, miss = 0;
     p.innerHTML = `<div class="row between"><b>${esc(F.name)}</b><span class="small muted num" id="fmM" style="white-space:nowrap"></span></div>
-      <div class="fm-line"><span class="fm-eq">${esc(F.name)} ＝</span>${F.parts.map((_, k) => `<span class="fm-slot" data-s="${k}"></span>`).join("")}</div>
-      <div class="tb-tray">${pool.map((o, k) => `<button type="button" class="tb-piece fm-piece" data-p="${k}">${esc(o.v)}</button>`).join("")}</div>`;
+      ${F.task ? `<p class="fm-task">${esc(F.task)}</p>` : ""}
+      <div class="fm-line${C.code ? " code" : ""}">${C.code ? "" : `<span class="fm-eq">${esc(F.name)} ＝</span>`}${F.parts.map((_, k) => `<span class="fm-slot" data-s="${k}"></span>`).join("")}</div>
+      <div class="tb-tray">${pool.map((o, k) => `<button type="button" class="tb-piece fm-piece${C.code ? " code" : ""}" data-p="${k}">${esc(o.v)}</button>`).join("")}</div>`;
     p.querySelectorAll(".fm-piece").forEach(b => b.onclick = () => {
       const o = pool[+b.dataset.p];
       if(o.v === F.parts[next]){
@@ -207,13 +213,116 @@
       } else { miss++; shakeEl(b); p.querySelector("#fmM").textContent = `ミス ${miss}`; }
     });
     const finish = () => {
-      st().formula[F.name] = 1; gainXP(miss ? 2 : 4); save();
+      done[F.name] = 1; gainXP(miss ? 2 : 4); save();
       if(!miss) setTimeout(confetti, 100);
       p.querySelectorAll(".fm-piece").forEach(b => b.disabled = true);
       const box = document.createElement("div"); box.className = "tw-done";
-      box.innerHTML = `<p><b>${miss ? `完成！（ミス ${miss}回）` : "ノーミスで完成！"}</b></p>`;
-      box.appendChild(btn("次の式へ", () => formulaGame(p, (idx + 1) % FORMULAS.length), "btn primary wide"));
-      box.appendChild(btn("ほかの式を選ぶ", () => formulaGame(p)));
+      box.innerHTML = `<p><b>${miss ? `完成！（ミス ${miss}回）` : "ノーミスで完成！"}</b></p>${F.note ? `<p class="small">${esc(F.note)}</p>` : ""}`;
+      box.appendChild(btn(C.nextLabel, () => pieceGame(p, (idx + 1) % L.length, C), "btn primary wide"));
+      box.appendChild(btn("ほかを選ぶ", () => pieceGame(p, null, C)));
+      p.appendChild(box);
+    };
+  }
+  const formulaGame = (p, idx) => pieceGame(p, idx, {list:FORMULAS, key:"formula", nextLabel:"次の式へ",
+    intro:"ピースを左から順にタップして、<b>計算式を組み立てよう</b>。いらないピースもまざっています。"});
+
+  /* ---------- ⑤ SQLパズル ---------- */
+  const SQLS = [
+    {name:"全部の列を取り出す", task:"社員表のすべての列・すべての行を取り出す", parts:["SELECT","*","FROM","社員"], dummy:["WHERE","ALL"]},
+    {name:"条件で行を絞る", task:"社員表から、年齢が30以上の人の氏名を取り出す", parts:["SELECT","氏名","FROM","社員","WHERE","年齢 >= 30"], dummy:["HAVING","GROUP BY"], note:"行を絞るのは WHERE。"},
+    {name:"並べ替え", task:"社員表の氏名と給与を、給与の高い順に並べる", parts:["SELECT","氏名, 給与","FROM","社員","ORDER BY","給与","DESC"], dummy:["ASC","GROUP BY"], note:"DESC＝降順（大きい順）、ASC＝昇順（小さい順・省略時）。"},
+    {name:"件数を数える", task:"社員表の人数を数える", parts:["SELECT","COUNT(*)","FROM","社員"], dummy:["SUM(*)","WHERE"]},
+    {name:"グループごとに集計", task:"部署ごとに平均給与を求める", parts:["SELECT","部署, AVG(給与)","FROM","社員","GROUP BY","部署"], dummy:["ORDER BY","HAVING"], note:"GROUP BY でまとめた単位ごとに AVG などが計算される。"},
+    {name:"集計結果で絞る", task:"平均給与が30万円以上の部署だけを取り出す", parts:["SELECT","部署","FROM","社員","GROUP BY","部署","HAVING","AVG(給与) >= 30"], dummy:["WHERE"], note:"集計した結果で絞るのは HAVING。WHERE では集計関数を使えない。"},
+    {name:"重複をなくす", task:"社員表に出てくる部署名を、重複なしで取り出す", parts:["SELECT","DISTINCT","部署","FROM","社員"], dummy:["UNIQUE","GROUP"]},
+    {name:"あいまい検索", task:"氏名が「山」で始まる社員を取り出す", parts:["SELECT","*","FROM","社員","WHERE","氏名","LIKE","'山%'"], dummy:["'%山'","="], note:"% は0文字以上の任意の文字、_ は任意の1文字。"},
+    {name:"範囲で絞る", task:"給与が20万以上30万以下の社員を取り出す", parts:["SELECT","*","FROM","社員","WHERE","給与","BETWEEN","20","AND","30"], dummy:["OR","IN"]},
+    {name:"表を結合する", task:"社員表と部署表を部署コードでつなぎ、氏名と部署名を取り出す", parts:["SELECT","氏名, 部署名","FROM","社員","JOIN","部署","ON","社員.部署コード = 部署.部署コード"], dummy:["WHERE","UNION"]},
+    {name:"副問合せ", task:"平均より給与が高い社員の氏名を取り出す", parts:["SELECT","氏名","FROM","社員","WHERE","給与 >","(SELECT AVG(給与) FROM 社員)"], dummy:["HAVING","AVG(給与)"], note:"かっこの中のSELECTが先に計算される（副問合せ）。"},
+    {name:"行を追加する", task:"社員表に新しい社員を1行追加する", parts:["INSERT INTO","社員","VALUES","(101, '佐藤', 25)"], dummy:["UPDATE","SET"]},
+    {name:"値を書き換える", task:"社員番号101の給与を30に書き換える", parts:["UPDATE","社員","SET","給与 = 30","WHERE","社員番号 = 101"], dummy:["INSERT","VALUES"], note:"WHERE を忘れると全員の給与が書き換わってしまう。"},
+    {name:"行を削除する", task:"退職フラグが1の社員を削除する", parts:["DELETE","FROM","社員","WHERE","退職 = 1"], dummy:["DROP","TABLE"], note:"DROP TABLE は表そのものを消す。行を消すのは DELETE。"},
+    {name:"権限を与える", task:"利用者Aに社員表を参照する権限を与える", parts:["GRANT","SELECT","ON","社員","TO","A"], dummy:["REVOKE","FROM"], note:"権限を取り消すのは REVOKE。"}
+  ];
+  const sqlGame = (p, idx) => pieceGame(p, idx, {list:SQLS, key:"sql", code:true, nextLabel:"次のSQLへ",
+    intro:"やりたいことに合うように、ピースを順にタップして<b>SQL文を組み立てよう</b>。いらないピースもまざっています。"});
+
+  /* ---------- ⑥ 2進数パズル ---------- */
+  function binGame(p, bits){
+    bits ||= (st().binLv || 0) >= 5 ? 8 : 4;
+    const max = (1 << bits) - 1;
+    const target = 1 + Math.floor(Math.random() * max);
+    const on = Array(bits).fill(0);
+    p.innerHTML = `<p class="small muted">電球をタップして点けたり消したりし、<b>合計を目標の数</b>にしよう。左の桁ほど重みが大きい。</p>
+      <div class="bn-target">目標 <b class="num">${target}</b></div>
+      <div class="bn-row">${on.map((_, i) => { const w = 1 << (bits - 1 - i); return `<button type="button" class="bn-bit" data-i="${i}"><span class="bn-bulb">0</span><small class="num">${w}</small></button>`; }).join("")}</div>
+      <div class="bn-sum">いまの合計 <b class="num" id="bnS">0</b>　<span class="small muted num" id="bnB">（2進数 ${"0".repeat(bits)}）</span></div>
+      <div class="small muted">クリア ${st().binLv || 0} 回${bits === 4 ? "（5回で8ビットに挑戦）" : ""}</div>`;
+    const upd = () => {
+      const v = on.reduce((a, b, i) => a + (b ? 1 << (bits - 1 - i) : 0), 0);
+      p.querySelector("#bnS").textContent = v;
+      p.querySelector("#bnB").textContent = `（2進数 ${on.join("")}）`;
+      if(v === target){
+        const b = st(); b.binLv = (b.binLv || 0) + 1; gainXP(2); save(); vib(30);
+        p.querySelectorAll(".bn-bit").forEach(x => x.disabled = true);
+        const box = document.createElement("div"); box.className = "tw-done";
+        box.innerHTML = `<p><b>正解！</b> ${target} ＝ 2進数 <span class="num">${on.join("")}</span> ＝ 16進数 <span class="num">${target.toString(16).toUpperCase()}</span></p>
+          <p class="small">${bits === 8 ? "上の4ビットと下の4ビットが、それぞれ16進数の1桁になります。" : "1になっている桁の重みを足すと10進数になります。"}</p>`;
+        box.appendChild(btn(bits === 4 && b.binLv === 5 ? "次は8ビットに挑戦！" : "次の数へ", () => binGame(p, bits === 4 && b.binLv === 5 ? 8 : bits), "btn primary wide"));
+        box.appendChild(btn(bits === 4 ? "8ビットに挑戦" : "4ビットに戻る", () => binGame(p, bits === 4 ? 8 : 4)));
+        p.appendChild(box);
+      }
+    };
+    p.querySelectorAll(".bn-bit").forEach(b => b.onclick = () => { const i = +b.dataset.i; on[i] ^= 1; b.classList.toggle("on", !!on[i]); b.querySelector(".bn-bulb").textContent = on[i]; vib(8); upd(); });
+  }
+
+  /* ---------- ⑦ 回路パズル（真理値表を完成させる） ---------- */
+  const GATES = [
+    {name:"AND（論理積）", out:[["Y", (a, b) => a & b]], hint:"両方1のときだけ1"},
+    {name:"OR（論理和）", out:[["Y", (a, b) => a | b]], hint:"どちらかが1なら1"},
+    {name:"XOR（排他的論理和）", out:[["Y", (a, b) => a ^ b]], hint:"ちがうときだけ1"},
+    {name:"NAND（否定論理積）", out:[["Y", (a, b) => 1 - (a & b)]], hint:"ANDの結果を反対に"},
+    {name:"NOR（否定論理和）", out:[["Y", (a, b) => 1 - (a | b)]], hint:"ORの結果を反対に"},
+    {name:"A AND (NOT B)", out:[["Y", (a, b) => a & (1 - b)]], hint:"Bを反対にしてからAND"},
+    {name:"(NOT A) OR B", out:[["Y", (a, b) => (1 - a) | b]], hint:"Aを反対にしてからOR"},
+    {name:"半加算器", out:[["S（和）", (a, b) => a ^ b], ["C（桁上がり）", (a, b) => a & b]], hint:"和はXOR、桁上がりはAND"}
+  ];
+  function gateGame(p, idx){
+    if(idx == null){
+      p.innerHTML = `<p class="small muted">出力のマスをタップして0と1を切り替え、<b>真理値表を完成させよう</b>。</p>
+        <div class="tw-list">${GATES.map((g, k) => `<button type="button" class="tw-pick" data-k="${k}"><b>${esc(g.name)}</b><span class="small muted">${(st().gate || {})[g.name] ? "✓ 完成" : "真理値表"}</span></button>`).join("")}</div>`;
+      p.querySelectorAll("[data-k]").forEach(b => b.onclick = () => gateGame(p, +b.dataset.k));
+      return;
+    }
+    const G = GATES[idx], rows = [[0,0],[0,1],[1,0],[1,1]];
+    const val = rows.map(() => G.out.map(() => null));
+    let tries = 0;
+    p.innerHTML = `<div class="row between"><b>${esc(G.name)}</b><button type="button" class="btn" id="gtH" style="padding:4px 10px;font-size:13px">ヒント</button></div>
+      <table class="tb gt"><tr><th>A</th><th>B</th>${G.out.map(o => `<th>${esc(o[0])}</th>`).join("")}</tr>
+      ${rows.map((r, i) => `<tr><td class="num">${r[0]}</td><td class="num">${r[1]}</td>${G.out.map((_, j) => `<td><button type="button" class="tb-cell gt-cell" data-i="${i}" data-j="${j}">？</button></td>`).join("")}</tr>`).join("")}</table>
+      <button type="button" class="btn primary wide" id="gtC">答え合わせ</button><p class="small" id="gtR"></p>`;
+    p.querySelector("#gtH").onclick = e => { e.target.replaceWith(Object.assign(document.createElement("span"), {className:"small muted", textContent:G.hint})); };
+    p.querySelectorAll(".gt-cell").forEach(c => c.onclick = () => {
+      const i = +c.dataset.i, j = +c.dataset.j;
+      val[i][j] = val[i][j] === 1 ? 0 : 1; c.textContent = val[i][j]; c.classList.remove("ng", "filled"); c.classList.add("set"); vib(8);
+    });
+    p.querySelector("#gtC").onclick = () => {
+      tries++;
+      let bad = 0;
+      p.querySelectorAll(".gt-cell").forEach(c => {
+        const i = +c.dataset.i, j = +c.dataset.j, want = G.out[j][1](...rows[i]);
+        const ok = val[i][j] === want;
+        if(!ok){ bad++; c.classList.add("ng"); shakeEl(c); } else c.classList.add("filled");
+      });
+      const r = p.querySelector("#gtR");
+      if(bad){ r.textContent = `${bad}マスちがいます。赤いマスを見直そう。`; return; }
+      const g = (st().gate ||= {}); g[G.name] = 1; gainXP(tries === 1 ? 4 : 2); save();
+      if(tries === 1) setTimeout(confetti, 100);
+      p.querySelector("#gtC").remove();
+      r.innerHTML = `<b>完成！</b>　${esc(G.hint)}。`;
+      const box = document.createElement("div"); box.className = "tw-done";
+      box.appendChild(btn("次の回路へ", () => gateGame(p, (idx + 1) % GATES.length), "btn primary wide"));
+      box.appendChild(btn("ほかを選ぶ", () => gateGame(p)));
       p.appendChild(box);
     };
   }
@@ -224,18 +333,18 @@
     app.innerHTML = pageHead("つくって覚える", "ブロックを積む・組にする・表や式を組み立てる。自分の手で作ると、記憶に残りやすくなります。", "happy");
     const tabs = document.createElement("div");
     tabs.className = "body-tabs";
-    const T = [["tower","🧱 積む"],["link","🔗 つなぐ"],["table","🧩 表"],["formula","🧮 式"]];
+    const T = [["tower","🧱 積む"],["link","🔗 つなぐ"],["table","🧩 表"],["formula","🧮 式"],["sql","🗄 SQL"],["bin","🔢 2進数"],["gate","💡 回路"]];
     tabs.innerHTML = T.map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${TAB === k}">${n}</button>`).join("");
     app.appendChild(tabs);
     const p = document.createElement("section");
     p.className = "panel";
     app.appendChild(p);
     tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; renderBody(); });
-    ({tower:towerGame, link:linkGame, table:tableGame, formula:formulaGame}[TAB] || towerGame)(p);
+    ({tower:towerGame, link:linkGame, table:tableGame, formula:formulaGame, sql:sqlGame, bin:binGame, gate:gateGame}[TAB] || towerGame)(p);
   }
   ROUTES.body = renderBody;
   if(typeof MENU !== "undefined" && !MENU.some(m => m.go === "#body")){
     const i = MENU.findIndex(m => m.go === "#test");
-    MENU.splice(i < 0 ? MENU.length : i, 0, {go:"#body", icon:"作", title:"つくって覚える", color:"#0f8a8a", sub:() => "積む・つなぐ・表と式のパズル"});
+    MENU.splice(i < 0 ? MENU.length : i, 0, {go:"#body", icon:"作", title:"つくって覚える", color:"#0f8a8a", sub:() => "積む・つなぐ・表・式・SQL・2進数・回路"});
   }
 })();
