@@ -16,18 +16,40 @@
   const GROUP_ITEMS = (typeof DIFF_GROUPS !== "undefined" ? DIFF_GROUPS : []).flatMap(g =>
     g.items.filter(([t, d]) => !g.items.some(([u]) => d.includes(u)))
       .map(([t, d]) => ({d, t, sec:g.sec, label:g.label, others:g.items.map(x => x[0]).filter(u => u !== t), src:"group"})));
-  function makeItem(x){
+  function rngOf(str){
+    let h = 1779033703;
+    for(const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19;
+    return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  }
+  function makeItem(x, rnd = Math.random){
     if(x.src !== "group") return x;
-    const o = x.others[Math.floor(Math.random() * x.others.length)];
-    return Math.random() < .5 ? {d:x.d, a:x.t, b:o, c:0, sec:x.sec, label:x.label} : {d:x.d, a:o, b:x.t, c:1, sec:x.sec, label:x.label};
+    const o = x.others[Math.floor(rnd() * x.others.length)];
+    return rnd() < .5 ? {d:x.d, a:x.t, b:o, c:0, sec:x.sec, label:x.label} : {d:x.d, a:o, b:x.t, c:1, sec:x.sec, label:x.label};
   }
   const POOL = [...BASE, ...GROUP_ITEMS];
 
   const MODES = {
     time:   {name:"60秒勝負", sub:"何点取れるか。ランクが付きます", icon:"⏱"},
     sudden: {name:"サドンデス",     sub:"1回でも間違えたら終了。何問続くか", icon:"🔥"},
-    slow:   {name:"じっくり",       sub:"時間制限なし・20問。間違えたら解説を読める", icon:"🐢"}
+    slow:   {name:"じっくり",       sub:"時間なし・20問。間違えたら解説", icon:"🐢"},
+    daily:  {name:"今日の20問",     sub:"毎日かわる、みんな同じ20問", icon:"📅"}
   };
+  const MASTER = 3;   // 3回続けて正解でマスター
+  const mas = () => { S.ui ||= {}; return (S.ui.gmas ||= {}); };
+  const isMastered = d => (mas()[d] || 0) >= MASTER;
+  const dailyRec = () => { S.ui ||= {}; return (S.ui.gdaily ||= {}); };
+  function dailyDeck(){
+    const rnd = rngOf("daily-" + today());
+    const a = POOL.slice();
+    for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a.slice(0, 20).map(x => ({...makeItem(x, rnd), src:"pair"}));
+  }
+  function dailyStreak(){
+    const r = dailyRec(); let n = 0; const d = new Date();
+    if(!r[today()]) d.setDate(d.getDate() - 1);
+    while(r[dstr(d)] != null){ n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
   const cfg = () => { S.ui ||= {}; return (S.ui.gm ||= {mode:"time", sec:"all"}); };
   const miss = () => { S.ui ||= {}; return (S.ui.gmiss ||= {}); };
   const bests = () => { S.ui ||= {}; return (S.ui.gbest ||= {sudden:0, slow:0}); };
@@ -36,7 +58,7 @@
   /* 苦手（前に間違えた説明）ほど出やすくする */
   function buildDeck(sec, only){
     const src = only || poolFor(sec), m = miss();
-    const keyed = src.map(x => ({x, k: Math.pow(Math.random(), 1 / (1 + Math.min(m[x.d] || 0, 4) * 1.5))}));
+    const keyed = src.map(x => ({x, k: Math.pow(Math.random(), (isMastered(x.d) ? 2.5 : 1) / (1 + Math.min(m[x.d] || 0, 4) * 1.5))}));
     return keyed.sort((p, q) => q.k - p.k).map(o => o.x);
   }
 
@@ -47,7 +69,7 @@
     if(GM.state === "end") return;
     const p = [...app.querySelectorAll(".panel")].pop();
     if(!p) return;
-    const c = cfg(), bs = bests(), weak = Object.keys(miss()).length;
+    const c = cfg(), bs = bests(), weak = Object.keys(miss()).length, mc = POOL.filter(x => isMastered(x.d)).length;
     const ex = p.querySelector("p"); if(ex) ex.remove();
     const best = p.querySelector(".muted"); if(best && /自己ベスト/.test(best.textContent)) best.remove();
     const secs = SECTIONS.filter(s => poolFor(s.id).length >= 6);
@@ -57,15 +79,20 @@
       <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます。</p>
       <div class="g2-modes">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="g2-mode${c.mode === k ? " on" : ""}" data-mode="${k}">
         <span class="g2-ic">${m.icon}</span><b>${m.name}</b><small>${m.sub}</small>
-        <small class="g2-best num">${k === "time" ? `ベスト ${S.best.game}点` : k === "sudden" ? `ベスト ${bs.sudden}問連続` : bs.slow ? `ベスト ${bs.slow}/20` : ""}</small></button>`).join("")}</div>
+        <small class="g2-best num">${k === "time" ? `ベスト ${S.best.game}点` : k === "sudden" ? `ベスト ${bs.sudden}問連続` : k === "daily" ? (dailyRec()[today()] != null ? `今日 ${dailyRec()[today()]}/20 済` : (dailyStreak() ? `${dailyStreak()}日連続中` : "まだ挑戦していない")) : bs.slow ? `ベスト ${bs.slow}/20` : ""}</small></button>`).join("")}</div>
       <label class="g2-sec">分野 <select id="g2sec"><option value="all">すべての分野（${POOL.length}問）</option>
-        ${secs.map(s => `<option value="${s.id}"${c.sec === s.id ? " selected" : ""}>${esc(s.title)}（${poolFor(s.id).length}問）</option>`).join("")}</select></label>
+        ${secs.map(s => `<option value="${s.id}"${c.sec === s.id ? " selected" : ""}>${esc(s.title)}（${poolFor(s.id).length}問・マスター${poolFor(s.id).filter(x => isMastered(x.d)).length}）</option>`).join("")}</select></label>
+      <div class="g2-mas"><div class="row between small"><span>マスターした説明 <b class="num">${mc}</b> / ${POOL.length}</span><span class="muted">3回続けて正解でマスター</span></div><div class="bar"><i style="width:${mc / POOL.length * 100}%"></i></div></div>
       ${weak ? `<p class="small muted">前に間違えた説明（${weak}個）は、多めに出ます。</p>` : ""}
       ${matchMedia("(hover:hover)").matches ? `<p class="small muted">← → キー（または 1・2）でも答えられます。</p>` : ""}`;
     p.style.textAlign = "";
     p.prepend(box);
     const start = [...p.querySelectorAll("button")].find(b => /スタート/.test(b.textContent));
-    const label = () => { if(start) start.textContent = c.mode === "time" ? "スタート（60秒）" : c.mode === "sudden" ? "スタート（1ミスで終了）" : "スタート（20問）"; };
+    const sel = box.querySelector(".g2-sec");
+    const label = () => {
+      if(start) start.textContent = c.mode === "time" ? "スタート（60秒）" : c.mode === "sudden" ? "スタート（1ミスで終了）" : c.mode === "daily" ? (dailyRec()[today()] != null ? "もう一度やる（記録は1回目だけ）" : "今日の20問に挑戦") : "スタート（20問）";
+      if(sel) sel.hidden = c.mode === "daily";
+    };
     label();
     box.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
       c.mode = b.dataset.mode; save();
@@ -80,9 +107,10 @@
   let keyH = null;
   gameStart = function(p, only){
     const c = cfg(), mode = only ? "slow" : c.mode;
+    if(mode === "daily") only = dailyDeck();
     const timed = mode === "time";
-    const limit = mode === "slow" ? Math.min(20, (only || poolFor(c.sec)).length) : Infinity;
-    GM = {state:"play", mode, sec:c.sec, retry:!!only, pts:0, ok:0, n:0, combo:0, max:0, missed:[], deck:buildDeck(c.sec, only), k:0,
+    const limit = mode === "slow" || mode === "daily" ? Math.min(20, (only || poolFor(c.sec)).length) : Infinity;
+    GM = {state:"play", mode, sec:c.sec, retry:!!only && mode !== "daily", newMas:0, firstDaily: mode === "daily" && dailyRec()[today()] == null, pts:0, ok:0, n:0, combo:0, max:0, missed:[], deck: mode === "daily" ? only : buildDeck(c.sec, only), k:0,
           end: timed ? Date.now() + GAME_SEC*1000 : 0, t0:Date.now(), limit, lock:false, cur:null};
     p.style.textAlign = "";
     p.innerHTML = `
@@ -113,6 +141,9 @@
       GM.sec2 = Math.round((Date.now() - GM.t0) / 1000);
       S.maxCombo = Math.max(S.maxCombo, GM.max);
       if(mode === "time"){ GM.newBest = GM.pts > S.best.game; if(GM.newBest) S.best.game = GM.pts; }
+      else if(mode === "daily"){
+        if(GM.firstDaily){ dailyRec()[today()] = GM.ok; GM.newBest = true; }
+      }
       else if(!only){
         const b = bests(), v = GM.ok;
         GM.newBest = v > (b[mode] || 0); if(GM.newBest) b[mode] = v;
@@ -136,8 +167,14 @@
         GM.ok++; GM.combo++; GM.max = Math.max(GM.max, GM.combo);
         GM.pts += mode === "time" ? 10 + Math.min(GM.combo-1, 10)*2 : 1;
         if(m[it.d]){ m[it.d]--; if(m[it.d] <= 0) delete m[it.d]; }
+        const ms = mas(), was = isMastered(it.d);
+        ms[it.d] = Math.min((ms[it.d] || 0) + 1, 9);
+        if(!was && isMastered(it.d)) GM.newMas++;
+        popPts(mode === "time" ? `+${10 + Math.min(GM.combo-1, 10)*2}` : "+1", !was && isMastered(it.d));
       } else {
         GM.combo = 0; GM.missed.push(it); m[it.d] = (m[it.d] || 0) + 1;
+        mas()[it.d] = 0;
+        try{ if(S.ui?.cfg?.motion !== "off" && navigator.vibrate) navigator.vibrate(120); }catch(e){}
       }
       const q = $("#gQ");
       q.className = "game-q " + (ok ? "ok" : "ng");
@@ -149,7 +186,7 @@
       GM.lock = true;
       $("#gA").disabled = $("#gB").disabled = true;
       if(!ok && mode === "sudden"){ setTimeout(finish, 1400); return; }
-      if(!ok && mode === "slow"){
+      if(!ok && (mode === "slow" || mode === "daily")){
         $("#gExp").innerHTML = `<div class="g2-exp">${DEF[wrong] ? `<p><b>${esc(wrong)}</b>：${esc(DEF[wrong])}</p>` : ""}${DEF[right] && DEF[right] !== it.d ? `<p><b>${esc(right)}</b>：${esc(DEF[right])}</p>` : ""}
           <button type="button" class="btn primary wide" id="gNext">次へ</button></div>`;
         $("#gNext").onclick = next; $("#gNext").focus();
@@ -174,11 +211,20 @@
         const left = Math.max(0, GM.end - Date.now());
         const t = $("#gTime"); if(!t){ clearTick(); detachKeys(); return; }
         t.textContent = Math.ceil(left/1000);
+        t.parentElement.classList.toggle("g2-hurry", left <= 10000);
         $("#gBar").style.width = (left / (GAME_SEC*1000) * 100) + "%";
         if(left <= 0) finish();
       }, 100);
     }
   };
+  function popPts(txt, master){
+    const q = $("#gQ"); if(!q) return;
+    const el = document.createElement("span");
+    el.className = "g2-pop" + (master ? " mas" : "");
+    el.textContent = master ? `${txt} マスター！` : txt;
+    q.appendChild(el);
+    setTimeout(() => el.remove(), 700);
+  }
   function detachKeys(){ if(keyH){ document.removeEventListener("keydown", keyH, true); keyH = null; } }
 
   /* ---------- 結果画面 ---------- */
@@ -188,8 +234,8 @@
       origEnd(p);
     } else {
       if(GM.newBest) setTimeout(confetti, 150);
-      const total = GM.mode === "slow" ? GM.n : GM.ok;
-      const head = GM.retry ? "やり直しおわり" : GM.newBest ? "自己ベスト更新！" : GM.mode === "sudden" ? "ゲームオーバー" : "おつかれさま";
+      const total = GM.mode === "sudden" ? GM.ok : GM.n;
+      const head = GM.mode === "daily" ? (GM.firstDaily ? `今日の20問 クリア！（${dailyStreak()}日連続）` : "今日の20問（2回目以降は記録しません）") : GM.retry ? "やり直しおわり" : GM.newBest ? "自己ベスト更新！" : GM.mode === "sudden" ? "ゲームオーバー" : "おつかれさま";
       const big = GM.mode === "sudden" ? `${GM.ok}<span style="font-size:18px">問連続</span>` : `${GM.ok}<span style="font-size:18px"> / ${total}</span>`;
       const uniq = [];
       GM.missed.forEach(m => { if(!uniq.some(u => u.d === m.d)) uniq.push(m); });
@@ -210,7 +256,7 @@
     const extra = document.createElement("div");
     extra.className = "g2-after";
     const per = GM.n ? (GM.sec2 / GM.n).toFixed(1) : 0;
-    extra.innerHTML = `${GM.n ? `<p class="small muted num">1問あたり 約${per}秒${GM.mode === "time" ? "（2秒を切るとSランクが見えてきます）" : ""}</p>` : ""}`;
+    extra.innerHTML = `${GM.newMas ? `<p class="g2-newmas">⭐ 新しく<b>${GM.newMas}</b>個マスターしました（合計 ${POOL.filter(x => isMastered(x.d)).length} / ${POOL.length}）</p>` : ""}${GM.n ? `<p class="small muted num">1問あたり 約${per}秒${GM.mode === "time" ? "（2秒を切るとSランクが見えてきます）" : ""}</p>` : ""}`;
     if(missedSrc.length){
       const r = document.createElement("button");
       r.type = "button"; r.className = "btn wide"; r.textContent = `間違えた${missedSrc.length}問だけ、じっくりやり直す`;
