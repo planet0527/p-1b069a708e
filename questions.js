@@ -533,11 +533,11 @@ function renderPractice(){
     const tq = termQuestions().length;
     p.innerHTML = `
       <div class="row between"><h2>出題の設定</h2><span class="small muted num">これまで ${S.practice.ok} / ${S.practice.done}問 正解</span></div>
+      <p class="small muted">問題の種類 <span class="hint-s">（迷ったら「ミックス」）</span></p><div id="psrc" class="src-groups"></div>
+      <p class="small src-desc" id="psrcdesc"></p>
       <p class="small muted">分野 <span class="hint-s">（迷ったら「全分野」）</span></p><div class="chips" id="psec"></div>
       <p class="small muted">1回の問題数 <span class="hint-s">（はじめは5問がおすすめ）</span></p><div class="chips" id="pcount" role="group" aria-label="1回の問題数"></div>
       <details class="adv" id="padv"${S.ui && S.ui.prAdv ? " open" : ""}><summary>くわしい設定 <span class="adv-sum" id="padvsum"></span></summary>
-      <p class="small muted">問題の種類</p><div class="chips" id="psrc"></div>
-      <p class="small src-desc" id="psrcdesc"></p>
       <p class="small muted">出題対象</p><div class="chips" id="pfilter" role="group" aria-label="出題対象"></div>
       <p class="small muted">出題の傾向</p><div class="chips" id="pbias" role="group" aria-label="出題の傾向"></div>
       <p class="small bias-info" id="pbiasinfo"></p></details>
@@ -545,12 +545,37 @@ function renderPractice(){
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
     const srcs = [["mix","ミックス"],["bank","過去問風"],["calc","計算"],["order","順番"],["diff","用語の区別"],["rev","説明を選ぶ"],["tf","○×"],["scene","使われる場面"],["point","覚え方"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","正式名称"],["odd","仲間はずれ"],["cat","どの分類？"],["term","用語クイズ"]];
+    /* 種類を目的別にグループ分けして、カードで選べるようにする */
+    const SRC_GROUPS = [
+      ["おすすめ", "", [["mix","🎲"],["bank","📝"]]],
+      ["本番の力をつける", "計算や手順は、科目Aで点差がつきやすいところ", [["calc","🧮"],["order","🔢"]]],
+      ["用語をしっかり覚える", "似た用語の区別と、説明⇔用語の行き来", [["diff","⚖"],["rev","📖"],["term","💬"],["scene","🏢"],["point","💡"]]],
+      ["サクッと気軽に", "1問が短いので、すきま時間や疲れた日に", [["tf","⭕"],["odd","🧩"],["cat","🗂"]]],
+      ["略語に強くなる", "", [["abbr","🔤"],["abbr2","↩"],["full","🌐"]]]
+    ];
+    const SRC_SHORT = {mix:"いろいろ混ぜて出す", bank:"本番に近いオリジナル問題", calc:"数字を答える計算", order:"手順の正しい順番", diff:"似た用語から選ぶ", rev:"用語→正しい説明", term:"説明→用語", scene:"使われる場面→用語", point:"覚え方→用語",
+      tf:"○か×で答える", odd:"仲間でないものを選ぶ", cat:"どの分類の用語か", abbr:"略語→意味", abbr2:"意味→略語", full:"略語→英語の正式名称"};
     const count = () => practicePool().length;
     p.querySelector("#padv").addEventListener("toggle", e => { S.ui ||= {}; S.ui.prAdv = e.target.open; save(); });
     const draw = () => {
       sEl.innerHTML = ""; cEl.innerHTML = "";
       secs.forEach(s => { const b = document.createElement("button"); b.type="button"; b.className="chipbtn"; b.setAttribute("aria-pressed", String(PR.sec===s.id)); b.textContent = s.title; b.onclick=()=>{ PR.sec=s.id; draw(); }; sEl.appendChild(b); });
-      srcs.forEach(([k,l]) => { const b = document.createElement("button"); b.type="button"; b.className="chipbtn"; b.setAttribute("aria-pressed", String(PR.src===k)); b.textContent=l; b.onclick=()=>{ PR.src=k; draw(); }; cEl.appendChild(b); });
+      const keep = PR.src, label = k => (srcs.find(x => x[0] === k) || [, k])[1];
+      SRC_GROUPS.forEach(([gname, gsub, items]) => {
+        const g = document.createElement("div"); g.className = "src-group";
+        g.innerHTML = `<div class="src-gh"><b>${gname}</b>${gsub ? `<span class="small muted">${gsub}</span>` : ""}</div><div class="src-cards"></div>`;
+        const box = g.querySelector(".src-cards");
+        items.forEach(([k, ic]) => {
+          PR.src = k; const n = practicePool().length;
+          const b = document.createElement("button"); b.type = "button"; b.className = "src-card"; b.setAttribute("aria-pressed", String(keep === k));
+          b.disabled = !n;
+          b.innerHTML = `<b><span class="src-ic">${ic}</span>${label(k)}</b><small>${SRC_SHORT[k] || ""}</small><small class="src-n num">${n}問</small>`;
+          b.onclick = () => { PR.src = k; draw(); };
+          box.appendChild(b);
+        });
+        cEl.appendChild(g);
+      });
+      PR.src = keep;
       [["#pfilter", "filter", [["all","すべて"],["unseen","未回答だけ"],["wrong","前回間違えた問題だけ"]]],
        ["#pcount", "count", [[5,"5問"],[10,"10問"],[20,"20問"]]]].forEach(([sel,key,options]) => {
         const wrap = p.querySelector(sel); wrap.innerHTML = "";
@@ -564,7 +589,7 @@ function renderPractice(){
         point:"覚え方のヒントから、用語を当てます。", abbr:"略語（VPNなど）の意味を選びます。", abbr2:"意味から、略語を選びます。", full:"略語の英語の正式名称を選びます。", term:"用語の説明から、用語を選びます。"};
       p.querySelector("#psrcdesc").textContent = SRC_DESC[PR.src] || "";
       const lab = (arr, v) => (arr.find(x => x[0] === v) || [, ""])[1];
-      p.querySelector("#padvsum").textContent = `いま：${lab(srcs, PR.src)}・${lab([["all","すべて"],["unseen","未回答だけ"],["wrong","前回間違えた問題だけ"]], PR.filter)}・${lab(BIASES, biasNow())}`;
+      p.querySelector("#padvsum").textContent = `いま：${lab([["all","すべて"],["unseen","未回答だけ"],["wrong","前回間違えた問題だけ"]], PR.filter)}・${lab(BIASES, biasNow())}`;
       const available = count(), n = Math.min(available, PR.count || 10);
       info.textContent = available ? `この条件の問題：${available}問。今回は${n}問出題します。` : "この条件の問題はありません。分野や出題対象を変えてください。";
       go1.disabled = available === 0;
