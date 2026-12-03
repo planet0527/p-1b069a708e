@@ -339,7 +339,7 @@
     const p = document.createElement("section");
     p.className = "panel";
     app.appendChild(p);
-    tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; renderBody(); });
+    tabs.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); });
     ({tower:towerGame, link:linkGame, table:tableGame, formula:formulaGame, sql:sqlGame, bin:binGame, gate:gateGame}[TAB] || towerGame)(p);
   }
   ROUTES.body = renderBody;
