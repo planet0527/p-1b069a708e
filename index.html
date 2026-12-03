@@ -855,6 +855,16 @@ html{scroll-padding-top:76px}
 .sheet-list p{margin:0}.sq{font-size:14px}.sa{font-size:14px}.sm{color:var(--accent)}
 .search-chip{background:rgba(255,255,255,.28)!important}
 @media print{.tabs,.page-tools,.no-print,.reference-fab,.memo-fab,nav,.toast{display:none!important}body{background:#fff!important}.wrap{padding:0!important;max-width:none}.panel{box-shadow:none!important;border:0!important}}
+.grank{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--rc);color:#fff;font-weight:800;font-size:15px;letter-spacing:.5px;vertical-align:middle;margin:0 2px}
+.grank.big{min-width:64px;height:64px;font-size:30px;border-radius:16px;box-shadow:0 4px 14px color-mix(in srgb,var(--rc) 45%,transparent)}
+.grank-res{border:1px solid var(--line,#ddd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.grank-top{display:flex;gap:12px;align-items:center}.grank-top p{margin:2px 0}
+.grank-next{margin:0;font-size:14px}
+.grank-hist{display:flex;align-items:center;gap:2px;flex-wrap:wrap}.grank-hist .grank{min-width:24px;height:24px;font-size:12px}.grank-hist .muted{margin-right:6px}
+.grank-b{background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.grank-b p{margin:0}
+.grank-start{text-align:left;margin:6px 0}.grank-start p{margin:4px 0}
+.grank-table table{border-collapse:collapse;margin:6px 0;width:100%}.grank-table td,.grank-table th{padding:4px 6px;border-bottom:1px solid var(--line,#ddd);text-align:left;font-size:14px}
+.grank-table summary{cursor:pointer;font-size:14px;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -870,45 +880,46 @@ html{scroll-padding-top:76px}
   </div>
 </nav>
 
-<script src="data.js?v=76"></script>
-<script src="visuals.js?v=76"></script>
-<script src="glossary.js?v=76"></script>
-<script src="terms.js?v=76"></script>
-<script src="terms2.js?v=76"></script>
-<script src="terms3.js?v=76"></script>
-<script src="dbterms.js?v=76"></script>
-<script src="easy.js?v=76"></script>
-<script src="usage.js?v=76"></script>
-<script src="lessons2.js?v=76"></script>
-<script src="motion.js?v=76"></script>
-<script src="motion2.js?v=76"></script>
-<script src="motion3.js?v=76"></script>
-<script src="motion4.js?v=76"></script>
-<script src="motion5.js?v=76"></script>
-<script src="motion6.js?v=76"></script>
-<script src="motion7.js?v=76"></script>
-<script src="guide.js?v=76"></script>
-<script src="questions.js?v=76"></script>
-<script src="distinguish.js?v=76"></script>
-<script src="qtypes.js?v=76"></script>
-<script src="qtypes2.js?v=76"></script>
-<script src="whynotes.js?v=76"></script>
-<script src="balance.js?v=76"></script>
-<script src="app.js?v=76"></script>
-<script src="extras.js?v=76"></script>
-<script src="learn.js?v=76"></script>
-<script src="layout.js?v=76"></script>
-<script src="reference.js?v=76"></script>
-<script src="polish.js?v=76"></script>
-<script src="learn2.js?v=76"></script>
-<script src="polish2.js?v=76"></script>
-<script src="motivation.js?v=76"></script>
-<script src="beginner.js?v=76"></script>
-<script src="firststeps.js?v=76"></script>
-<script src="simplify.js?v=76"></script>
-<script src="custom.js?v=76"></script>
-<script src="features.js?v=76"></script>
-<script src="features2.js?v=76"></script>
+<script src="data.js?v=77"></script>
+<script src="visuals.js?v=77"></script>
+<script src="glossary.js?v=77"></script>
+<script src="terms.js?v=77"></script>
+<script src="terms2.js?v=77"></script>
+<script src="terms3.js?v=77"></script>
+<script src="dbterms.js?v=77"></script>
+<script src="easy.js?v=77"></script>
+<script src="usage.js?v=77"></script>
+<script src="lessons2.js?v=77"></script>
+<script src="motion.js?v=77"></script>
+<script src="motion2.js?v=77"></script>
+<script src="motion3.js?v=77"></script>
+<script src="motion4.js?v=77"></script>
+<script src="motion5.js?v=77"></script>
+<script src="motion6.js?v=77"></script>
+<script src="motion7.js?v=77"></script>
+<script src="guide.js?v=77"></script>
+<script src="questions.js?v=77"></script>
+<script src="distinguish.js?v=77"></script>
+<script src="qtypes.js?v=77"></script>
+<script src="qtypes2.js?v=77"></script>
+<script src="whynotes.js?v=77"></script>
+<script src="balance.js?v=77"></script>
+<script src="app.js?v=77"></script>
+<script src="extras.js?v=77"></script>
+<script src="learn.js?v=77"></script>
+<script src="layout.js?v=77"></script>
+<script src="reference.js?v=77"></script>
+<script src="polish.js?v=77"></script>
+<script src="learn2.js?v=77"></script>
+<script src="polish2.js?v=77"></script>
+<script src="motivation.js?v=77"></script>
+<script src="beginner.js?v=77"></script>
+<script src="firststeps.js?v=77"></script>
+<script src="simplify.js?v=77"></script>
+<script src="custom.js?v=77"></script>
+<script src="features.js?v=77"></script>
+<script src="features2.js?v=77"></script>
+<script src="gamerank.js?v=77"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
