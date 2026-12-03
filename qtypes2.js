@@ -104,6 +104,7 @@ const ORDERS = [
  ["sysst","システム化の流れ",["経営戦略","情報システム戦略","システム化計画","要件定義"]],
  ["sysst","システムの調達の流れ",["RFI（情報提供依頼）","RFP（提案依頼）","提案書の評価・選定","契約"]]
 ];
+window.ORDERS_LIST = ORDERS;
 ORDERS.forEach(([sec, label, steps]) => {
   const n = steps.length, ok = steps.join(" → ");
   const swaps = [];
