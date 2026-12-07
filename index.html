@@ -443,7 +443,7 @@ button.ok .st-mark{background:var(--good);border-color:var(--good);color:#fff}
 
 /* 下のタブ */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:2px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:2px}
 .tabs button{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;font-size:11px;font-weight:700;color:var(--muted);border-radius:12px;position:relative;transition:background .2s,color .2s}
 .tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
@@ -854,6 +854,35 @@ html{scroll-padding-top:76px}
 .sheet-list p{margin:0}.sq{font-size:14px}.sa{font-size:14px}.sm{color:var(--accent)}
 .search-chip{background:rgba(255,255,255,.28)!important}
 
+
+/* すぐ飛ぶ */
+.tabs [data-jump]{color:var(--accent)}
+.tabs [data-jump] svg{fill:currentColor;stroke:none}
+.jm-back{position:fixed;inset:0;z-index:45;background:rgba(10,15,25,.45);display:flex;align-items:flex-end;justify-content:center;animation:jmfade .2s}
+@keyframes jmfade{from{opacity:0}}
+.jm{background:var(--paper);width:min(100%,600px);max-height:86vh;border-radius:20px 20px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 30px rgba(0,0,0,.25);animation:jmup .25s ease-out}
+@keyframes jmup{from{transform:translateY(40px)}}
+.jm-h{display:flex;justify-content:space-between;align-items:center}.jm-h b{font-family:var(--font-display);font-size:20px}
+.jm-x{border:0;background:var(--card);color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer}
+.jm-q{width:100%}
+.jm-body{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+.jm-g h3{font-size:13px;color:var(--muted);margin:0 0 6px;display:inline}
+.jm-g>h3{display:block}
+.jm-d summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:6px 2px;border-bottom:1px solid var(--line)}
+.jm-d summary::-webkit-details-marker{display:none}
+.jm-d summary h3::before{content:"▸ ";}.jm-d[open] summary h3::before{content:"▾ "}
+.jm-row{display:flex;gap:6px;align-items:stretch;margin-top:6px}
+.jm-go{flex:1;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit}
+.jm-go b{font-size:15px}.jm-go small,.jm-card small{color:var(--muted);font-size:12px}
+.jm-star{border:1px solid var(--line);background:var(--card);color:#e0a000;border-radius:12px;width:44px;font-size:20px;cursor:pointer}
+.jm-now{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jm-card{text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:inherit}
+.jm-card.hot{border-color:var(--accent);background:var(--accent-soft)}
+.jm-card b{font-size:14px;line-height:1.35}
+:root.jm-open body{overflow:hidden}
+.jm-pins{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 4px}
+.jflash{animation:jflash 2s ease-out;border-radius:12px}
+@keyframes jflash{0%,40%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 /* 演出と効果音 */
 .jp{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:32;animation:jp .8s cubic-bezier(.2,.7,.3,1) forwards}
 .jp.rd{border-radius:50%;width:7px;height:7px}
@@ -992,51 +1021,52 @@ html{scroll-padding-top:76px}
   </div>
 </nav>
 
-<script src="data.js?v=106"></script>
-<script src="visuals.js?v=106"></script>
-<script src="glossary.js?v=106"></script>
-<script src="terms.js?v=106"></script>
-<script src="terms2.js?v=106"></script>
-<script src="terms3.js?v=106"></script>
-<script src="dbterms.js?v=106"></script>
-<script src="easy.js?v=106"></script>
-<script src="usage.js?v=106"></script>
-<script src="lessons2.js?v=106"></script>
-<script src="motion.js?v=106"></script>
-<script src="motion2.js?v=106"></script>
-<script src="motion3.js?v=106"></script>
-<script src="motion4.js?v=106"></script>
-<script src="motion5.js?v=106"></script>
-<script src="motion6.js?v=106"></script>
-<script src="motion7.js?v=106"></script>
-<script src="guide.js?v=106"></script>
-<script src="questions.js?v=106"></script>
-<script src="distinguish.js?v=106"></script>
-<script src="qtypes.js?v=106"></script>
-<script src="qtypes2.js?v=106"></script>
-<script src="qtypes3.js?v=106"></script>
-<script src="whynotes.js?v=106"></script>
-<script src="balance.js?v=106"></script>
-<script src="app.js?v=106"></script>
-<script src="extras.js?v=106"></script>
-<script src="learn.js?v=106"></script>
-<script src="layout.js?v=106"></script>
-<script src="reference.js?v=106"></script>
-<script src="polish.js?v=106"></script>
-<script src="learn2.js?v=106"></script>
-<script src="polish2.js?v=106"></script>
-<script src="motivation.js?v=106"></script>
-<script src="beginner.js?v=106"></script>
-<script src="firststeps.js?v=106"></script>
-<script src="simplify.js?v=106"></script>
-<script src="custom.js?v=106"></script>
-<script src="features.js?v=106"></script>
-<script src="features2.js?v=106"></script>
-<script src="game2.js?v=106"></script>
-<script src="body.js?v=106"></script>
-<script src="summary.js?v=106"></script>
-<script src="gamerank.js?v=106"></script>
-<script src="juice.js?v=106"></script>
+<script src="data.js?v=107"></script>
+<script src="visuals.js?v=107"></script>
+<script src="glossary.js?v=107"></script>
+<script src="terms.js?v=107"></script>
+<script src="terms2.js?v=107"></script>
+<script src="terms3.js?v=107"></script>
+<script src="dbterms.js?v=107"></script>
+<script src="easy.js?v=107"></script>
+<script src="usage.js?v=107"></script>
+<script src="lessons2.js?v=107"></script>
+<script src="motion.js?v=107"></script>
+<script src="motion2.js?v=107"></script>
+<script src="motion3.js?v=107"></script>
+<script src="motion4.js?v=107"></script>
+<script src="motion5.js?v=107"></script>
+<script src="motion6.js?v=107"></script>
+<script src="motion7.js?v=107"></script>
+<script src="guide.js?v=107"></script>
+<script src="questions.js?v=107"></script>
+<script src="distinguish.js?v=107"></script>
+<script src="qtypes.js?v=107"></script>
+<script src="qtypes2.js?v=107"></script>
+<script src="qtypes3.js?v=107"></script>
+<script src="whynotes.js?v=107"></script>
+<script src="balance.js?v=107"></script>
+<script src="app.js?v=107"></script>
+<script src="extras.js?v=107"></script>
+<script src="learn.js?v=107"></script>
+<script src="layout.js?v=107"></script>
+<script src="reference.js?v=107"></script>
+<script src="polish.js?v=107"></script>
+<script src="learn2.js?v=107"></script>
+<script src="polish2.js?v=107"></script>
+<script src="motivation.js?v=107"></script>
+<script src="beginner.js?v=107"></script>
+<script src="firststeps.js?v=107"></script>
+<script src="simplify.js?v=107"></script>
+<script src="custom.js?v=107"></script>
+<script src="features.js?v=107"></script>
+<script src="features2.js?v=107"></script>
+<script src="game2.js?v=107"></script>
+<script src="body.js?v=107"></script>
+<script src="summary.js?v=107"></script>
+<script src="gamerank.js?v=107"></script>
+<script src="juice.js?v=107"></script>
+<script src="jump.js?v=107"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
