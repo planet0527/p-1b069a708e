@@ -84,10 +84,21 @@
     try{ const n = dueList().length; if(n) out.push({label:`復習ボックス ${n}問`, sub:"忘れかけ＝今が覚えどき", act:goH("#review"), hot:1}); }catch(x){}
     try{ const n = wrongIds().length; if(n) out.push({label:`間違いノート ${n}問`, sub:"間違えた問題をもう一度", act:goH("#notebook")}); }catch(x){}
     if(S.mockCur) out.push({label:"模擬試験を再開", sub:`${S.mockCur.ans.filter(x => x !== null).length}/60問 回答済み`, act:goH("#mock"), hot:1});
+    try{
+      if(typeof secRates === "function"){
+        const rates = secRates();
+        const w = SECTIONS.filter(s => rates[s.id] && rates[s.id].ids >= 5).map(s => [s, rates[s.id].right / rates[s.id].ids]).sort((a, b) => a[1] - b[1])[0];
+        if(w && w[1] < .7) out.push({label:`苦手な「${w[0].title}」を10問`, sub:`正答率 ${Math.round(w[1] * 100)}%`, act:() => { PR.sec = w[0].id; PR.src = "mix"; if(typeof startPractice === "function") startPractice(); go("#practice"); }});
+      }
+    }catch(x){}
+    try{
+      const ds = d => d ? Math.floor((new Date(today()) - new Date(d)) / 864e5) : 999;
+      if(Object.keys(S.log || {}).length >= 30 && ds(S.ui?.lastBackup) >= 14) out.push({label:"記録のバックアップ", sub:S.ui?.lastBackup ? `前回から${ds(S.ui.lastBackup)}日` : "まだ一度も取っていません", act:() => { go("#home"); setTimeout(() => { const d = document.getElementById("settingsBox"); if(d) d.open = true; reach('[aria-label="記録の保存"]'); }, 150); }});
+    }catch(x){}
     const bm = Object.keys(S.bm || {}).length;
     if(bm) out.push({label:`ブックマーク ${bm}件`, sub:"あとで見るに保存したもの", act:() => { go("#notebook"); reach(byText("section.panel", /^\s*ブックマーク/)); }});
     try{ if(typeof examDays === "function"){ const d = examDays(); if(d !== null && d >= 0 && d <= 3) out.push({label:"前日と当日のチェックリスト", sub:`試験まであと${d}日`, act:() => { go("#guide"); reach(() => [...app.querySelectorAll("section.guide h2")].find(h => /前日と当日/.test(h.textContent))?.closest("section")); }, hot:1}); } }catch(x){}
-    return out;
+    return out.slice(0, 6);
   }
 
   /* 最近開いた画面 */
