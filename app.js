@@ -508,8 +508,8 @@ function renderHome(){
   $("#timerBtn").onclick = toggleTimer;
   setupBackup();
   const resetBtn = $("#resetBtn");
-  resetBtn.onclick = () => {
-    const ok = window.confirm("学習記録、問題の正誤、模擬試験の履歴、メモなど、この端末に保存された記録をすべて削除します。必要な記録は先にバックアップしてください。削除しますか？");
+  resetBtn.onclick = async () => {
+    const ok = await askConfirm("学習記録、問題の正誤、模擬試験の履歴、メモなど、この端末に保存された記録をすべて削除します。必要な記録は先にバックアップしてください。削除しますか？", "すべて削除する", true);
     if(!ok) return;
     resetLearningSessions(); S = blank(); save(); render();
   };
@@ -1064,9 +1064,28 @@ function resetLearningSessions(){
     try { speechSynthesis.cancel(); } catch(e){}
   }
 }
-function applyRecord(d){
+/* 確認ダイアログ（ブラウザ標準の confirm が使えない環境でも動くよう、画面内に出す） */
+function askConfirm(text, okLabel = "OK", danger = false){
+  return new Promise(res => {
+    const back = document.createElement("div");
+    back.className = "cf-back";
+    back.innerHTML = `<div class="cf" role="alertdialog" aria-modal="true" aria-label="確認"><p></p><div class="row"><button type="button" class="btn" data-n>やめる</button><button type="button" class="btn primary${danger ? " danger" : ""}" data-y></button></div></div>`;
+    back.querySelector("p").textContent = text;
+    back.querySelector("[data-y]").textContent = okLabel;
+    const prev = document.activeElement;
+    const done = v => { back.remove(); removeEventListener("keydown", key, true); prev?.focus?.({preventScroll:true}); res(v); };
+    const key = e => { if(e.key === "Escape"){ e.preventDefault(); done(false); } };
+    back.querySelector("[data-n]").onclick = () => done(false);
+    back.querySelector("[data-y]").onclick = () => done(true);
+    back.onclick = e => { if(e.target === back) done(false); };
+    addEventListener("keydown", key, true);
+    document.body.appendChild(back);
+    back.querySelector("[data-n]").focus();
+  });
+}
+async function applyRecord(d){
   const next = normalizeRecord(d, true);
-  if(!window.confirm("バックアップを読み込むと、今の学習記録は読み込む内容に置き換わります。今の記録も残したい場合は、先に「バックアップを保存」してください。読み込みますか？")) return false;
+  if(!(await askConfirm("バックアップを読み込むと、今の学習記録は読み込む内容に置き換わります。今の記録も残したい場合は、先に「バックアップを保存」してください。読み込みますか？", "読み込む"))) return false;
   resetLearningSessions();
   S = next; save();
   LP = restoreLessonSession(S.lessonSession);
@@ -1095,7 +1114,7 @@ function setupBackup(){
   $("#bkLoad").onclick = () => $("#bkFile").click();
   $("#bkFile").onchange = e => {
     const input = e.target, f = input.files[0]; if(!f) return;
-    f.text().then(t => { try { applyRecord(decodeRecord(t)); } catch(err){ msg("このファイルは読み込めませんでした。保存したバックアップのファイルを選んでください。"); } })
+    f.text().then(t => { const bad = () => msg("このファイルは読み込めませんでした。保存したバックアップのファイルを選んでください。"); try { applyRecord(decodeRecord(t)).catch(bad); } catch(err){ bad(); } })
       .catch(() => msg("ファイルを読み込めませんでした。もう一度選んでください。"))
       .finally(() => { input.value = ""; });
   };
@@ -1107,7 +1126,7 @@ function setupBackup(){
     else { $("#bkCode").value = code; $("#bkCode").select(); msg("下の欄のコードを長押ししてコピーしてください。"); }
   };
   $("#bkPaste").onclick = () => {
-    try { applyRecord(decodeRecord($("#bkCode").value)); } catch(err){ msg("コードが正しくありません。コピーしたコードを全部貼り付けてください。"); }
+    const bad = () => msg("コードが正しくありません。コピーしたコードを全部貼り付けてください。"); try { applyRecord(decodeRecord($("#bkCode").value)).catch(bad); } catch(err){ bad(); }
   };
 }
 

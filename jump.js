@@ -73,7 +73,7 @@
     L.push(T("set:fx", "演出と効果音の設定", "記録・設定", openSet(byText(".cset-g", /^\s*演出と効果音/)), "効果音・パーティクル・コンボのオンオフ", "音 サウンド 振動"));
     L.push(T("set:look", "見た目の設定（テーマ・色）", "記録・設定", openSet(byText(".cset-g", /^\s*見た目/)), "ダークモード・テーマカラー", "ダーク"));
     L.push(T("set:backup", "記録のバックアップ・引き継ぎ", "記録・設定", openSet('[aria-label="記録の保存"]'), "機種変更の前に", "保存 引き継ぎ"));
-    L.push(T("subjB", "科目Bの練習アプリ（別サイト）", "記録・設定", () => { window.open("https://planet0527.github.io/p-7792622002/?v=3", "_blank", "noopener"); }, "科目Aに慣れたら", "科目B"));
+    L.push(T("subjB", "科目Bの練習アプリ（別サイト）", "記録・設定", () => { const a = document.createElement("a"); a.href = "https://planet0527.github.io/p-7792622002/?v=3"; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }, "科目Aに慣れたら", "科目B"));
     return L;
   }
 
