@@ -5,6 +5,7 @@ if(typeof S === "undefined" || typeof ROUTES === "undefined") return;
 const app = document.getElementById("app");
 const C = () => ((S.ui ||= {}).cfg ||= {});
 const DEF = {theme:"auto", accent:"blue", spacing:"normal", motion:"on", mascot:"on", gloss:"on", tap:"on", notesOpen:"off",
+  sfx:"on", vol:"mid", tapSfx:"off", vib:"on", streak:"on", lucky:"on", breakTip:"on",
   homeNudge:"on", homeMenu:"on", homeRoad:"on", homeRec:"on", homeNotice:"on"};
 const get = k => C()[k] ?? DEF[k];
 
@@ -48,8 +49,17 @@ const OPTS = [
     ["theme", "テーマ", [["auto","スマホに合わせる"],["light","ライト"],["dark","ダーク"]]],
     ["accent", "テーマカラー", [["blue","青"],["green","緑"],["orange","オレンジ"],["pink","ピンク"],["purple","紫"]]],
     ["spacing", "行間", [["normal","ふつう"],["wide","ゆったり"]]],
-    ["motion", "紙吹雪・動き", [["on","あり"],["off","なし"]]],
     ["mascot", "マスコット", [["on","表示"],["off","かくす"]]]
+  ]],
+  ["演出と効果音", [
+    ["sfx", "効果音", [["on","あり"],["off","なし"]]],
+    ["vol", "音量", [["low","小"],["mid","中"],["high","大"]]],
+    ["tapSfx", "ボタンを押したときの音", [["off","なし"],["on","あり"]]],
+    ["motion", "パーティクル・紙吹雪・動き", [["on","あり"],["off","なし"]]],
+    ["vib", "振動（対応スマホのみ）", [["on","あり"],["off","なし"]]],
+    ["streak", "連続正解のコンボ表示", [["on","あり"],["off","なし"]]],
+    ["lucky", "ときどき出るラッキーボーナス", [["on","あり"],["off","なし"]]],
+    ["breakTip", "長く続けたときの気分転換の提案", [["on","あり"],["off","なし"]]]
   ]],
   ["ホームに出すもの", [
     ["homeNudge", "今日のひと押し", [["on","出す"],["off","出さない"]]],
@@ -81,7 +91,7 @@ function addPanel(){
       ${OPTS.map(([g, rows]) => `<div class="cset-g"><b class="cset-h">${g}</b>${rows.map(([k, lab, opts]) => `<div class="setrow"><span>${lab}</span><div class="chips">${opts.map(([v, l]) => `<button type="button" class="chipbtn${k === "accent" ? " swatch sw-" + v : ""}" data-k="${k}" data-v="${v}" aria-pressed="${get(k) === v}">${l}</button>`).join("")}</div></div>`).join("")}</div>`).join("")}
       ${pace()}
       <button type="button" class="btn" data-reset>見た目と表示を最初の設定に戻す</button>`;
-    sec.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { C()[b.dataset.k] = b.dataset.v; save(); apply(); draw(); });
+    sec.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { C()[b.dataset.k] = b.dataset.v; save(); apply(); draw(); if(window.JUICE && /^(sfx|vol)$/.test(b.dataset.k)) JUICE.preview(); });
     sec.querySelectorAll("[data-min]").forEach(b => b.onclick = () => { (S.ui.mot ||= {}).min = +b.dataset.min; save(); draw(); });
     sec.querySelectorAll("[data-cnt]").forEach(b => b.onclick = () => { (S.ui.pr ||= {}).count = +b.dataset.cnt; if(typeof PR !== "undefined") PR.count = +b.dataset.cnt; save(); draw(); });
     sec.querySelectorAll("[data-bias]").forEach(b => b.onclick = () => { S.ui.bias = b.dataset.bias; save(); draw(); });
