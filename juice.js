@@ -160,8 +160,11 @@
       setTimeout(showBreak, 1400);
     }
   }
+  const BUSY = /^#(mock|game|test)/;
   function showBreak(){
     if(document.querySelector(".jbreak")) return;
+    if(BUSY.test(location.hash || "")){ sess.later = true; return; }   // 試験・ゲーム中は出さず、画面を移ってから
+    if(document.querySelector(".jm-back")) return;
     const here = location.hash || "#home";
     const opts = BREAKS.filter(b => b[0] !== here);
     const [go, name, msg] = pick(opts);
@@ -211,6 +214,10 @@
   };
   addEventListener("pointerdown", markUser, true);
   addEventListener("keydown", markUser, true);
+  addEventListener("touchend", () => { lastUser = Date.now(); ac(); }, true);   // iPhoneは touchend で音が使えるようになる
+  /* しばらく操作がなければ音の部品を止めて電池を節約 */
+  setInterval(() => { try{ if(ctx && ctx.state === "running" && Date.now() - lastUser > 30000) ctx.suspend(); }catch(e){} }, 10000);
+  document.addEventListener("visibilitychange", () => { if(document.hidden){ try{ ctx && ctx.suspend(); }catch(e){} setFever(false); } });
 
   /* ---------- 既存の演出に音を足す ---------- */
   if(typeof confetti === "function"){ const c0 = confetti; confetti = function(){ if(once("fan", 600)) play("fanfare"); vib([30, 40, 30, 40, 60]); return c0.apply(this, arguments); }; }
@@ -225,7 +232,7 @@
     };
   }
   /* 画面を移ったら連続表示はリセット（記録上の連続はそのまま） */
-  addEventListener("hashchange", () => { setFever(false); });
+  addEventListener("hashchange", () => { setFever(false); if(sess.later && get("breakTip") !== "off" && !BUSY.test(location.hash || "")){ sess.later = false; setTimeout(showBreak, 800); } });
 
   window.JUICE = {play, particles, preview(){ lastUser = Date.now(); play("ok", 0); setTimeout(() => play("streak", 5), 260); }, sess};
 })();

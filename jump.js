@@ -103,9 +103,12 @@
   addEventListener("hashchange", track);
 
   /* ---------- シート ---------- */
-  let sheet = null;
+  let sheet = null, opener = null, pending = null, pushed = false;
   function open(){
     if(sheet) return close();
+    opener = document.activeElement;
+    try{ history.pushState({jm:1}, ""); pushed = true; }catch(x){ pushed = false; }
+    U().jmSeen = 1; save(); document.querySelector(".tabs [data-jump]")?.classList.remove("new");
     sheet = document.createElement("div");
     sheet.className = "jm-back";
     sheet.innerHTML = `<div class="jm" role="dialog" aria-modal="true" aria-label="すぐ飛ぶ">
@@ -115,7 +118,7 @@
     document.body.appendChild(sheet);
     document.documentElement.classList.add("jm-open");
     const body = sheet.querySelector(".jm-body"), q = sheet.querySelector(".jm-q");
-    sheet.querySelector(".jm-x").onclick = close;
+    sheet.querySelector(".jm-x").onclick = () => close();
     sheet.onclick = ev => { if(ev.target === sheet) close(); };
     const L = list(), byId = Object.fromEntries(L.map(x => [x.id, x]));
     const row = (x, star = true) => `<div class="jm-row"><button type="button" class="jm-go" data-id="${e(x.id)}"><b>${e(x.label)}</b>${x.sub ? `<small>${e(x.sub)}</small>` : ""}</button>${star ? `<button type="button" class="jm-star" data-pin="${e(x.id)}" aria-pressed="${pins().includes(x.id)}" aria-label="よく使うに${pins().includes(x.id) ? "入っています" : "追加"}">${pins().includes(x.id) ? "★" : "☆"}</button>` : ""}</div>`;
@@ -134,13 +137,13 @@
           ${R.length ? `<div class="jm-g"><h3>最近ひらいた</h3><div class="chips">${R.map(r => `<button type="button" class="chipbtn" data-h="${e(r.h)}">${e(r.name)}</button>`).join("")}</div></div>` : ""}
           ${groups.map(g => { const items = L.filter(x => x.grp === g && !/^(lesson|note|guide):/.test(x.id) || (x.grp === g && /^guide:/.test(x.id) && IMPORTANT.has(x.id))); return `<details class="jm-g jm-d"${g === "練習する" ? " open" : ""}><summary><h3>${g}</h3><span class="small muted">${items.length}</span></summary>${items.map(x => row(x)).join("")}</details>`; }).join("")}
           <p class="small muted">レッスンやノートの各分野、ガイドのすべての項目は、上の欄で言葉をいれると出てきます。</p>`;
-        body.querySelectorAll("[data-now]").forEach(b => b.onclick = () => { close(); N[+b.dataset.now].act(); });
-        body.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { close(); go("#" + b.dataset.h); });
+        body.querySelectorAll("[data-now]").forEach(b => b.onclick = () => close(() => N[+b.dataset.now].act()));
+        body.querySelectorAll("[data-h]").forEach(b => b.onclick = () => close(() => go("#" + b.dataset.h)));
       }
-      body.querySelectorAll("[data-id]").forEach(b => b.onclick = () => { const x = byId[b.dataset.id]; close(); x.act(); });
+      body.querySelectorAll("[data-id]").forEach(b => b.onclick = () => { const x = byId[b.dataset.id]; close(() => x.act()); });
       body.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { const id = b.dataset.pin, p = pins(), i = p.indexOf(id); if(i < 0) p.push(id); else p.splice(i, 1); save(); draw(); if((location.hash || "#home") === "#home") pinStrip(); });
       const f = body.querySelector("[data-full]");
-      if(f) f.onclick = () => { const v = q.value.trim(); close(); if(typeof SQ !== "undefined") SQ = v; go("#search"); setTimeout(() => { const i = app.querySelector("input.search"); if(i){ i.value = v; i.dispatchEvent(new Event("input")); } }, 150); };
+      if(f) f.onclick = () => { const v = q.value.trim(); close(() => { if(typeof SQ !== "undefined") SQ = v; go("#search"); setTimeout(() => { const i = app.querySelector("input.search"); if(i){ i.value = v; i.dispatchEvent(new Event("input")); } }, 150); }); };
     };
     q.oninput = draw;
     q.onkeydown = ev => { if(ev.key === "Enter"){ const b = body.querySelector("[data-id]"); if(b) b.click(); } };
@@ -148,12 +151,22 @@
     if(matchMedia("(hover: hover)").matches) q.focus();
   }
   const IMPORTANT = new Set(["guide:まず試験の形を知る","guide:90分の使い方：3周作戦","guide:選択肢の消し方","guide:計算問題が苦手な人のための6つのコツ","guide:覚えておくと一瞬で解ける数字","guide:まぎらわしい用語の見分け表","guide:前日と当日のチェックリスト"]);
-  function close(){ if(sheet){ sheet.remove(); sheet = null; document.documentElement.classList.remove("jm-open"); } }
+  function remove(){ if(sheet){ sheet.remove(); sheet = null; document.documentElement.classList.remove("jm-open"); } }
+  /* 閉じるときは、開いたときに足した履歴を戻す（スマホの「戻る」でも閉じられるように） */
+  function close(then){
+    if(!sheet) return;
+    pending = typeof then === "function" ? then : null;
+    if(pushed){ pushed = false; history.back(); }
+    else { remove(); runPending(); }
+  }
+  function runPending(){ const f = pending; pending = null; if(f) setTimeout(f, 0); else opener?.focus?.({preventScroll:true}); }
+  addEventListener("popstate", () => { if(sheet){ pushed = false; remove(); runPending(); } });
   addEventListener("keydown", ev => {
     if(ev.key === "Escape" && sheet) close();
+    if(ev.key === "Tab" && sheet){ const f = [...sheet.querySelectorAll("button, input, summary")].filter(x => x.offsetParent); if(f.length){ const a = f[0], z = f[f.length - 1]; if(ev.shiftKey && document.activeElement === a){ ev.preventDefault(); z.focus(); } else if(!ev.shiftKey && document.activeElement === z){ ev.preventDefault(); a.focus(); } } }
     if(ev.key === "/" && !sheet && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")){ ev.preventDefault(); open(); }
   });
-  addEventListener("hashchange", close);
+  addEventListener("hashchange", () => { if(sheet){ pushed = false; remove(); } });
 
   /* ---------- 下のメニューに「すぐ飛ぶ」 ---------- */
   const nav = document.querySelector(".tabs .in");
@@ -162,6 +175,7 @@
     b.type = "button"; b.dataset.jump = "1";
     b.innerHTML = `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>すぐ飛ぶ`;
     b.onclick = open;
+    if(!U().jmSeen) b.classList.add("new");   // 一度開くまで「NEW」の印
     nav.appendChild(b);
     /* 6つ並ぶので、長い名前は短くする */
     [["drill","計算ドリル","計算"],["game","仕分けゲーム","仕分け"]].forEach(([k, a, z]) => { const t = nav.querySelector(`[data-tab="${k}"]`); if(t) [...t.childNodes].forEach(n => { if(n.nodeType === 3 && n.textContent.trim() === a) n.textContent = z; }); });
