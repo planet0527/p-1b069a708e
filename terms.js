@@ -383,11 +383,12 @@ function renderTerms(){
     const hit = order.filter(t =>
       (TM.cat === "all" || t.c === TM.cat) &&
       (!/^f\d$/.test(TM.mode) || t.f === +TM.mode[1]) && (TM.mode !== "new" || t.n) && (TM.mode !== "todo" || !S.terms[termId(t)]) &&
-      words.every(word => searchKey([t.t, t.y, t.d, t.k, t.ex || "", usageSearchText(t)].join(" ")).includes(word)));
+      words.every(word => searchKey([t.t, t.y, t.d, t.k, t.ex || "", usageSearchText(t)].join(" ")).includes(word)))
+      .map((t, i) => [t, typeof lvRank === "function" ? lvRank("t:" + t.t) : 0, i]).sort((a, b) => (b[0].f - a[0].f) || (a[1] - b[1]) || (a[2] - b[2])).map(a => a[0]);   // よく出る順の中で、見直しどき・未学習を上に
     list.innerHTML = hit.length ? "" : `<p class="panel muted">見つかりませんでした。言葉を短くするか、絞り込みを「すべて」に戻してみてね。</p>`;
     const cnt = document.createElement("p");
     cnt.className = "small muted"; cnt.style.textAlign = "center";
-    cnt.textContent = `${hit.length}語（よく出る順）`;
+    cnt.textContent = `${hit.length}語（よく出る順・見直しどきとまだ見ていない用語が上）`;
     if(hit.length) list.appendChild(cnt);
     let shown = 0;
     const more = document.createElement("button");

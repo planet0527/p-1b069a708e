@@ -18,10 +18,24 @@ function lvSet(key, v){
   if(key.startsWith("w:")){ const r = ((S.ui ||= {}).whyRead ||= {}), n = key.slice(2); if(v >= 2) r[n] = 1; else delete r[n]; }
   save();
 }
+/* 並び順：見直しどきの項目 → まだ見ていない項目 → また見たい → ちょっとわかった → 完全に覚えた
+   タグを付けると下へ下がり、日数がたって「見直しどき」になるとまた一番上に戻る */
+const LV_GAP = {1: 1, 2: 3, 3: 14};          // 何日後に見直しどきになるか
+function lvDue(key){ const r = lvStore()[key]; return !!r && Date.now() - r.t >= LV_GAP[r.v] * 864e5; }
+function lvRank(key){
+  const r = lvStore()[key];
+  if(!r) return 1;
+  if(lvDue(key)) return r.v * 0.1;                 // 見直しどき（また見たいが先）
+  return 1 + r.v + Math.min(0.99, (Date.now() - r.t) / (LV_GAP[r.v] * 864e5)) * -0.5 + 0.5;   // 見直しが近いものほど上
+}
+/* 配列を理解度の優先順で並べ替える（同じ順位なら元の順番のまま） */
+function lvSort(arr, keyOf){
+  return arr.map((x, i) => [x, lvRank(keyOf(x)), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a[0]);
+}
 /* 3つのボタン。compact は狭い一覧用 */
 function lvHTML(key, compact){
   const v = lvGet(key);
-  return `<div class="lv${compact ? " cmp" : ""}" role="group" aria-label="理解度" data-lvk="${esc(key)}">${[1,2,3].map(n =>
+  return (v && lvDue(key) ? `<span class="lv-due">見直しどき</span>` : "") + `<div class="lv${compact ? " cmp" : ""}" role="group" aria-label="理解度" data-lvk="${esc(key)}">${[1,2,3].map(n =>
     `<button type="button" class="${LV[n].cls}" data-lv="${n}" aria-pressed="${v === n}">${compact ? LV[n].short : LV[n].label}</button>`).join("")}</div>`;
 }
 /* 初めて開いたときに、以前の「覚えた」記録を「完全に覚えた」に引き継ぐ */
@@ -68,7 +82,7 @@ function lvHTML(key, compact){
   function renderMarks(){
     const st = lvStore(), keys = Object.keys(st).filter(k => makeQ(k, true));
     const cnt = n => keys.filter(k => st[k].v === n).length;
-    const items = keys.filter(k => st[k].v === tab).sort((a, b) => st[b].t - st[a].t);
+    const items = lvSort(keys.filter(k => st[k].v === tab).sort((a, b) => st[a].t - st[b].t), k => k);
     app.innerHTML = pageHead("理解度リスト", "「また見たい」「ちょっとわかった」「完全に覚えた」で分けた項目を、まとめて見直せます。", "happy");
     const p = document.createElement("section");
     p.className = "panel";

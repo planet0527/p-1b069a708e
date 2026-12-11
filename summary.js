@@ -103,7 +103,7 @@
     wrap.className = "panel";
     wrap.innerHTML = `<p class="small muted">各分野を開いて読み、「この分野の問題を解く」で確かめよう。読み終えた分野には ✓ が付きます。</p>
       ${NOTE.map((n, k) => `<details class="nt" data-k="${k}"><summary><b>${done[n.sec] ? "✓ " : ""}${esc(n.title)}</b><span class="small muted">${n.pts.length}項目</span></summary>
-        <dl>${n.pts.map(([h, t], j) => `<dt>${esc(h)}</dt><dd>${esc(t)}${typeof lvHTML === "function" ? lvHTML("n:" + k + "." + j, true) : ""}</dd>`).join("")}</dl>
+        <dl>${(typeof lvSort === "function" ? lvSort(n.pts.map((p, j) => [p, j]), x => "n:" + k + "." + x[1]) : n.pts.map((p, j) => [p, j])).map(([[h, t], j]) => `<dt>${esc(h)}</dt><dd>${esc(t)}${typeof lvHTML === "function" ? lvHTML("n:" + k + "." + j, true) : ""}</dd>`).join("")}</dl>
         <button type="button" class="btn primary wide" data-sec="${n.sec}">この分野の問題を解く</button></details>`).join("")}`;
     app.appendChild(wrap);
     wrap.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => {

@@ -387,7 +387,8 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
     app.appendChild(list);
     const draw = () => {
       const q = W.q.trim().toLowerCase();
-      const hit = names.filter(n => (W.cat === "all" || catOf(n)?.id === W.cat) && (!q || (n + ORIGINS[n].p + ORIGINS[n].s + ORIGINS[n].w).toLowerCase().includes(q)));
+      let hit = names.filter(n => (W.cat === "all" || catOf(n)?.id === W.cat) && (!q || (n + ORIGINS[n].p + ORIGINS[n].s + ORIGINS[n].w).toLowerCase().includes(q)));
+      if(typeof lvSort === "function") hit = lvSort(hit, n => "w:" + n);   // 見直しどき・未学習が上、タグ付きは下へ
       let shown = 0;
       list.innerHTML = hit.length ? `<p class="small muted">${hit.length}件</p>` : `<p class="small muted panel">見つかりませんでした。別の言葉でさがしてみてください。</p>`;
       const more = document.createElement("button");

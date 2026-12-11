@@ -76,7 +76,8 @@ function fcDeck(mode){
   if(mode === "new") list = list.filter(t => t.n);
   if(mode === "bm") list = list.filter(t => isBm("t:" + t.t));
   if(mode !== "bm") list = list.filter(t => !(S.terms||{})[t.t]);
-  return shuffle(list).sort((a,b) => b.f - a.f);
+  list = shuffle(list).sort((a,b) => b.f - a.f);
+  return typeof lvSort === "function" ? lvSort(list, t => "t:" + t.t) : list;   // 見直しどき → まだ見ていない → また見たい… の順
 }
 function renderCards(){
   app.innerHTML = pageHead("単語カード", "用語から意味、説明から用語の2通りで練習できます。答えを思い出してからめくりましょう。", "happy");

@@ -560,7 +560,8 @@ function renderGlossary(){
   const keys = Object.keys(GLOSS).sort((a,b) => a.localeCompare(b, "en"));
   const draw = () => {
     const words = searchKey(input.value).split(" ").filter(Boolean);
-    const hit = keys.filter(k => words.every(word => searchKey(k + " " + GLOSS[k].join(" ")).includes(word)));
+    let hit = keys.filter(k => words.every(word => searchKey(k + " " + GLOSS[k].join(" ")).includes(word)));
+    if(typeof lvSort === "function") hit = lvSort(hit, k => "g:" + k);
     p.querySelector("#glCount").textContent = words.length ? `${hit.length} / ${keys.length}語` : `${keys.length}語`;
     list.innerHTML = hit.length ? hit.map(k => `<div><b>${esc(k)}</b><span>${esc(GLOSS[k][0])}<br><span class="muted">${esc(GLOSS[k][1])}</span>${typeof lvHTML === "function" ? lvHTML("g:" + k, true) : ""}</span></div>`).join("") : `<p class="small muted">見つかりませんでした</p>`;
   };
