@@ -116,6 +116,7 @@
       go("#practice");
     });
   }
+  window.NOTE_DATA = NOTE;
   ROUTES.notes = renderNotes;
   if(typeof MENU !== "undefined" && !MENU.some(m => m.go === "#notes")){
     const i = MENU.findIndex(m => m.go === "#body");

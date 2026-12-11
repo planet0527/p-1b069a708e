@@ -62,26 +62,84 @@ function lvHTML(key, compact){
   }
   function label(key){
     const k = key[0], name = key.slice(2);
-    if(k === "n" && typeof NOTE !== "undefined"){ const [a, b] = name.split(".").map(Number); const p = NOTE[a]?.pts?.[b]; return p ? p[0] : name; }
+    if(k === "n" && window.NOTE_DATA){ const [a, b] = name.split(".").map(Number); const p = NOTE_DATA[a]?.pts?.[b]; return p ? p[0] : name; }
     return name;
   }
   function renderMarks(){
-    const st = lvStore(), keys = Object.keys(st);
+    const st = lvStore(), keys = Object.keys(st).filter(k => makeQ(k, true));
     const cnt = n => keys.filter(k => st[k].v === n).length;
+    const items = keys.filter(k => st[k].v === tab).sort((a, b) => st[b].t - st[a].t);
     app.innerHTML = pageHead("理解度リスト", "「また見たい」「ちょっとわかった」「完全に覚えた」で分けた項目を、まとめて見直せます。", "happy");
     const p = document.createElement("section");
     p.className = "panel";
     p.innerHTML = `<div class="lv-tabs" role="tablist">${[1,2,3].map(n => `<button type="button" role="tab" class="${LV[n].cls}" data-tab="${n}" aria-selected="${tab === n}">${LV[n].label}<b class="num">${cnt(n)}</b></button>`).join("")}</div>
       <p class="small muted lv-help">${tab === 1 ? "まだ自信のない項目です。ここを優先して見直そう。" : tab === 2 ? "なんとなく分かった項目です。もう一度見て「完全に覚えた」にしよう。" : "覚えた項目です。試験前にさっと確認しよう。"}</p>
+      ${tab !== 3 && items.length ? `<button type="button" class="btn primary wide" data-lvquiz>${LV[tab].label}をクイズで確かめる（${Math.min(10, items.length)}問）</button><p class="small muted">まちがえた・悩んだ → また見たい、自信をもって正解 → 1段上がります。</p>` : ""}
       <div class="lv-list"></div>`;
     app.appendChild(p);
     const list = p.querySelector(".lv-list");
-    const items = keys.filter(k => st[k].v === tab).sort((a, b) => st[b].t - st[a].t);
     list.innerHTML = items.length ? items.map(k => `<div class="lv-item"><button type="button" class="lv-open" data-open="${esc(k)}"><span class="small muted">${KIND[k[0]] || ""}</span><b>${esc(label(k))}</b></button>${lvHTML(k, true)}</div>`).join("")
       : `<p class="small muted">まだありません。用語ずかん・略語ずかん・なぜ生まれた？辞典・要点ノートで、理解度のボタンを押すとここに集まります。</p>`;
     p.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = +b.dataset.tab; renderMarks(); });
     list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => open(b.dataset.open));
     list.addEventListener("lvchange", () => setTimeout(renderMarks, 250));
+    p.querySelector("[data-lvquiz]")?.addEventListener("click", () => lvQuiz(items, p));
+  }
+  /* ---------- 理解度リストからのクイズ ---------- */
+  const T = () => (typeof TERMS !== "undefined" ? TERMS : []);
+  const G = () => (typeof GLOSS !== "undefined" ? GLOSS : {});
+  const O = () => (typeof ORIGINS !== "undefined" ? ORIGINS : {});
+  function makeQ(key, check){
+    const k = key[0], name = key.slice(2);
+    if(k === "t"){
+      const t = T().find(x => x.t === name); if(!t) return null; if(check) return true;
+      const pool = T().filter(x => x.c === t.c && x.t !== name).map(x => x.t);
+      return {q:"次の説明に当てはまる用語は？<br><small>" + esc(t.d.split(t.t).join("この用語")) + "</small>", a:name, pool, exp:t.k};
+    }
+    if(k === "g"){
+      const g = G()[name]; if(!g) return null; if(check) return true;
+      return {q:"「" + esc(g[1]) + "」を表す略語は？", a:name, pool:Object.keys(G()).filter(x => x !== name), exp:g[0]};
+    }
+    if(k === "w"){
+      const o = O()[name]; if(!o) return null; if(check) return true;
+      return {q:"この困りごとを解決するために生まれた技術は？<br><small>" + esc(o.p) + "</small>", a:name, pool:Object.keys(O()).filter(x => x !== name), exp:o.s};
+    }
+    if(k === "n"){
+      const [a, b] = name.split(".").map(Number), nt = window.NOTE_DATA?.[a], pt = nt?.pts?.[b]; if(!pt) return null; if(check) return true;
+      return {q:"次の説明に当てはまるのは？<br><small>" + esc(pt[1]) + "</small>", a:pt[0], pool:nt.pts.filter((x, j) => j !== b).map(x => x[0]), exp:""};
+    }
+    return null;
+  }
+  function lvQuiz(items, panel){
+    const list = shuffle(items.slice()).slice(0, 10);
+    let i = 0, right = 0;
+    const box = document.createElement("section");
+    box.className = "panel lv-quiz";
+    const step = () => {
+      if(i >= list.length){
+        box.innerHTML = `<h3>結果：${right} / ${list.length}問</h3><div class="row"><button type="button" class="btn primary" data-back>理解度リストに戻る</button></div>`;
+        box.querySelector("[data-back]").onclick = () => renderMarks();
+        return;
+      }
+      const key = list[i], q = makeQ(key);
+      const opts = shuffle([q.a, ...shuffle(q.pool.filter(x => x !== q.a)).slice(0, 3)]);
+      box.innerHTML = `<p class="small muted">${i + 1} / ${list.length}・${KIND[key[0]]}</p>`;
+      let wasOk = false;
+      const qz = quiz(q.q, opts.map(esc), opts.indexOf(q.a), ok => { wasOk = ok; if(ok) right++; else lvSet(key, 1); return ok ? "" : `<p class="small"><b>また見たいに回しました</b></p>`; }, q.exp ? `<p class="small">${esc(q.exp)}</p>` : "");
+      box.appendChild(qz);
+      const row = document.createElement("div"); row.className = "row why-next"; row.hidden = true; box.appendChild(row);
+      const next = () => { i++; step(); box.scrollIntoView({block:"start"}); };
+      qz.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
+        row.hidden = false;
+        if(wasOk){
+          row.innerHTML = `<button type="button" class="btn lvb l1" data-u>悩んだ → また見たい</button><button type="button" class="btn primary" data-s>自信あり・次へ</button>`;
+          row.querySelector("[data-u]").onclick = () => { lvSet(key, 1); next(); };
+          row.querySelector("[data-s]").onclick = () => { lvSet(key, Math.min(3, lvGet(key) + 1)); next(); };
+        } else { row.innerHTML = `<button type="button" class="btn primary wide" data-n>次へ</button>`; row.querySelector("[data-n]").onclick = next; }
+      }));
+    };
+    app.querySelector(".lv-quiz")?.remove();
+    panel.after(box); step(); box.scrollIntoView({behavior:"smooth", block:"start"});
   }
   ROUTES.marks = renderMarks;
   window.LV_OPEN = open;
