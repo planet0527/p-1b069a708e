@@ -351,7 +351,7 @@ function render(){
   let fn = ROUTES[v];
   if(v.startsWith("lesson-")) fn = () => renderLesson(v.slice(7));
   if(!fn){ v = "home"; fn = renderHome; }
-  const tab = (v.startsWith("lesson-") || v === "terms" || v === "glossary") ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook") ? "home" : v;
+  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search") ? "home" : v;
   document.querySelectorAll(".tabs button").forEach(b => { if(b.dataset.tab === tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   app.innerHTML = "";
   app.style.removeProperty("--sec");

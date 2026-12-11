@@ -33,7 +33,7 @@ function startSet(list){
 
 /* ---------- 間違いノート ---------- */
 function renderNotebook(){
-  app.innerHTML = pageHead("間違いノート", "最後に間違えた問題がたまるよ。正解すると自動でノートから消える。");
+  app.innerHTML = pageHead("間違いノート", "最後に間違えた問題と、正解したけど「悩んだ」問題がたまるよ。次に正解すると自動でノートから消える。");
   const ids = wrongIds(), qs = ids.map(questionById).filter(Boolean);
   const p = document.createElement("section");
   p.className = "panel";

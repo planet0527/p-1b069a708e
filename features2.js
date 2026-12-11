@@ -24,7 +24,7 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
   const id = idOf(qHTML);
   const box = baseQuiz(qHTML, opts, ans, (ok, i) => {
     const extra = onAnswer ? onAnswer(ok, i) || "" : "";
-    setTimeout(() => addMemo(box, id), 0);
+    setTimeout(() => { addMemo(box, id); if(ok) addUnsure(box, id); }, 0);
     return extra;
   }, expHTML, prev);
   if(canSpeak && !["#mock"].includes(location.hash)){
@@ -37,6 +37,21 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
   if(Number.isInteger(prev) && prev >= 0) setTimeout(() => addMemo(box, id), 0);
   return box;
 };
+/* 正解でも自信がなかった問題は、「悩んだ」で間違いノートに入れて復習できるようにする */
+function addUnsure(box, id){
+  if(!id || id.startsWith("c:") || box.querySelector(".unsure") || location.hash === "#mock") return;
+  const fb = box.querySelector(".fb"); if(!fb) return;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn lvb l1 unsure"; b.textContent = "悩んだ → 間違いノートで復習する";
+  b.onclick = () => {
+    const r = (S.log ||= {})[id]; if(!r) return;
+    const on = r.last !== 0;
+    r.last = on ? 0 : 1; r.unsure = on ? 1 : 0; save();
+    b.textContent = on ? "✓ 間違いノートに入れました（もう一度押すと取り消し）" : "悩んだ → 間違いノートで復習する";
+    b.setAttribute("aria-pressed", on);
+  };
+  fb.after(b);
+}
 function addMemo(box, id){
   if(!id || box.querySelector(".qmemo")) return;
   const fb = box.querySelector(".fb"); if(!fb) return;
