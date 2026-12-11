@@ -427,11 +427,17 @@ function renderTerms(){
       <p class="tdesc">${gl(t.d)}</p>
       ${t.ex ? `<p class="tex"><span class="klbl">具体例</span>${gl(t.ex)}</p>` : ""}
       <p class="tkey"><span class="klbl">見分け方</span>${gl(t.k)}</p>${usageHTML(t)}`}
-      <button type="button" class="memo-btn" aria-pressed="${memo}">${memo ? "✓ 覚えた" : "覚えたらチェック"}</button>`;
+      ${typeof lvHTML === "function" ? lvHTML("t:" + t.t) : `<button type="button" class="memo-btn" aria-pressed="${memo}">${memo ? "✓ 覚えた" : "覚えたらチェック"}</button>`}`;
     if(typeof wireBm === "function") wireBm(el);
     const rv = el.querySelector(".reveal");
     if(rv) rv.onclick = () => { TM.open[id] = true; el.replaceWith(termCard(t)); };
-    el.querySelector(".memo-btn").onclick = (e) => {
+    el.addEventListener("lvchange", () => {
+      const doneN = TERMS.filter(x => S.terms[termId(x)]).length;
+      head.querySelector(".bar i").style.width = (doneN/total*100) + "%";
+      head.querySelector(".num").textContent = `覚えた ${doneN} / ${total}`;
+      el.classList.toggle("memo", !!S.terms[id]);
+    });
+    if(el.querySelector(".memo-btn")) el.querySelector(".memo-btn").onclick = (e) => {
       S.terms[id] = !S.terms[id]; if(!S.terms[id]) delete S.terms[id];
       save();
       if(S.terms[id]){ burst(e.target, 10); gainXP(2); }

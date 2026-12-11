@@ -350,9 +350,9 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
   /* ---------- 辞典の画面 ---------- */
   const W = {q:"", cat:"all"};
   function card(name){
-    const o = ORIGINS[name], c = catOf(name), done = !!read()[name];
+    const o = ORIGINS[name], c = catOf(name), lvv = typeof lvGet === "function" ? lvGet("w:" + name) : 0, done = lvv >= 2 || !!read()[name];
     return `<article class="why-card${done ? " done" : ""}" id="why-${encodeURIComponent(name)}" data-n="${e(name)}" style="--c:${c ? c.color : "var(--accent)"}">
-      <div class="why-top"><span class="tcat">${c ? e(c.name) : ""}</span>${done ? '<span class="small muted">✓ 読んだ</span>' : ""}</div>
+      <div class="why-top"><span class="tcat">${c ? e(c.name) : ""}</span>${lvv ? `<span class="small lvtag ${LV[lvv].cls}">${LV[lvv].label}</span>` : ""}</div>
       <h3>${e(name)}</h3>
       <ol class="why-steps">
         <li class="p"><span class="ic" aria-hidden="true">?</span><div><b>困っていたこと</b><p>${e(o.p)}</p></div></li>
@@ -360,21 +360,24 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
         <li class="w"><span class="ic" aria-hidden="true">△</span><div><b>残る弱点・注意</b><p>${e(o.w)}</p></div></li>
       </ol>
       ${o.r.length ? `<div class="why-rel"><span class="small muted">つながる技術</span>${o.r.map(r => `<button type="button" class="chipbtn" data-rel="${e(r)}">${e(r)}</button>`).join("")}</div>` : ""}
-      <div class="row why-act"><button type="button" class="btn" data-term="${e(name)}">用語ずかんで図を見る</button><button type="button" class="btn${done ? "" : " primary"}" data-read="${e(name)}">${done ? "読んだ ✓" : "わかった"}</button></div>
+      ${typeof lvHTML === "function" ? lvHTML("w:" + name) : ""}
+      <div class="row why-act"><button type="button" class="btn" data-term="${e(name)}">用語ずかんで図を見る</button></div>
     </article>`;
   }
   function render(){
     const names = Object.keys(ORIGINS);
     const cats = (typeof TCATS !== "undefined" ? TCATS : []).filter(c => names.some(n => catOf(n)?.id === c.id));
-    const nRead = names.filter(n => read()[n]).length;
+    const lc = v => names.filter(n => (typeof lvGet === "function" ? lvGet("w:" + n) : 0) === v).length;
+    const nRead = lc(2) + lc(3);
     app.innerHTML = pageHead("なぜ生まれた？辞典", "その技術は、どんな困りごとを解決するために生まれたのか。理由が分かると、用語が丸暗記でなく「つながり」で覚えられます。", "happy");
     const top = document.createElement("section");
     top.className = "panel";
     top.innerHTML = `<div class="why-intro">
         <div class="why-flow" aria-hidden="true"><span>困りごと</span><i>→</i><span>解決のアイデア</span><i>→</i><span>残る弱点</span><i>→</i><span>次の技術</span></div>
         <p class="small">試験では「〇〇を目的とした仕組みはどれか」のように、<b>目的（なぜあるか）</b>から問われることが多くあります。弱点を見ると、次に生まれた技術も分かります。</p>
-        <div class="bar" aria-hidden="true"><i style="width:${nRead / names.length * 100}%"></i></div><p class="small muted">読んだ ${nRead} / ${names.length}</p>
-        <button type="button" class="btn primary wide" data-quiz>困りごとから技術を当てる（10問）</button>
+        <div class="bar" aria-hidden="true"><i style="width:${nRead / names.length * 100}%"></i></div><p class="small muted">完全に覚えた ${lc(3)}・ちょっとわかった ${lc(2)}・また見たい ${lc(1)}（全${names.length}）</p>
+        <div class="row why-qbtns"><button type="button" class="btn primary" data-quiz>困りごとから技術を当てる（10問）</button>${revN() ? `<button type="button" class="btn lvb l1" data-rev>復習する（${revN()}問）</button>` : ""}</div>
+        <p class="small muted">まちがえた問題と「悩んだ」問題は復習に回ります（＝また見たい）。正解した問題は出にくくなります。</p>
       </div>
       <input type="search" class="search" placeholder="例：暗号、メモリ、なりすまし" aria-label="なぜ生まれた？辞典を検索" value="${e(W.q)}">
       <div class="chips why-cats"><button type="button" class="chipbtn" data-cat="all" aria-pressed="${W.cat === "all"}">すべて</button>${cats.map(c => `<button type="button" class="chipbtn" data-cat="${c.id}" aria-pressed="${W.cat === c.id}">${e(c.name)}</button>`).join("")}</div>`;
@@ -405,10 +408,12 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
     W.page = name => { const k = names.filter(n => (W.cat === "all" || catOf(n)?.id === W.cat)).indexOf(name); return k; };
     top.querySelector("input").oninput = ev => { W.q = ev.target.value; draw(); };
     top.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { W.cat = b.dataset.cat; top.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
-    top.querySelector("[data-quiz]").onclick = startQuiz;
+    top.querySelector("[data-quiz]").onclick = () => startQuiz(false);
+    top.querySelector("[data-rev]")?.addEventListener("click", () => startQuiz(true));
     draw();
   }
   function wire(root){
+    if(!root._lv){ root._lv = 1; root.addEventListener("lvchange", ev => { const art = ev.target.closest(".why-card"); if(art){ const box = art.parentElement; art.outerHTML = card(art.dataset.n); wire(box); } }); }
     root.querySelectorAll("[data-read]").forEach(b => b.onclick = () => {
       const n = b.dataset.read, r = read();
       if(r[n]) delete r[n]; else { r[n] = 1; if(typeof burst === "function") burst(b, 8); if(typeof gainXP === "function") gainXP(1); }
@@ -430,19 +435,47 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
     go("#terms");
   }
 
-  /* ---------- 困りごとから当てるクイズ ---------- */
-  function startQuiz(){
+  /* ---------- 困りごとから当てるクイズ ----------
+     ・まちがえた → 復習（また見たい）
+     ・正解でも「悩んだ」→ 復習（また見たい）
+     ・自信をもって正解 → また見たい→ちょっと→完全に覚えた と1段ずつ上がり、出にくくなる */
+  const hist = () => ((S.ui ||= {}).whyQ ||= {});
+  const lvOf = n => (typeof lvGet === "function" ? lvGet("w:" + n) : 0);
+  const revN = () => Object.keys(ORIGINS).filter(n => lvOf(n) === 1).length;
+  function weight(n){
+    const v = lvOf(n), h = hist()[n];
+    if(v === 1) return 40;                 // 復習
+    if(!h) return 10;                      // まだ解いていない
+    if(v === 3) return 0.3;                // 完全に覚えた
+    const days = (Date.now() - (h.t || 0)) / 864e5;
+    return Math.min(6, (v === 2 ? 2 : 3) / (1 + h.ok) + days * 0.3);   // 解いた問題は出にくい。日がたつと少しずつ戻る
+  }
+  function pickPool(review){
     const names = Object.keys(ORIGINS);
-    const pool = shuffle(names.slice()).slice(0, 10);
-    let i = 0, right = 0;
+    if(review) return shuffle(names.filter(n => lvOf(n) === 1)).slice(0, 10);
+    const out = [], cand = names.map(n => [n, weight(n)]);
+    while(out.length < 10 && cand.length){
+      const sum = cand.reduce((a, x) => a + x[1], 0);
+      let r = Math.random() * sum, k = 0;
+      while(k < cand.length - 1 && (r -= cand[k][1]) > 0) k++;
+      out.push(cand[k][0]); cand.splice(k, 1);
+    }
+    return out;
+  }
+  function startQuiz(review){
+    const names = Object.keys(ORIGINS);
+    const pool = pickPool(review);
+    if(!pool.length){ if(typeof toast === "function") toast("復習する問題はありません"); return; }
+    let i = 0, right = 0, toRev = 0;
     const box = document.createElement("section");
     box.className = "panel why-quiz";
     const step = () => {
       if(i >= pool.length){
-        box.innerHTML = `<h3>結果：${right} / ${pool.length}問</h3><p class="small">${right >= 8 ? "技術の「目的」がしっかりつかめています！" : "まちがえた技術は、下の辞典で「困っていたこと」を読んでおこう。"}</p><div class="row"><button type="button" class="btn primary" data-again>もう一度</button><button type="button" class="btn" data-close>辞典に戻る</button></div>`;
-        if(right === pool.length && typeof confetti === "function") confetti();
-        box.querySelector("[data-again]").onclick = () => { box.remove(); startQuiz(); };
-        box.querySelector("[data-close]").onclick = () => box.remove();
+        box.innerHTML = `<h3>結果：${right} / ${pool.length}問</h3><p class="small">${toRev ? `${toRev}問を復習に回しました。「復習する」でもう一度解こう。` : "全部自信をもって正解！ 技術の「目的」がしっかりつかめています。"}</p><div class="row"><button type="button" class="btn primary" data-again>次の10問</button>${revN() ? `<button type="button" class="btn lvb l1" data-rv>復習する（${revN()}問）</button>` : ""}<button type="button" class="btn" data-close>辞典に戻る</button></div>`;
+        if(right === pool.length && !toRev && typeof confetti === "function") confetti();
+        box.querySelector("[data-again]").onclick = () => { box.remove(); startQuiz(false); };
+        box.querySelector("[data-rv]")?.addEventListener("click", () => { box.remove(); startQuiz(true); });
+        box.querySelector("[data-close]").onclick = () => { box.remove(); render(); };
         return;
       }
       const n = pool[i], o = ORIGINS[n], c = catOf(n);
@@ -450,20 +483,41 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
       const wrong = shuffle(same).slice(0, 3);
       while(wrong.length < 3) wrong.push(shuffle(other).find(x => !wrong.includes(x)));
       const opts = shuffle([n, ...wrong]);
-      box.innerHTML = `<p class="small muted">${i + 1} / ${pool.length}　この困りごとを解決するために生まれた技術はどれ？</p>`;
-      const qz = quiz(e(o.p), opts.map(e), opts.indexOf(n), ok => { if(ok) right++; return ""; }, `<p class="small"><b>そこで生まれた：</b>${e(o.s)}</p>`);
+      box.innerHTML = `<p class="small muted">${review ? "復習 " : ""}${i + 1} / ${pool.length}　この困りごとを解決するために生まれた技術はどれ？</p>`;
+      let wasOk = null;
+      const setLv = v => { if(typeof lvSet === "function") lvSet("w:" + n, v); };
+      const qz = quiz(e(o.p), opts.map(e), opts.indexOf(n), ok => {
+        wasOk = ok;
+        const h = hist()[n] ||= {n:0, ok:0};
+        h.n++; h.t = Date.now(); if(ok) h.ok++;
+        if(ok) right++; else { setLv(1); toRev++; }
+        save();
+        return ok ? "" : `<p class="small"><b>復習に回しました</b>（また見たい）</p>`;
+      }, `<p class="small"><b>そこで生まれた：</b>${e(o.s)}</p>`);
       box.appendChild(qz);
-      const nx = document.createElement("button");
-      nx.type = "button"; nx.className = "btn primary wide"; nx.textContent = i + 1 < pool.length ? "次へ" : "結果を見る"; nx.hidden = true;
-      qz.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => { nx.hidden = false; }));
-      nx.onclick = () => { i++; step(); box.scrollIntoView({block:"start"}); };
-      box.appendChild(nx);
+      const row = document.createElement("div");
+      row.className = "row why-next"; row.hidden = true;
+      box.appendChild(row);
+      const goNext = () => { i++; step(); box.scrollIntoView({block:"start"}); };
+      qz.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
+        row.hidden = false;
+        const last = i + 1 >= pool.length ? "結果を見る" : "次へ";
+        if(wasOk){
+          row.innerHTML = `<button type="button" class="btn lvb l1" data-unsure>悩んだ → 復習に回す</button><button type="button" class="btn primary" data-sure>自信あり・${last}</button>`;
+          row.querySelector("[data-unsure]").onclick = () => { setLv(1); toRev++; goNext(); };
+          row.querySelector("[data-sure]").onclick = () => { const v = lvOf(n); setLv(v >= 2 ? 3 : 2); goNext(); };
+        } else {
+          row.innerHTML = `<button type="button" class="btn primary wide" data-next>${last}</button>`;
+          row.querySelector("[data-next]").onclick = goNext;
+        }
+      }));
     };
     const old = app.querySelector(".why-quiz"); if(old) old.remove();
     app.querySelector(".panel").after(box);
     step();
     box.scrollIntoView({behavior:"smooth", block:"start"});
   }
+  window.WHY_OPEN = name => { W.q = name; W.cat = "all"; go("#why"); };
 
   ROUTES.why = render;
   if(typeof MENU !== "undefined" && !MENU.some(m => m.go === "#why")){

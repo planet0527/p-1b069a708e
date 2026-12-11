@@ -337,7 +337,7 @@ function trackScreen(route){
 }
 function previousScreen(){ return screenTrail[screenTrail.length-1] || "#home"; }
 function screenName(route){
-  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典"};
+  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト"};
   const key = route.slice(1);
   return key.startsWith("lesson-") ? "レッスン" : names[key] || "ホーム";
 }
@@ -562,7 +562,7 @@ function renderGlossary(){
     const words = searchKey(input.value).split(" ").filter(Boolean);
     const hit = keys.filter(k => words.every(word => searchKey(k + " " + GLOSS[k].join(" ")).includes(word)));
     p.querySelector("#glCount").textContent = words.length ? `${hit.length} / ${keys.length}語` : `${keys.length}語`;
-    list.innerHTML = hit.length ? hit.map(k => `<div><b>${esc(k)}</b><span>${esc(GLOSS[k][0])}<br><span class="muted">${esc(GLOSS[k][1])}</span></span></div>`).join("") : `<p class="small muted">見つかりませんでした</p>`;
+    list.innerHTML = hit.length ? hit.map(k => `<div><b>${esc(k)}</b><span>${esc(GLOSS[k][0])}<br><span class="muted">${esc(GLOSS[k][1])}</span>${typeof lvHTML === "function" ? lvHTML("g:" + k, true) : ""}</span></div>`).join("") : `<p class="small muted">見つかりませんでした</p>`;
   };
   input.addEventListener("input", draw);
   draw();

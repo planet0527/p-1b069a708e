@@ -129,9 +129,10 @@ function renderCards(){
       ${FC.flip ? `<figure class="tfig" style="width:100%">${TFig(t.fig, cat.color)}</figure><span class="fc-desc">${glosser()(t.d)}</span>${t.ex ? `<span class="tex" style="text-align:left;width:100%"><span class="klbl">具体例</span>${glosser()(t.ex)}</span>` : ""}<span class="tkey"><span class="klbl">見分け方</span>${glosser()(t.k)}</span>` : reverse ? `<span class="fc-desc">${glosser()(t.d.split(t.t).join("この用語"))}</span><span class="fc-hint">用語名を思い出したら、タップしてめくる</span>` : `<span class="fc-hint">意味を思い出したら、タップしてめくる</span>`}
     </button>
     ${FC.flip ? usageHTML(t) : ""}
-    <div class="fc-btns" ${FC.flip ? "" : 'style="visibility:hidden"'}>
-      <button type="button" class="btn" id="fcNo">まだ</button>
-      <button type="button" class="btn primary" id="fcYes">覚えた！</button>
+    <div class="fc-btns fc-lv" ${FC.flip ? "" : 'style="visibility:hidden"'}>
+      <button type="button" class="btn lvb l1" id="fcNo">また見たい</button>
+      <button type="button" class="btn lvb l2" id="fcMid">ちょっとわかった</button>
+      <button type="button" class="btn primary lvb l3" id="fcYes">完全に覚えた</button>
     </div>
     <button type="button" class="btn wide" id="fcChange">カードの種類を選び直す</button>`;
   $("#fcChange").onclick = () => { FC = null; render(); };
@@ -141,11 +142,13 @@ function renderCards(){
   const next = known => {
     if(advanced) return;
     advanced = true;
-    if(known){ S.terms ||= {}; const fresh = !S.terms[t.t]; S.terms[t.t] = true; if(fresh){ FC.known++; gainXP(2); } }
-    else FC.deck.push(t);
+    /* known: 3＝完全に覚えた / 2＝ちょっとわかった（少し後でもう一度） / 1＝また見たい（最後にもう一度） */
+    if(known === 3 || known === true){ S.terms ||= {}; const fresh = !S.terms[t.t]; if(typeof lvSet === "function") lvSet("t:" + t.t, 3); else S.terms[t.t] = true; if(fresh){ FC.known++; gainXP(2); } }
+    else if(known === 2){ if(typeof lvSet === "function") lvSet("t:" + t.t, 2); FC.deck.splice(Math.min(FC.deck.length, FC.i + 6), 0, t); }
+    else { if(typeof lvSet === "function") lvSet("t:" + t.t, 1); FC.deck.push(t); }
     save(); FC.i++; FC.flip = false; render();
   };
-  if($("#fcYes")){ $("#fcYes").onclick = () => next(true); $("#fcNo").onclick = () => next(false); }
+  if($("#fcYes")){ $("#fcYes").onclick = () => next(3); $("#fcMid").onclick = () => next(2); $("#fcNo").onclick = () => next(1); }
 }
 
 /* ---------- 聞き流し（読み上げ） ---------- */
