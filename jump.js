@@ -61,6 +61,8 @@
     L.push(T("notes", "要点まとめノート", "読む・調べる", goH("#notes"), "分野ごとの「これだけは」", "まとめ 要点"));
     ["基礎理論","コンピュータ","システム構成","データベース","ネットワーク","セキュリティ","開発","マネジメント","システム戦略","経営"].forEach((w, k) =>
       L.push(T("note:" + k, "要点ノート：" + w, "読む・調べる", () => { go("#notes"); reach(`details.nt[data-k="${k}"]`); }, "", "要点 まとめ")));
+    L.push(T("why", "なぜ生まれた？辞典", "読む・調べる", goH("#why"), "技術が生まれた理由を困りごとから理解", "理由 目的 背景 なぜ"));
+    L.push(T("whyquiz", "困りごとから技術を当てるクイズ", "練習する", async () => { go("#why"); const b = await reach("[data-quiz]"); b?.click(); }, "なぜ生まれた？辞典の10問", "なぜ クイズ"));
     L.push(T("guide", "攻略ガイド", "読む・調べる", goH("#guide"), "時間配分・解き方のコツ", "コツ"));
     const GUIDE = ["まず試験の形を知る","90分の使い方：3周作戦","選択肢の消し方","計算問題が苦手な人のための6つのコツ","計算問題の前に：中学数学の道具箱","計算問題は「型」で解く","覚えておくと一瞬で解ける数字","まぎらわしい用語の見分け表","問題文のキーワード → 答え","略語は分解すれば読める","点を取りやすい分野から固める","「誰の鍵？」は1行で覚える","処理を1行ずつ追う練習","前日と当日のチェックリスト","迷ったら、今の状態から選ぼう","間違いを4種類に分けて、次の練習を決める","計算前の単位チェック"];
     GUIDE.forEach(t => L.push(T("guide:" + t, t, "読む・調べる", () => { go("#guide"); reach(() => [...app.querySelectorAll("section.guide h2")].find(h => h.textContent.trim() === t)?.closest("section")); }, "攻略ガイド", "ガイド")));
@@ -102,7 +104,7 @@
   }
 
   /* 最近開いた画面 */
-  const NAMES = {lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート"};
+  const NAMES = {lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典"};
   function track(){
     const h = (location.hash || "#home").slice(1);
     let name = NAMES[h];
