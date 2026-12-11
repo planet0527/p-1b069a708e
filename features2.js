@@ -61,10 +61,13 @@ function searchAll(qs){
   if(!GUIDE_IDX){ GUIDE_IDX = []; try{ const tmp = document.createElement("div"); renderGuide(tmp); tmp.querySelectorAll("section.guide").forEach(s => GUIDE_IDX.push([s.querySelector("h2")?.textContent || "", s.textContent])); }catch(e){} }
   const guide = GUIDE_IDX.filter(([h, body]) => hit(h) || hit(body)).map(([h]) => h);
   const qs2 = QBANK.filter(q => !q.kind && !q.diff && (hit(q.q) || q.opts.some(hit))).slice(0, 15);
-  return {terms, abbr, guide:guide.slice(0, 8), qs:qs2};
+  const why = typeof ORIGINS !== "undefined" ? Object.keys(ORIGINS).filter(k => hit(k) || hit(ORIGINS[k].p) || hit(ORIGINS[k].s)).sort((a, b) => hit(b) - hit(a)).slice(0, 8) : [];
+  const notes = [];
+  (window.NOTE_DATA || []).forEach((n, k) => n.pts.forEach(([h, t], j) => { if(hit(h) || hit(t)) notes.push([k, j, h, t, n.title || ""]); }));
+  return {terms, abbr, guide:guide.slice(0, 8), qs:qs2, why, notes:notes.slice(0, 8)};
 }
 ROUTES.search = function(){
-  app.innerHTML = pageHead("まとめて検索", "用語・略語・攻略ガイド・問題を、まとめて探せます。");
+  app.innerHTML = pageHead("まとめて検索", "用語・略語・なぜ生まれた？・要点ノート・攻略ガイド・問題を、まとめて探せます。");
   const p = document.createElement("section");
   p.className = "panel";
   p.innerHTML = `<input type="search" class="search" placeholder="例：公開鍵、DNS、稼働率、正規化" aria-label="検索する言葉" value="${SQ.replace(/"/g, "&quot;")}"><div class="sr" aria-live="polite"></div>`;
@@ -74,10 +77,12 @@ ROUTES.search = function(){
     SQ = inp.value;
     const r = searchAll(SQ);
     if(!r){ out.innerHTML = `<p class="small muted">言葉を入れると、ここに結果が出ます。</p>`; return; }
-    const n = r.terms.length + r.abbr.length + r.guide.length + r.qs.length;
+    const n = r.terms.length + r.abbr.length + r.guide.length + r.qs.length + r.why.length + r.notes.length;
     out.innerHTML = !n ? `<p class="small">「${plain(SQ)}」は見つかりませんでした。言葉を短くするか、ひらがな・カタカナを変えて試してください。</p>` : `
       ${r.terms.length ? `<h3>用語ずかん（${r.terms.length}）</h3>${r.terms.map(t => `<button type="button" class="sr-item" data-term="${t.t}"><b>${t.t}</b><span>${(t.d.match(/^.*?。/) || [t.d])[0]}</span></button>`).join("")}` : ""}
       ${r.abbr.length ? `<h3>略語（${r.abbr.length}）</h3>${r.abbr.map(([k, [f, m]]) => `<div class="sr-item static"><b>${k}</b><span>${f}：${m}</span></div>`).join("")}` : ""}
+      ${r.why.length ? `<h3>なぜ生まれた？（${r.why.length}）</h3>${r.why.map(k => `<button type="button" class="sr-item" data-why="${esc(k)}"><b>${esc(k)}</b><span>${esc(ORIGINS[k].p)}</span></button>`).join("")}` : ""}
+      ${r.notes.length ? `<h3>要点まとめノート（${r.notes.length}）</h3>${r.notes.map(([k, j, h, t]) => `<button type="button" class="sr-item" data-note="${k}.${j}"><b>${esc(h)}</b><span>${esc(t)}</span></button>`).join("")}` : ""}
       ${r.guide.length ? `<h3>攻略ガイド（${r.guide.length}）</h3>${r.guide.map(h => `<button type="button" class="sr-item" data-guide="${h.replace(/"/g, "&quot;")}"><b>${h}</b><span>攻略ガイドのこの項目を開く</span></button>`).join("")}` : ""}
       ${r.qs.length ? `<h3>問題（${r.qs.length}）</h3>${r.qs.map(q => `<button type="button" class="sr-item" data-q="${q.id}"><b>${plain(q.q).slice(0, 60)}${plain(q.q).length > 60 ? "…" : ""}</b><span>タップでこの問題を解く</span></button>`).join("")}
         <button type="button" class="btn wide" data-allq>見つかった${r.qs.length}問をまとめて解く</button>` : ""}`;
@@ -86,6 +91,8 @@ ROUTES.search = function(){
       go("#terms");
       setTimeout(() => { const s = app.querySelector('input[type="search"], input.search'); if(s){ s.value = b.dataset.term; s.dispatchEvent(new Event("input")); } }, 50);
     });
+    out.querySelectorAll("[data-why]").forEach(b => b.onclick = () => { if(window.WHY_OPEN) WHY_OPEN(b.dataset.why); else go("#why"); });
+    out.querySelectorAll("[data-note]").forEach(b => b.onclick = () => { if(window.LV_OPEN) LV_OPEN("n:" + b.dataset.note); else go("#notes"); });
     out.querySelectorAll("[data-guide]").forEach(b => b.onclick = () => {
       go("#guide");
       setTimeout(() => { const h = [...app.querySelectorAll("section.guide h2")].find(x => x.textContent === b.dataset.guide); h?.scrollIntoView({block:"start"}); }, 80);

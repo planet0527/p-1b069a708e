@@ -98,7 +98,7 @@
       const ds = d => d ? Math.floor((new Date(today()) - new Date(d)) / 864e5) : 999;
       if(Object.keys(S.log || {}).length >= 30 && ds(S.ui?.lastBackup) >= 14) out.push({label:"記録のバックアップ", sub:S.ui?.lastBackup ? `前回から${ds(S.ui.lastBackup)}日` : "まだ一度も取っていません", act:() => { go("#home"); setTimeout(() => { const d = document.getElementById("settingsBox"); if(d) d.open = true; reach('[aria-label="記録の保存"]'); }, 150); }});
     }catch(x){}
-    try{ const a = Object.values(S.ui?.lv || {}); const n1 = a.filter(x => x.v === 1).length; if(n1) out.push({label:`また見たい ${n1}件`, sub:"理解度リストで見直す", act:goH("#marks")}); }catch(x){}
+    try{ const d = typeof lvDueCount === "function" ? lvDueCount() : 0; const a = Object.values(S.ui?.lv || {}); const n1 = a.filter(x => x.v === 1).length; if(d) out.push({label:`見直しどき ${d}件`, sub:"日にちがたって忘れかけた項目", act:goH("#marks"), hot:1}); else if(n1) out.push({label:`また見たい ${n1}件`, sub:"理解度リストで見直す", act:goH("#marks")}); }catch(x){}
     try{ const n = typeof ORIGINS !== "undefined" ? Object.keys(ORIGINS).filter(k => S.ui?.lv?.["w:" + k]?.v === 1).length : 0; if(n) out.push({label:`なぜ？クイズの復習 ${n}問`, sub:"まちがえた・悩んだ問題", act:async () => { go("#why"); const b = await reach("[data-rev]"); b?.click(); }}); }catch(x){}
     const bm = Object.keys(S.bm || {}).length;
     if(bm) out.push({label:`ブックマーク ${bm}件`, sub:"あとで見るに保存したもの", act:() => { go("#notebook"); reach(byText("section.panel", /^\s*ブックマーク/)); }});

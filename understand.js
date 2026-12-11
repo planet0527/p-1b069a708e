@@ -21,6 +21,7 @@ function lvSet(key, v){
 /* 並び順：見直しどきの項目 → まだ見ていない項目 → また見たい → ちょっとわかった → 完全に覚えた
    タグを付けると下へ下がり、日数がたって「見直しどき」になるとまた一番上に戻る */
 const LV_GAP = {1: 1, 2: 3, 3: 14};          // 何日後に見直しどきになるか
+function lvDueCount(){ return Object.keys(lvStore()).filter(lvDue).length; }
 function lvDue(key){ const r = lvStore()[key]; return !!r && Date.now() - r.t >= LV_GAP[r.v] * 864e5; }
 function lvRank(key){
   const r = lvStore()[key];
@@ -72,7 +73,7 @@ function lvHTML(key, compact){
     if(k === "t"){ if(typeof TM !== "undefined"){ TM.q = name; TM.cat = "all"; TM.mode = "all"; } go("#terms"); }
     else if(k === "w"){ if(window.WHY_OPEN) WHY_OPEN(name); else go("#why"); }
     else if(k === "g"){ go("#glossary"); setTimeout(() => { const i = document.getElementById("glq"); if(i){ i.value = name; i.dispatchEvent(new Event("input")); } }, 120); }
-    else if(k === "n"){ const [ni] = name.split("."); go("#notes"); setTimeout(() => { const d = app.querySelector(`details.nt[data-k="${ni}"]`); if(d){ d.open = true; d.scrollIntoView({block:"start"}); } }, 150); }
+    else if(k === "n"){ const [ni] = name.split("."); go("#notes"); setTimeout(() => { const d = app.querySelector(`details.nt[data-k="${ni}"]`); if(d){ d.open = true; const g = d.querySelector(`.lv[data-lvk="${key}"]`), dd = g?.closest("dd"), dt = dd?.previousElementSibling; const el = dt || d; el.scrollIntoView({block:"center"}); if(dd){ dd.classList.add("jflash"); setTimeout(() => dd.classList.remove("jflash"), 2200); } } }, 150); }
   }
   function label(key){
     const k = key[0], name = key.slice(2);
@@ -86,7 +87,7 @@ function lvHTML(key, compact){
     app.innerHTML = pageHead("理解度リスト", "「また見たい」「ちょっとわかった」「完全に覚えた」で分けた項目を、まとめて見直せます。", "happy");
     const p = document.createElement("section");
     p.className = "panel";
-    p.innerHTML = `<div class="lv-tabs" role="tablist">${[1,2,3].map(n => `<button type="button" role="tab" class="${LV[n].cls}" data-tab="${n}" aria-selected="${tab === n}">${LV[n].label}<b class="num">${cnt(n)}</b></button>`).join("")}</div>
+    p.innerHTML = `<div class="lv-tabs" role="tablist">${[1,2,3].map(n => `<button type="button" role="tab" class="${LV[n].cls}" data-tab="${n}" aria-selected="${tab === n}">${LV[n].label}<b class="num">${cnt(n)}</b>${keys.filter(k => st[k].v === n && lvDue(k)).length ? `<span class="small">見直し ${keys.filter(k => st[k].v === n && lvDue(k)).length}</span>` : ""}</button>`).join("")}</div>
       <p class="small muted lv-help">${tab === 1 ? "まだ自信のない項目です。ここを優先して見直そう。" : tab === 2 ? "なんとなく分かった項目です。もう一度見て「完全に覚えた」にしよう。" : "覚えた項目です。試験前にさっと確認しよう。"}</p>
       ${tab !== 3 && items.length ? `<button type="button" class="btn primary wide" data-lvquiz>${LV[tab].label}をクイズで確かめる（${Math.min(10, items.length)}問）</button><p class="small muted">まちがえた・悩んだ → また見たい、自信をもって正解 → 1段上がります。</p>` : ""}
       <div class="lv-list"></div>`;
@@ -155,10 +156,17 @@ function lvHTML(key, compact){
     app.querySelector(".lv-quiz")?.remove();
     panel.after(box); step(); box.scrollIntoView({behavior:"smooth", block:"start"});
   }
-  ROUTES.marks = renderMarks;
+  /* 開いたときは、見直しどきがあるタブ → 項目があるタブ の順に自動で選ぶ */
+  ROUTES.marks = function(){
+    const st = lvStore(), ks = Object.keys(st);
+    const due = [1,2,3].find(n => ks.some(k => st[k].v === n && lvDue(k)));
+    const any = [1,2,3].find(n => ks.some(k => st[k].v === n));
+    tab = due || any || 1;
+    renderMarks();
+  };
   window.LV_OPEN = open;
   if(typeof MENU !== "undefined" && !MENU.some(m => m.go === "#marks")){
     const k = MENU.findIndex(m => m.go === "#why");
-    MENU.splice(k < 0 ? MENU.length : k + 1, 0, {go:"#marks", icon:"段", title:"理解度リスト", color:"#0f766e", sub:() => { const st = lvStore(), a = Object.values(st); const n1 = a.filter(x => x.v === 1).length, n2 = a.filter(x => x.v === 2).length; return a.length ? `また見たい ${n1}・ちょっと ${n2}` : "また見たい・ちょっと・完ぺきで分ける"; }});
+    MENU.splice(k < 0 ? MENU.length : k + 1, 0, {go:"#marks", icon:"段", title:"理解度リスト", color:"#0f766e", sub:() => { const st = lvStore(), a = Object.values(st); const n1 = a.filter(x => x.v === 1).length, n2 = a.filter(x => x.v === 2).length; const d = lvDueCount(); return a.length ? `${d ? `見直しどき ${d}・` : ""}また見たい ${n1}・ちょっと ${n2}` : "また見たい・ちょっと・完ぺきで分ける"; }});
   }
 })();
