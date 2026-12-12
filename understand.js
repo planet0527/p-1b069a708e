@@ -109,7 +109,7 @@ function lvHTML(key, compact){
     if(k === "t"){
       const t = T().find(x => x.t === name); if(!t) return null; if(check) return true;
       const pool = T().filter(x => x.c === t.c && x.t !== name).map(x => x.t);
-      return {q:"次の説明に当てはまる用語は？<br><small>" + esc(t.d.split(t.t).join("この用語")) + "</small>", a:name, pool, exp:t.k};
+      return {q:"次の説明に当てはまる用語は？<br><small>" + esc(typeof maskName === "function" ? maskName(t.d, t.t) : t.d.split(t.t).join("この用語")) + "</small>", a:name, pool, exp:t.k};
     }
     if(k === "g"){
       const g = G()[name]; if(!g) return null; if(check) return true;
@@ -117,7 +117,7 @@ function lvHTML(key, compact){
     }
     if(k === "w"){
       const o = O()[name]; if(!o) return null; if(check) return true;
-      return {q:"この困りごとを解決するために生まれた技術は？<br><small>" + esc(o.p) + "</small>", a:name, pool:Object.keys(O()).filter(x => x !== name), exp:o.s};
+      return {q:"この困りごとを解決するために生まれた技術は？<br><small>" + esc(typeof maskName === "function" ? maskName(o.p, name) : o.p) + "</small>", a:name, pool:Object.keys(O()).filter(x => x !== name), exp:o.s};
     }
     if(k === "n"){
       const [a, b] = name.split(".").map(Number), nt = window.NOTE_DATA?.[a], pt = nt?.pts?.[b]; if(!pt) return null; if(check) return true;

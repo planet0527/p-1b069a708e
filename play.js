@@ -16,8 +16,7 @@
   const miss = name => { if(typeof lvSet === "function" && TERMS.some(t => t.t === name)) lvSet("t:" + name, 1); };
   const pickN = (arr, n) => shuffle(arr.slice()).slice(0, n);
   /* 説明の中の用語名を〇〇で隠す。「EDRとUTM」のような複合の名前は、部分（EDR・UTM）も隠す */
-  const parts = name => [name, ...String(name).split(/と|・|（|）|\(|\)|、|\/|\s/).filter(x => x.length >= 2)].sort((a, b) => b.length - a.length);
-  const mask = (text, name) => parts(name).reduce((s, w) => s.split(w).join("〇〇"), String(text));
+  const mask = (text, name) => typeof maskName === "function" ? maskName(text, name) : String(text).split(name).join("〇〇");
   const short = d => (String(d).match(/^.*?。/) || [String(d)])[0];
   /* 説明が用語名をそのまま含むものは、答えが見えてしまうので除く */
   const usable = () => TERMS.filter(t => t.d && !t.d.includes(t.t) && t.t.length <= 24);

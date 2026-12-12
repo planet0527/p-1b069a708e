@@ -330,6 +330,9 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
 
 /* 攻撃や問題そのものの項目は「生まれた理由」ではなく「なぜ起きるか・対策」として説明する */
 const ORIGIN_THREAT = new Set(Object.keys(ORIGINS).filter(n => /^対策として|攻撃者は|名前がつき|名前をつけ|この現象|この問題に/.test(ORIGINS[n].s)).concat(["パスワードへの攻撃","敵対的サンプル"]));
+/* 文中の用語名を〇〇で隠す（「EDRとUTM」のような名前は、EDR・UTMの部分も隠す） */
+function nameParts(name){ return [name, ...String(name).split(/と|・|（|）|\(|\)|、|\/|\s/).filter(x => x.length >= 2)].sort((a, b) => b.length - a.length); }
+function maskName(text, name){ return nameParts(name).reduce((s, w) => s.split(w).join("〇〇"), String(text)); }
 function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙われる", "そこで生まれた対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点・注意"]; }
 
 (function(){
@@ -491,14 +494,14 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
       box.innerHTML = `<p class="small muted">${review ? "復習 " : ""}${i + 1} / ${pool.length}　${ORIGIN_THREAT.has(n) ? "次の文が表す攻撃・問題はどれ？" : "この困りごとを解決するために生まれた技術はどれ？"}</p>`;
       let wasOk = null;
       const setLv = v => { if(typeof lvSet === "function") lvSet("w:" + n, v); };
-      const qz = quiz(e(o.p), opts.map(e), opts.indexOf(n), ok => {
+      const qz = quiz(e(maskName(o.p, n)), opts.map(e), opts.indexOf(n), ok => {
         wasOk = ok;
         const h = hist()[n] ||= {n:0, ok:0};
         h.n++; h.t = Date.now(); if(ok) h.ok++;
         if(ok) right++; else { setLv(1); toRev++; }
         save();
         return ok ? "" : `<p class="small"><b>復習に回しました</b>（また見たい）</p>`;
-      }, `<p class="small"><b>そこで生まれた：</b>${e(o.s)}</p>`);
+      }, `<p class="small"><b>${originLabels(n)[1]}：</b>${e(o.s)}</p>`);
       box.appendChild(qz);
       const row = document.createElement("div");
       row.className = "row why-next"; row.hidden = true;

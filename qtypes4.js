@@ -23,21 +23,24 @@ const KINDS_T = [
   ["idea", "s", n => `【対策】「${n}」への対策として、最も適切なものはどれか。`, "対策"],
   ["weak", "w", n => `【残る課題】「${n}」の対策をしても残る課題として、最も適切なものはどれか。`, "残る課題"]
 ];
+/* 選択肢の文の中の用語名は〇〇で隠す（名前で答えが分かってしまわないように）。
+   ほかの技術の文に、この技術の名前が出てくるものは紛らわしいので、選択肢に使わない。 */
+const hasName = (text, n) => nameParts(n).some(w => String(text).includes(w));
 names.forEach((n, i) => {
   const c = catOf(n), same = byCat[c], k = same.indexOf(n);
-  const pick = [];
-  for(const s of steps){
-    const m = same[(k + s) % same.length];
-    if(m !== n && !pick.includes(m)) pick.push(m);
-    if(pick.length === 3) break;
-  }
-  if(pick.length < 3) names.forEach((m, j) => { if(pick.length < 3 && m !== n && !pick.includes(m) && (j + i) % 7 === 0) pick.push(m); });
-  if(pick.length < 3) return;
   const threat = typeof ORIGIN_THREAT !== "undefined" && ORIGIN_THREAT.has(n);
   (threat ? KINDS_T : KINDS).forEach(([kind, f, qf, lab]) => {
-    const right = ORIGINS[n][f], opts = [right, ...pick.map(m => ORIGINS[m][f])];
+    const pick = [];
+    for(const s of steps.concat([6, 8, 10, 13, 14, 15, 17, 18])){
+      const m = same[(k + s) % same.length];
+      if(m !== n && !pick.includes(m) && !hasName(ORIGINS[m][f], n)) pick.push(m);
+      if(pick.length === 3) break;
+    }
+    if(pick.length < 3) names.forEach((m, j) => { if(pick.length < 3 && m !== n && !pick.includes(m) && !hasName(ORIGINS[m][f], n) && (j + i) % 5 === 0) pick.push(m); });
+    if(pick.length < 3) return;
+    const right = maskName(ORIGINS[n][f], n), opts = [right, ...pick.map(m => maskName(ORIGINS[m][f], m))];
     if(new Set(opts).size !== 4) return;
-    const why = Object.fromEntries([[right, `正しい。「${n}」の${lab}。`], ...pick.map(m => [ORIGINS[m][f], `これは「${m}」についての説明。`])]);
+    const why = Object.fromEntries([[right, `正しい。「${n}」の${lab}。`], ...pick.map((m, j) => [opts[j + 1], `これは「${m}」についての説明。`])]);
     QBANK.push({sec:T2SEC[c] || "basic", kind, q:qf(n), opts, a:0,
       exp:(threat ? ["なぜ起きる", "対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点"]).map((h, j) => `${h}：${ORIGINS[n]["psw"[j]]}`).join("　"), why});
   });
