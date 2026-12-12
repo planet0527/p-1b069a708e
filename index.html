@@ -859,6 +859,9 @@ html{scroll-padding-top:76px}
 
 
 
+/* つながる知識 */
+.qrel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.qrel .chipbtn{font-size:13px}.qrel-f{border-color:#0e7490!important;color:#0e7490!important}.qrel-w{border-color:#c2410c!important;color:#c2410c!important}
 /* 公式ずかん */
 .formula-fab{position:fixed;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:20;min-height:44px;padding:8px 16px;border:2px solid #0e7490;border-radius:99px;background:#0e7490;color:#fff;font:inherit;font-weight:800;box-shadow:0 3px 10px #0003}
 .formula-fab[hidden]{display:none}
@@ -878,6 +881,13 @@ body.tools-on .formula-fab{display:none!important}
 .fm-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .fm-card h3{margin:6px 0 8px;font-size:18px}
 .fm-expr{background:color-mix(in srgb,#0e7490 10%,var(--card));border:1px dashed #0e7490;border-radius:12px;padding:10px 12px;font-weight:700;line-height:1.7;font-size:15px}
+.fm-expr .fx-line{display:block}.fm-expr .fx-line+.fx-line{margin-top:4px;padding-top:4px;border-top:1px dotted color-mix(in srgb,#0e7490 40%,transparent)}
+.fx-op{color:#d0405a;font-weight:900;margin:0 2px}
+.fm-figbox{margin:10px 0 2px;background:var(--paper);border-radius:12px;padding:6px;color:var(--ink)}
+.fm-fig{display:block;width:100%;height:auto;max-height:170px}
+.fm-ex ol{counter-reset:st;list-style:none;padding-left:0}.fm-ex ol li{counter-increment:st;position:relative;padding-left:30px;margin:6px 0}
+.fm-ex ol li::before{content:counter(st);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#0e7490;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.fm-ans b{background:#fde68a;color:#3a2500;padding:1px 8px;border-radius:6px}
 .fm-more summary{cursor:pointer;color:#0e7490;font-weight:700;margin:10px 0 4px}
 .fm-dl{margin:6px 0}.fm-dl dt{font-size:12px;color:var(--muted);font-weight:700;margin-top:8px}.fm-dl dd{margin:2px 0 0;line-height:1.65}
 .fm-ex{background:var(--paper);border-radius:12px;padding:10px 12px;margin-top:8px}.fm-ex>b{font-size:12px;color:var(--muted)}.fm-ex p{margin:4px 0}.fm-ex ol{margin:4px 0;padding-left:1.3em;line-height:1.7}.fm-ans{font-size:15px}
@@ -1125,57 +1135,57 @@ body.tools-on .formula-fab{display:none!important}
   </div>
 </nav>
 
-<script src="data.js?v=126"></script>
-<script src="visuals.js?v=126"></script>
-<script src="glossary.js?v=126"></script>
-<script src="terms.js?v=126"></script>
-<script src="terms2.js?v=126"></script>
-<script src="terms3.js?v=126"></script>
-<script src="dbterms.js?v=126"></script>
-<script src="easy.js?v=126"></script>
-<script src="usage.js?v=126"></script>
-<script src="lessons2.js?v=126"></script>
-<script src="motion.js?v=126"></script>
-<script src="motion2.js?v=126"></script>
-<script src="motion3.js?v=126"></script>
-<script src="motion4.js?v=126"></script>
-<script src="motion5.js?v=126"></script>
-<script src="motion6.js?v=126"></script>
-<script src="motion7.js?v=126"></script>
-<script src="guide.js?v=126"></script>
-<script src="questions.js?v=126"></script>
-<script src="distinguish.js?v=126"></script>
-<script src="qtypes.js?v=126"></script>
-<script src="qtypes2.js?v=126"></script>
-<script src="qtypes3.js?v=126"></script>
-<script src="whynotes.js?v=126"></script>
-<script src="balance.js?v=126"></script>
-<script src="app.js?v=126"></script>
-<script src="extras.js?v=126"></script>
-<script src="learn.js?v=126"></script>
-<script src="layout.js?v=126"></script>
-<script src="reference.js?v=126"></script>
-<script src="polish.js?v=126"></script>
-<script src="learn2.js?v=126"></script>
-<script src="polish2.js?v=126"></script>
-<script src="motivation.js?v=126"></script>
-<script src="beginner.js?v=126"></script>
-<script src="firststeps.js?v=126"></script>
-<script src="simplify.js?v=126"></script>
-<script src="custom.js?v=126"></script>
-<script src="features.js?v=126"></script>
-<script src="features2.js?v=126"></script>
-<script src="game2.js?v=126"></script>
-<script src="body.js?v=126"></script>
-<script src="summary.js?v=126"></script>
-<script src="understand.js?v=126"></script>
-<script src="origin.js?v=126"></script>
-<script src="qtypes4.js?v=126"></script>
-<script src="play.js?v=126"></script>
-<script src="formula.js?v=126"></script>
-<script src="gamerank.js?v=126"></script>
-<script src="juice.js?v=126"></script>
-<script src="jump.js?v=126"></script>
+<script src="data.js?v=128"></script>
+<script src="visuals.js?v=128"></script>
+<script src="glossary.js?v=128"></script>
+<script src="terms.js?v=128"></script>
+<script src="terms2.js?v=128"></script>
+<script src="terms3.js?v=128"></script>
+<script src="dbterms.js?v=128"></script>
+<script src="easy.js?v=128"></script>
+<script src="usage.js?v=128"></script>
+<script src="lessons2.js?v=128"></script>
+<script src="motion.js?v=128"></script>
+<script src="motion2.js?v=128"></script>
+<script src="motion3.js?v=128"></script>
+<script src="motion4.js?v=128"></script>
+<script src="motion5.js?v=128"></script>
+<script src="motion6.js?v=128"></script>
+<script src="motion7.js?v=128"></script>
+<script src="guide.js?v=128"></script>
+<script src="questions.js?v=128"></script>
+<script src="distinguish.js?v=128"></script>
+<script src="qtypes.js?v=128"></script>
+<script src="qtypes2.js?v=128"></script>
+<script src="qtypes3.js?v=128"></script>
+<script src="whynotes.js?v=128"></script>
+<script src="balance.js?v=128"></script>
+<script src="app.js?v=128"></script>
+<script src="extras.js?v=128"></script>
+<script src="learn.js?v=128"></script>
+<script src="layout.js?v=128"></script>
+<script src="reference.js?v=128"></script>
+<script src="polish.js?v=128"></script>
+<script src="learn2.js?v=128"></script>
+<script src="polish2.js?v=128"></script>
+<script src="motivation.js?v=128"></script>
+<script src="beginner.js?v=128"></script>
+<script src="firststeps.js?v=128"></script>
+<script src="simplify.js?v=128"></script>
+<script src="custom.js?v=128"></script>
+<script src="features.js?v=128"></script>
+<script src="features2.js?v=128"></script>
+<script src="game2.js?v=128"></script>
+<script src="body.js?v=128"></script>
+<script src="summary.js?v=128"></script>
+<script src="understand.js?v=128"></script>
+<script src="origin.js?v=128"></script>
+<script src="qtypes4.js?v=128"></script>
+<script src="play.js?v=128"></script>
+<script src="formula.js?v=128"></script>
+<script src="gamerank.js?v=128"></script>
+<script src="juice.js?v=128"></script>
+<script src="jump.js?v=128"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

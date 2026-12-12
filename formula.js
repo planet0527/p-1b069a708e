@@ -120,6 +120,48 @@ const FORMULAS_REF = [
     ex:{q:"投資額500万円で、利益が年100万円増えた。ROIは？", steps:["100 ÷ 500 × 100"], a:"20%"}, trap:"売上の増加ではなく、利益の増加で計算する。"}
 ];
 
+/* 公式の図：式の意味をひと目でつかめるように、主な公式に小さな図を付ける */
+const FIG = (() => {
+  const C = {b:"#2b62cf", t:"#0e7490", r:"#d0405a", g:"#16865a", o:"#c98a0b", gray:"#94a3b8"};
+  const svg = (h, body, label) => `<svg class="fm-fig" viewBox="0 0 320 ${h}" role="img" aria-label="${label}">${body}</svg>`;
+  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 12}" text-anchor="${o.a || "middle"}" fill="${o.c || "currentColor"}" font-weight="${o.w || 600}">${s}</text>`;
+  const R = (x, y, w, h, c, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx ?? 6}" fill="${c}" ${o.op ? `fill-opacity="${o.op}"` : ""} ${o.st ? `stroke="${o.st}" stroke-width="2"` : ""}/>`;
+  const L = (x1, y1, x2, y2, c = "currentColor", w = 2, d = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${d ? `stroke-dasharray="${d}"` : ""} stroke-linecap="round"/>`;
+  const A = (x1, y, x2, c = "currentColor") => L(x1, y, x2 - 6, y, c) + `<path d="M${x2} ${y} l-8 -5 v10z" fill="${c}"/>`;
+  return {
+    unit: svg(92, ["n","μ","m","1","k","M","G"].map((u, i) => R(6 + i * 44, 14, 36, 30, i === 3 ? C.gray : i < 3 ? C.r : C.b, {op:.85}) + T(24 + i * 44, 34, u, {c:"#fff", fs:15})).join("") + [0,1,2,3,4,5].map(i => T(46 + i * 44, 62, "×1000", {fs:9})).join("") + T(160, 84, "1つ右へ行くごとに1000倍（小さい単位は左）", {fs:11}), "単位の換算のはしご"),
+    bin: svg(100, [1,0,1,1].map((d, i) => R(40 + i * 60, 10, 48, 36, d ? C.b : C.gray, {op:d ? .9 : .4}) + T(64 + i * 60, 34, d, {c:"#fff", fs:18}) + T(64 + i * 60, 64, "×" + [8,4,2,1][i], {fs:12, c:C.t})).join("") + T(160, 90, "8 ＋ 0 ＋ 2 ＋ 1 ＝ 11", {fs:14}), "2進数の桁の重み"),
+    nbit: svg(100, [1,2,3].map((n, k) => { const cnt = 2 ** n; let s = ""; for(let i = 0; i < cnt; i++) s += R(14 + k * 104 + (i % 4) * 20, 14 + Math.floor(i / 4) * 20, 16, 16, C.b, {op:.8, rx:3}); return s + T(50 + k * 104, 74, `${n}ビット`, {fs:12}) + T(50 + k * 104, 92, `${cnt}通り`, {fs:13, c:C.r}); }).join(""), "ビット数と表せる種類"),
+    comp2: svg(110, [["00000101","5", C.gray], ["11111010","反転", C.o], ["11111011","＋1 → −5", C.r]].map(([b, l, c], i) => R(10, 6 + i * 34, 150, 26, c, {op:.85}) + T(85, 24 + i * 34, b, {c:"#fff", fs:14}) + T(240, 24 + i * 34, l, {fs:13})).join(""), "2の補数の作り方"),
+    cache: svg(130, R(8, 48, 50, 34, C.gray) + T(33, 70, "CPU", {c:"#fff"}) + L(58, 65, 110, 30, C.g, 3) + L(58, 65, 110, 100, C.r, 3) + T(84, 34, "ヒット 0.9", {fs:11, c:C.g}) + T(84, 112, "ミス 0.1", {fs:11, c:C.r}) + R(112, 12, 110, 34, C.g, {op:.85}) + T(167, 34, "キャッシュ 10ns", {c:"#fff", fs:12}) + R(112, 82, 110, 34, C.r, {op:.85}) + T(167, 104, "主記憶 60ns", {c:"#fff", fs:12}) + T(270, 34, "0.9×10", {fs:12}) + T(270, 104, "0.1×60", {fs:12}) + T(270, 69, "＝15ns", {fs:14, c:C.b}), "キャッシュの実効アクセス時間"),
+    avail: svg(90, [0,1,2].map(i => R(8 + i * 102, 18, 84, 26, C.g, {rx:3}) + R(92 + i * 102, 18, 16, 26, C.r, {rx:3})).join("") + T(50, 62, "動いている（MTBF）", {fs:11, c:C.g}) + T(100, 80, "修理中（MTTR）", {fs:11, c:C.r, a:"start"}) + T(160, 12, "", {}), "稼働時間と修理時間の帯"),
+    serial: svg(80, L(10, 40, 310, 40) + R(70, 22, 60, 36, C.b) + T(100, 45, "A", {c:"#fff", fs:16}) + R(190, 22, 60, 36, C.b) + T(220, 45, "B", {c:"#fff", fs:16}) + T(160, 76, "どちらか止まると全体が止まる → A × B", {fs:11}), "直列"),
+    parallel: svg(118, L(10, 52, 70, 52) + L(250, 52, 310, 52) + L(70, 22, 70, 82) + L(250, 22, 250, 82) + L(70, 22, 130, 22) + L(190, 22, 250, 22) + L(70, 82, 130, 82) + L(190, 82, 250, 82) + R(130, 6, 60, 32, C.b) + T(160, 27, "A", {c:"#fff", fs:16}) + R(130, 66, 60, 32, C.b) + T(160, 87, "B", {c:"#fff", fs:16}) + T(160, 114, "両方止まったときだけ止まる → 1 −（1−A）（1−B）", {fs:11}), "並列"),
+    trans: svg(96, R(8, 26, 54, 40, C.o) + T(35, 50, "ファイル", {c:"#fff", fs:11}) + R(70, 34, 180, 24, C.t, {op:.25, st:C.t}) + A(80, 46, 240, C.t) + T(160, 24, "回線速度 × 伝送効率", {fs:11, c:C.t}) + R(258, 26, 54, 40, C.gray) + T(285, 50, "相手", {c:"#fff", fs:11}) + T(160, 86, "時間 ＝ データ量（ビット）÷ 実際の速さ", {fs:12}), "データ転送"),
+    hosts: svg(96, R(8, 20, 236, 34, C.b, {rx:4}) + R(244, 20, 68, 34, C.o, {rx:4}) + T(126, 42, "ネットワーク部 26ビット", {c:"#fff", fs:12}) + T(278, 42, "ホスト 6", {c:"#fff", fs:12}) + T(160, 76, "2⁶ ＝ 64 から、全部0と全部1の2つを引く → 62", {fs:12}), "IPアドレスの内訳"),
+    bep: svg(150, L(30, 130, 300, 130) + L(30, 130, 30, 10) + L(30, 130, 290, 20, C.b, 3) + L(30, 90, 290, 50, C.r, 3) + L(30, 90, 290, 90, C.gray, 1.5, "4 4") + `<circle cx="160" cy="70" r="6" fill="${C.o}"/>` + T(160, 58, "損益分岐点", {fs:12, c:C.o}) + T(286, 16, "売上高", {fs:11, c:C.b, a:"end"}) + T(296, 66, "総費用", {fs:11, c:C.r, a:"end"}) + T(296, 104, "固定費", {fs:11, c:C.gray, a:"end"}) + T(180, 146, "売上 →", {fs:11}) + T(80, 122, "赤字", {fs:11, c:C.r}) + T(240, 42, "黒字", {fs:11, c:C.g}), "損益分岐点のグラフ"),
+    evm: svg(130, [["PV 予定", 100, C.gray], ["EV 出来高", 80, C.b], ["AC 実コスト", 90, C.r]].map(([l, v, c], i) => R(90, 10 + i * 36, v * 2, 26, c, {op:.85}) + T(84, 28 + i * 36, l, {fs:11, a:"end"}) + T(96 + v * 2, 28 + i * 36, v, {fs:12, a:"start"})).join("") + T(160, 124, "EV が PV より小さい→遅れ　EV が AC より小さい→コスト超過", {fs:10.5}), "EVMの比較"),
+    mm1: svg(110, [0,1,2,3].map(i => `<circle cx="${30 + i * 30}" cy="40" r="10" fill="${C.o}"/>`).join("") + A(150, 40, 190) + R(196, 18, 70, 44, C.t) + T(231, 45, "窓口", {c:"#fff"}) + T(80, 74, "待っている人", {fs:11}) + T(160, 100, "混み具合 ρ が1に近いほど、待ち時間が急に長くなる", {fs:11}), "待ち行列"),
+    disk: svg(130, `<circle cx="80" cy="64" r="54" fill="none" stroke="${C.gray}" stroke-width="2"/><circle cx="80" cy="64" r="30" fill="none" stroke="${C.gray}" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="80" cy="64" r="5" fill="currentColor"/>` + `<path d="M80 10 A54 54 0 0 1 80 118" fill="none" stroke="${C.r}" stroke-width="4"/>` + T(150, 40, "① シーク：ヘッドを動かす", {fs:12, a:"start"}) + T(150, 66, "② 回転待ち：平均半回転", {fs:12, a:"start", c:C.r}) + T(150, 92, "③ 転送：読み書き", {fs:12, a:"start"}), "磁気ディスク"),
+    raid: svg(90, [0,1,2,3].map(i => R(20 + i * 74, 12, 56, 44, i === 3 ? C.o : C.b, {op:.85}) + T(48 + i * 74, 39, i === 3 ? "パリティ" : "データ", {c:"#fff", fs:12})).join("") + T(160, 80, "RAID5：1台分は復元用 →（台数 − 1）台分が使える", {fs:11}), "RAID5"),
+    cp: svg(140, [[20,40,"S"],[120,20,""],[120,90,""],[230,40,"E"]].map(([x, y, l]) => `<circle cx="${x + 10}" cy="${y + 10}" r="12" fill="${C.gray}"/>` + T(x + 10, y + 15, l, {c:"#fff"})).join("") + L(42, 46, 118, 32, C.r, 4) + L(142, 32, 228, 46, C.r, 4) + L(42, 56, 118, 96, C.gray, 2) + L(142, 98, 230, 58, C.gray, 2) + T(80, 26, "A 5日", {fs:11, c:C.r}) + T(190, 26, "B 3日", {fs:11, c:C.r}) + T(70, 96, "C 2日", {fs:11}) + T(196, 96, "D 4日", {fs:11}) + T(160, 134, "長い道 A→B（8日）が全体の日数", {fs:12, c:C.r}), "クリティカルパス"),
+    expect: svg(110, R(30, 20, 60 * 2, 28, C.g, {op:.85}) + T(36, 39, "＋100 × 0.6 ＝ 60", {fs:12, a:"start", c:"#fff"}) + R(30, 58, 20 * 2, 28, C.r, {op:.85}) + T(80, 77, "−50 × 0.4 ＝ −20", {fs:12, a:"start"}) + T(160, 104, "合計すると 期待値 40", {fs:13, c:C.b}), "期待値の重み"),
+    pl: svg(150, [["売上高",1000,0,C.b],["原価",600,400,C.gray],["粗利",400,0,C.g],["販管費",250,150,C.gray],["営業利益",150,0,C.o]].map(([l, v, base, c], i) => R(14 + i * 60, 130 - (base + v) / 1000 * 110, 44, v / 1000 * 110, c, {op:.85, rx:3}) + T(36 + i * 60, 146, l, {fs:10})).join(""), "利益の段階"),
+    reorder: svg(120, `<polyline points="20,20 90,90 90,20 160,90 160,20 230,90 230,20 300,90" fill="none" stroke="${C.b}" stroke-width="3"/>` + L(20, 62, 300, 62, C.r, 2, "6 4") + T(300, 56, "発注点", {fs:11, c:C.r, a:"end"}) + L(20, 90, 300, 90, C.gray, 1.5, "3 3") + T(300, 106, "安全在庫", {fs:11, c:C.gray, a:"end"}) + T(110, 112, "在庫が発注点まで減ったら注文", {fs:11}), "定量発注の在庫"),
+    image: svg(100, Array.from({length:24}, (_, i) => R(20 + (i % 6) * 18, 10 + Math.floor(i / 6) * 18, 16, 16, ["#2b62cf","#0e7490","#c98a0b","#d0405a"][i % 4], {op:.8, rx:2})).join("") + T(220, 36, "横 × 縦 の点の数", {fs:12}) + T(220, 58, "× 1点の色のビット数", {fs:12}) + T(220, 82, "÷ 8 でバイト", {fs:12, c:C.r}), "画像のデータ量"),
+    sound: svg(100, `<path d="M10 50 Q40 10 70 50 T130 50 T190 50" fill="none" stroke="${C.t}" stroke-width="2"/>` + [0,1,2,3,4,5,6,7,8].map(i => L(10 + i * 22.5, 50, 10 + i * 22.5, 50 - 30 * Math.sin(i * 22.5 / 60 * Math.PI), C.o, 3)).join("") + T(260, 36, "1秒に測る回数", {fs:11}) + T(260, 54, "× 1回のビット数", {fs:11}) + T(260, 72, "× 秒数", {fs:11}), "音声の標本化")
+  };
+})();
+
+/* 問題文にこの言葉が出たら、この公式を「つながる知識」として出す */
+const FORMULA_KW = {unit:["Mビット/秒","Mバイト"], bin:["2進数"], nbit:["ビットで表","種類を区別"], comp2:["補数"], shift:["シフト"], prob:["確率"], expect:["期待値"],
+  bsearch:["2分探索","二分探索"], sound:["サンプリング","標本化","量子化"], image:["画素","ピクセル"], mips:["MIPS"], cputime:["CPI","クロック周波数"], cache:["キャッシュ","ヒット率"],
+  disk:["シーク","回転待ち"], avail:["稼働率","MTBF","MTTR"], serial:["直列"], parallel:["並列に接続","並列接続","並列の"], mm1:["待ち行列","M/M/1","利用率"], raid:["RAID"],
+  trans:["伝送効率","転送時間","伝送時間"], hosts:["サブネット","ホストアドレス","ホストに割り当て"], lineuse:["回線利用率"], evm:["EVM","アーンドバリュー","CPI（コスト"], pert:["三点見積"],
+  manmonth:["人月","工数"], cp:["クリティカルパス","アローダイアグラム"], fp:["ファンクションポイント"], bep:["損益分岐"], profit:["変動費","固定費"], pl:["営業利益","経常利益","売上総利益"],
+  cogs:["売上原価","期首","期末の在庫"], ratio:["流動比率","自己資本比率","ROE","ROA"], dep:["減価償却","定額法"], reorder:["発注点","定量発注"], roi:["ROI","投資利益率"]};
+FORMULAS_REF.forEach(f => f.kw = FORMULA_KW[f.id] || []);
+
 (function(){
   if(typeof S === "undefined" || typeof ROUTES === "undefined") return;
   const app = document.getElementById("app");
@@ -127,12 +169,17 @@ const FORMULAS_REF = [
   const catName = id => (FORMULA_CATS.find(c => c[0] === id) || [, ""])[1];
   const F = {q:"", cat:"all", lv:"all"};
 
+  /* 式を見やすく：「／」で区切った式を1行ずつ、記号（＝ × ÷ ＋ −）を色分け */
+  function exprHTML(s){
+    return String(s).split("／").map(x => `<span class="fx-line">${e(x.trim()).replace(/(＝|×|÷|＋|−)/g, '<b class="fx-op">$1</b>')}</span>`).join("");
+  }
   function card(f, compact){
     const L = FORMULA_LV[f.lv];
     return `<article class="fm-card" id="fm-${f.id}">
       <div class="fm-top"><span class="tcat">${e(catName(f.cat))}</span><span class="fm-lv ${L.cls}" title="${e(L.desc)}">${L.mark} ${L.label}</span></div>
       <h3>${e(f.name)}</h3>
-      <div class="fm-expr">${e(f.expr)}</div>
+      <div class="fm-expr">${exprHTML(f.expr)}</div>
+      ${FIG[f.id] ? `<div class="fm-figbox">${FIG[f.id]}</div>` : ""}
       <details class="fm-more"${compact ? "" : " open"}><summary>使う場面・解き方の例を見る</summary>
         <dl class="fm-dl"><dt>使う場面</dt><dd>${e(f.when)}</dd><dt>なぜこの式？</dt><dd>${e(f.why)}</dd></dl>
         <div class="fm-ex"><b>使う問題</b><p>${e(f.ex.q)}</p><ol>${f.ex.steps.map(s => `<li>${e(s)}</li>`).join("")}</ol><p class="fm-ans">答え：<b>${e(f.ex.a)}</b></p></div>
@@ -184,7 +231,7 @@ const FORMULAS_REF = [
   dlg.className = "formula-dialog";
   dlg.setAttribute("aria-label", "公式ずかん");
   document.body.appendChild(dlg);
-  fab.onclick = () => {
+  const openDlg = () => {
     dlg.innerHTML = `<div class="fd-head"><h2>公式ずかん</h2><button type="button" class="btn" data-x>閉じる</button></div>${controls()}<div class="fm-list"></div><button type="button" class="btn wide" data-page>公式ずかんのページを開く</button>`;
     const list = dlg.querySelector(".fm-list");
     const draw = () => { const L = filtered(); list.innerHTML = L.length ? L.map(f => card(f, true)).join("") : `<p class="small muted">見つかりませんでした。</p>`; };
@@ -192,6 +239,14 @@ const FORMULAS_REF = [
     dlg.querySelector("[data-x]").onclick = () => dlg.close();
     dlg.querySelector("[data-page]").onclick = () => { dlg.close(); go("#formula"); };
     try{ dlg.showModal(); }catch(x){ dlg.setAttribute("open", ""); }
+  };
+  fab.onclick = () => openDlg();
+  /* 問題の解説から、画面を離れずに1つの公式だけをのぞく */
+  window.FORMULA_PEEK = id => {
+    const f = FORMULAS_REF.find(x => x.id === id); if(!f) return;
+    F.q = f.name; F.cat = "all"; F.lv = "all";
+    openDlg();
+    const c = dlg.querySelector("#fm-" + id); if(c){ c.querySelector("details").open = true; }
   };
   dlg.addEventListener("click", ev => { if(ev.target === dlg) dlg.close(); });
   /* 計算に関係する画面でだけ表示する */

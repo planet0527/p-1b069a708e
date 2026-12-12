@@ -525,6 +525,18 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
     step();
     box.scrollIntoView({behavior:"smooth", block:"start"});
   }
+  /* 問題の解説から、画面を離れずに「なぜ生まれた？」をのぞく */
+  window.WHY_PEEK = name => {
+    if(!ORIGINS[name]) return;
+    let d = document.getElementById("why-peek");
+    if(!d){ d = document.createElement("dialog"); d.id = "why-peek"; d.className = "formula-dialog"; document.body.appendChild(d); d.addEventListener("click", ev => { if(ev.target === d) d.close(); }); }
+    d.innerHTML = `<div class="fd-head"><h2>なぜ生まれた？</h2><button type="button" class="btn" data-x>閉じる</button></div><div class="why-list">${card(name)}</div><button type="button" class="btn wide" data-page>辞典で前後の技術も見る</button>`;
+    d.querySelector("[data-x]").onclick = () => d.close();
+    d.querySelector("[data-page]").onclick = () => { d.close(); WHY_OPEN(name); };
+    d.querySelectorAll("[data-term]").forEach(b => b.onclick = () => { d.close(); toTerm(b.dataset.term); });
+    d.querySelectorAll("[data-rel]").forEach(b => b.onclick = () => WHY_PEEK(b.dataset.rel));
+    try{ d.showModal(); }catch(x){ d.setAttribute("open", ""); }
+  };
   window.WHY_OPEN = name => { W.q = name; W.cat = "all"; go("#why"); };
 
   ROUTES.why = render;

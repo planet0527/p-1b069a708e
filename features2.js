@@ -24,7 +24,7 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
   const id = idOf(qHTML);
   const box = baseQuiz(qHTML, opts, ans, (ok, i) => {
     const extra = onAnswer ? onAnswer(ok, i) || "" : "";
-    setTimeout(() => { addMemo(box, id); if(ok) addUnsure(box, id); }, 0);
+    setTimeout(() => { addMemo(box, id); if(ok) addUnsure(box, id); addRelated(box, qHTML, opts, ans, expHTML); }, 0);
     return extra;
   }, expHTML, prev);
   if(canSpeak && !["#mock"].includes(location.hash)){
@@ -51,6 +51,27 @@ function addUnsure(box, id){
     b.setAttribute("aria-pressed", on);
   };
   fb.after(b);
+}
+/* 答えたあとに「つながる知識」を出す：問題に出てきた技術の「なぜ生まれた？」と、計算に使う公式。
+   1問を解くたびに、知識を点ではなく線でつなげられるようにする */
+let REL_INDEX = null;
+function addRelated(box, qHTML, opts, ans, expHTML){
+  if(box.querySelector(".qrel") || /^#(mock|why|formula)/.test(location.hash)) return;
+  const fb = box.querySelector(".fb"); if(!fb) return;
+  const plain = s => String(s || "").replace(/<[^>]+>/g, "");
+  const text = plain(qHTML) + " " + plain(opts?.[ans]) + " " + plain(expHTML);   // 選んだ選択肢の説明は含めない（まちがいの選択肢の用語が混ざるため）
+  if(!REL_INDEX){
+    REL_INDEX = typeof ORIGINS === "undefined" ? [] : Object.keys(ORIGINS).map(n => [n, (typeof nameParts === "function" ? nameParts(n) : [n]).filter((w, i) => i === 0 || w.length >= 3)]);   // 2文字の部分（CAなど）は誤って一致しやすいので使わない
+  }
+  const why = REL_INDEX.filter(([n, ws]) => ws.some(w => text.includes(w))).sort((a, b) => Math.max(...b[1].map(w => text.includes(w) ? w.length : 0)) - Math.max(...a[1].map(w => text.includes(w) ? w.length : 0))).slice(0, 3).map(x => x[0]);
+  const fm = typeof FORMULAS_REF === "undefined" ? [] : FORMULAS_REF.filter(x => (x.kw || []).some(w => text.includes(w))).slice(0, 2);
+  if(!why.length && !fm.length) return;
+  const d = document.createElement("div");
+  d.className = "qrel";
+  d.innerHTML = `<span class="small muted">つながる知識</span>${fm.map(x => `<button type="button" class="chipbtn qrel-f" data-f="${x.id}">式 ${esc(x.name)}</button>`).join("")}${why.map(n => `<button type="button" class="chipbtn qrel-w" data-w="${esc(n)}">なぜ？ ${esc(n)}</button>`).join("")}`;
+  d.querySelectorAll("[data-f]").forEach(b => b.onclick = () => window.FORMULA_PEEK ? FORMULA_PEEK(b.dataset.f) : go("#formula"));
+  d.querySelectorAll("[data-w]").forEach(b => b.onclick = () => window.WHY_PEEK ? WHY_PEEK(b.dataset.w) : go("#why"));
+  (box.querySelector(".qmemo") || fb).after(d);
 }
 function addMemo(box, id){
   if(!id || box.querySelector(".qmemo")) return;
