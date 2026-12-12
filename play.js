@@ -138,7 +138,14 @@
       const g = pickN(G, 1)[0], inN = 2 + Math.floor(Math.random() * 3);
       const ins = pickN(g.items, Math.min(inN, g.items.length)).map(x => x[0]);
       const outs = [];
-      for(const h of shuffle(G.filter(h => h.sec !== g.sec && h !== g))){
+      /* まちがいの候補は、まず同じ分野のほかの分類から選ぶ（簡単すぎないように）。足りなければ別の分野から */
+      const inGroup = x => G.some(k => k.label === g.label && k.items.some(y => y[0] === x));
+      for(const h of [...shuffle(G.filter(h => h.sec === g.sec && h.label !== g.label)), ...shuffle(G.filter(h => h.sec !== g.sec))]){
+        if(ins.length + outs.length >= 6) break;
+        const c = h.items.map(x => x[0]).find(x => !ins.includes(x) && !outs.includes(x) && !inGroup(x) && !g.label.includes(x) && !x.includes(g.label));
+        if(c && (outs.length < 2 || h.sec !== g.sec || Math.random() < .7)) outs.push(c);
+      }
+      for(const h of []){
         const c = h.items.map(x => x[0]).find(x => !ins.includes(x) && !outs.includes(x) && !G.some(k => k.label === g.label && k.items.some(y => y[0] === x)));
         if(c) outs.push(c);
         if(ins.length + outs.length >= 6) break;
