@@ -66,17 +66,19 @@ function lvHTML(key, compact){
   });
 
   /* ---------- 理解度リスト ---------- */
-  const KIND = {t:"用語", g:"略語", w:"なぜ生まれた？", n:"要点ノート"};
+  const KIND = {t:"用語", g:"略語", w:"なぜ生まれた？", n:"要点ノート", f:"公式"};
   let tab = 1;
   function open(key){
     const k = key[0], name = key.slice(2);
     if(k === "t"){ if(typeof TM !== "undefined"){ TM.q = name; TM.cat = "all"; TM.mode = "all"; } go("#terms"); }
     else if(k === "w"){ if(window.WHY_OPEN) WHY_OPEN(name); else go("#why"); }
     else if(k === "g"){ go("#glossary"); setTimeout(() => { const i = document.getElementById("glq"); if(i){ i.value = name; i.dispatchEvent(new Event("input")); } }, 120); }
+    else if(k === "f"){ if(window.FORMULA_OPEN) FORMULA_OPEN(name); else go("#formula"); }
     else if(k === "n"){ const [ni] = name.split("."); go("#notes"); setTimeout(() => { const d = app.querySelector(`details.nt[data-k="${ni}"]`); if(d){ d.open = true; const g = d.querySelector(`.lv[data-lvk="${key}"]`), dd = g?.closest("dd"), dt = dd?.previousElementSibling; const el = dt || d; el.scrollIntoView({block:"center"}); if(dd){ dd.classList.add("jflash"); setTimeout(() => dd.classList.remove("jflash"), 2200); } } }, 150); }
   }
   function label(key){
     const k = key[0], name = key.slice(2);
+    if(k === "f" && typeof FORMULAS_REF !== "undefined"){ const f = FORMULAS_REF.find(x => x.id === name); return f ? f.name : name; }
     if(k === "n" && window.NOTE_DATA){ const [a, b] = name.split(".").map(Number); const p = NOTE_DATA[a]?.pts?.[b]; return p ? p[0] : name; }
     return name;
   }
@@ -94,7 +96,7 @@ function lvHTML(key, compact){
     app.appendChild(p);
     const list = p.querySelector(".lv-list");
     list.innerHTML = items.length ? items.map(k => `<div class="lv-item"><button type="button" class="lv-open" data-open="${esc(k)}"><span class="small muted">${KIND[k[0]] || ""}</span><b>${esc(label(k))}</b></button>${lvHTML(k, true)}</div>`).join("")
-      : `<p class="small muted">まだありません。用語ずかん・略語ずかん・なぜ生まれた？辞典・要点ノートで、理解度のボタンを押すとここに集まります。</p>`;
+      : `<p class="small muted">まだありません。用語ずかん・略語ずかん・なぜ生まれた？辞典・要点ノート・公式ずかんで、理解度のボタンを押すとここに集まります。</p>`;
     p.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = +b.dataset.tab; renderMarks(); });
     list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => open(b.dataset.open));
     list.addEventListener("lvchange", () => setTimeout(renderMarks, 250));
@@ -118,6 +120,10 @@ function lvHTML(key, compact){
     if(k === "w"){
       const o = O()[name]; if(!o) return null; if(check) return true;
       return {q:"この困りごとを解決するために生まれた技術は？<br><small>" + esc(typeof maskName === "function" ? maskName(o.p, name) : o.p) + "</small>", a:name, pool:Object.keys(O()).filter(x => x !== name), exp:o.s};
+    }
+    if(k === "f"){
+      const L = typeof FORMULAS_REF !== "undefined" ? FORMULAS_REF : [], f = L.find(x => x.id === name); if(!f) return null; if(check) return true;
+      return {q:"次の式・決まりは何を求めるものか？<br><small>" + esc(typeof maskName === "function" ? maskName(f.expr, f.name.replace(/（.*?）/g, "")) : f.expr) + "</small>", a:f.name, pool:L.filter(x => x !== f).map(x => x.name), exp:f.when};
     }
     if(k === "n"){
       const [a, b] = name.split(".").map(Number), nt = window.NOTE_DATA?.[a], pt = nt?.pts?.[b]; if(!pt) return null; if(check) return true;
