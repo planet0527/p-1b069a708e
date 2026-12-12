@@ -65,13 +65,29 @@ function addRelated(box, qHTML, opts, ans, expHTML){
   }
   const why = REL_INDEX.filter(([n, ws]) => ws.some(w => text.includes(w))).sort((a, b) => Math.max(...b[1].map(w => text.includes(w) ? w.length : 0)) - Math.max(...a[1].map(w => text.includes(w) ? w.length : 0))).slice(0, 3).map(x => x[0]);
   const fm = typeof FORMULAS_REF === "undefined" ? [] : FORMULAS_REF.filter(x => (x.kw || []).some(w => text.includes(w))).slice(0, 2);
-  if(!why.length && !fm.length) return;
+  /* まぎらわしい用語の比較表：正解の用語を含むグループか、問題文に2つ以上の仲間が出てくるグループ */
+  const ansText = plain(opts?.[ans]).trim();
+  const groups = typeof DIFF_GROUPS === "undefined" ? [] : DIFF_GROUPS.filter(g => g.items.some(([n]) => n === ansText) || g.items.filter(([n]) => n.length >= 2 && text.includes(n)).length >= 2).slice(0, 1);
+  /* 覚え方のコツ：正解が用語ずかんの用語なら、その覚え方を出す */
+  const term = typeof TERMS === "undefined" ? null : TERMS.find(t => t.t === ansText);
+  if(!why.length && !fm.length && !groups.length && !term?.k) return;
   const d = document.createElement("div");
   d.className = "qrel";
-  d.innerHTML = `<span class="small muted">つながる知識</span>${fm.map(x => `<button type="button" class="chipbtn qrel-f" data-f="${x.id}">式 ${esc(x.name)}</button>`).join("")}${why.map(n => `<button type="button" class="chipbtn qrel-w" data-w="${esc(n)}">なぜ？ ${esc(n)}</button>`).join("")}`;
+  d.innerHTML = `${term?.k ? `<p class="qrel-k"><b>覚え方</b>${esc(term.k)}</p>` : ""}<span class="small muted">つながる知識</span>${groups.map((g, i) => `<button type="button" class="chipbtn qrel-d" data-g="${i}">比べる ${esc(g.label)}</button>`).join("")}${fm.map(x => `<button type="button" class="chipbtn qrel-f" data-f="${x.id}">式 ${esc(x.name)}</button>`).join("")}${why.map(n => `<button type="button" class="chipbtn qrel-w" data-w="${esc(n)}">なぜ？ ${esc(n)}</button>`).join("")}`;
   d.querySelectorAll("[data-f]").forEach(b => b.onclick = () => window.FORMULA_PEEK ? FORMULA_PEEK(b.dataset.f) : go("#formula"));
   d.querySelectorAll("[data-w]").forEach(b => b.onclick = () => window.WHY_PEEK ? WHY_PEEK(b.dataset.w) : go("#why"));
+  d.querySelectorAll("[data-g]").forEach(b => b.onclick = () => diffPeek(groups[+b.dataset.g], ansText));
   (box.querySelector(".qmemo") || fb).after(d);
+}
+/* まぎらわしい用語を表で比べる（画面を離れずにのぞく） */
+function diffPeek(g, hit){
+  let dl = document.getElementById("diff-peek");
+  if(!dl){ dl = document.createElement("dialog"); dl.id = "diff-peek"; dl.className = "formula-dialog"; document.body.appendChild(dl); dl.addEventListener("click", ev => { if(ev.target === dl) dl.close(); }); }
+  dl.innerHTML = `<div class="fd-head"><h2>比べて覚える：${esc(g.label)}</h2><button type="button" class="btn" data-x>閉じる</button></div>
+    <p class="small muted">名前が似ていたり、同じ場面で出てきたりする用語です。違いの部分に注目しよう。</p>
+    <div class="dp-table">${g.items.map(([n, d]) => `<div class="dp-row${n === hit ? " hit" : ""}"><b>${esc(n)}</b><span>${esc(d)}</span></div>`).join("")}</div>`;
+  dl.querySelector("[data-x]").onclick = () => dl.close();
+  try{ dl.showModal(); }catch(x){ dl.setAttribute("open", ""); }
 }
 function addMemo(box, id){
   if(!id || box.querySelector(".qmemo")) return;

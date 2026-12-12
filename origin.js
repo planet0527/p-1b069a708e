@@ -350,7 +350,10 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
       const o = ORIGINS[t.t];
       const add = o ? `<details class="usage why-in"><summary aria-label="${e(t.t)}がなぜ生まれたかを見る">なぜ生まれた？</summary><div class="usage-body">
         <p><b>${originLabels(t.t)[0]}</b>${e(o.p)}</p><p><b>${originLabels(t.t)[1]}</b>${e(o.s)}</p><p><b>${originLabels(t.t)[2]}</b>${e(o.w)}</p></div></details>` : "";
-      return add + u0.apply(this, arguments);
+      /* 似ている用語と比べる（まぎらわしい用語のグループに入っていれば表で出す） */
+      const g = typeof DIFF_GROUPS === "undefined" ? null : DIFF_GROUPS.find(x => x.items.some(([n]) => n === t.t || nameParts(t.t).includes(n)) || x.items.filter(([n]) => t.t.length >= 3 && n.startsWith(t.t)).length >= 2);
+      const cmp = g ? `<details class="usage why-in cmp-in"><summary>似ている用語と比べる（${e(g.label)}）</summary><div class="usage-body dp-table">${g.items.map(([n, d]) => `<div class="dp-row${n === t.t || nameParts(t.t).includes(n) ? " hit" : ""}"><b>${e(n)}</b><span>${e(d)}</span></div>`).join("")}</div></details>` : "";
+      return add + cmp + u0.apply(this, arguments);
     };
   }
 
