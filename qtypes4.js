@@ -17,6 +17,12 @@ const KINDS = [
   ["idea", "s", n => `【しくみ】「${n}」の考え方（どのように解決したか）として、最も適切なものはどれか。`, "そこで生まれた"],
   ["weak", "w", n => `【弱点】「${n}」の弱点・注意点として、最も適切なものはどれか。`, "残る弱点"]
 ];
+/* 攻撃や問題そのものの項目は「目的」ではなく「なぜ起きる・対策・残る課題」で聞く */
+const KINDS_T = [
+  ["purpose", "p", n => `【なぜ起きる】「${n}」が起きる理由・狙われる弱点として、最も適切なものはどれか。`, "なぜ起きるか"],
+  ["idea", "s", n => `【対策】「${n}」への対策として、最も適切なものはどれか。`, "対策"],
+  ["weak", "w", n => `【残る課題】「${n}」の対策をしても残る課題として、最も適切なものはどれか。`, "残る課題"]
+];
 names.forEach((n, i) => {
   const c = catOf(n), same = byCat[c], k = same.indexOf(n);
   const pick = [];
@@ -27,12 +33,13 @@ names.forEach((n, i) => {
   }
   if(pick.length < 3) names.forEach((m, j) => { if(pick.length < 3 && m !== n && !pick.includes(m) && (j + i) % 7 === 0) pick.push(m); });
   if(pick.length < 3) return;
-  KINDS.forEach(([kind, f, qf, lab]) => {
+  const threat = typeof ORIGIN_THREAT !== "undefined" && ORIGIN_THREAT.has(n);
+  (threat ? KINDS_T : KINDS).forEach(([kind, f, qf, lab]) => {
     const right = ORIGINS[n][f], opts = [right, ...pick.map(m => ORIGINS[m][f])];
     if(new Set(opts).size !== 4) return;
-    const why = Object.fromEntries([[right, `正しい。「${n}」の${lab}。`], ...pick.map(m => [ORIGINS[m][f], `これは「${m}」の${lab}。`])]);
+    const why = Object.fromEntries([[right, `正しい。「${n}」の${lab}。`], ...pick.map(m => [ORIGINS[m][f], `これは「${m}」についての説明。`])]);
     QBANK.push({sec:T2SEC[c] || "basic", kind, q:qf(n), opts, a:0,
-      exp:`困っていたこと：${ORIGINS[n].p}　そこで生まれた：${ORIGINS[n].s}　残る弱点：${ORIGINS[n].w}`, why});
+      exp:(threat ? ["なぜ起きる", "対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点"]).map((h, j) => `${h}：${ORIGINS[n]["psw"[j]]}`).join("　"), why});
   });
 });
 if(typeof assignGenIds === "function") assignGenIds();

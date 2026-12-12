@@ -328,6 +328,10 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
 よく使うプロトコル|機器やソフトがばらばらの方法で通信すると、互いにつながらなかった。|Web（HTTP）、メール（SMTP・POP3・IMAP）、ファイル転送（FTP）、時刻合わせ（NTP）など、用途ごとに共通の約束ごとを決めた。|古いプロトコルは暗号化されていないものが多い。|ポート番号
 `.trim().split("\n").map(l => { const [t, p, s, w, r] = l.split("|"); return [t, {p, s, w, r: (r || "").split(",").filter(Boolean)}]; }));
 
+/* 攻撃や問題そのものの項目は「生まれた理由」ではなく「なぜ起きるか・対策」として説明する */
+const ORIGIN_THREAT = new Set(Object.keys(ORIGINS).filter(n => /^対策として|攻撃者は|名前がつき|名前をつけ|この現象|この問題に/.test(ORIGINS[n].s)).concat(["パスワードへの攻撃","敵対的サンプル"]));
+function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙われる", "そこで生まれた対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点・注意"]; }
+
 (function(){
   if(typeof S === "undefined") return;
   const app = document.getElementById("app");
@@ -342,7 +346,7 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
     usageHTML = function(t){
       const o = ORIGINS[t.t];
       const add = o ? `<details class="usage why-in"><summary aria-label="${e(t.t)}がなぜ生まれたかを見る">なぜ生まれた？</summary><div class="usage-body">
-        <p><b>困っていたこと</b>${e(o.p)}</p><p><b>そこで生まれた</b>${e(o.s)}</p><p><b>残る弱点</b>${e(o.w)}</p></div></details>` : "";
+        <p><b>${originLabels(t.t)[0]}</b>${e(o.p)}</p><p><b>${originLabels(t.t)[1]}</b>${e(o.s)}</p><p><b>${originLabels(t.t)[2]}</b>${e(o.w)}</p></div></details>` : "";
       return add + u0.apply(this, arguments);
     };
   }
@@ -355,9 +359,9 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
       <div class="why-top"><span class="tcat">${c ? e(c.name) : ""}</span>${lvv ? `<span class="small lvtag ${LV[lvv].cls}">${LV[lvv].label}</span>` : ""}</div>
       <h3>${e(name)}</h3>
       <ol class="why-steps">
-        <li class="p"><span class="ic" aria-hidden="true">?</span><div><b>困っていたこと</b><p>${e(o.p)}</p></div></li>
-        <li class="s"><span class="ic" aria-hidden="true">!</span><div><b>そこで生まれた</b><p>${e(o.s)}</p></div></li>
-        <li class="w"><span class="ic" aria-hidden="true">△</span><div><b>残る弱点・注意</b><p>${e(o.w)}</p></div></li>
+        <li class="p"><span class="ic" aria-hidden="true">?</span><div><b>${originLabels(name)[0]}</b><p>${e(o.p)}</p></div></li>
+        <li class="s"><span class="ic" aria-hidden="true">!</span><div><b>${originLabels(name)[1]}</b><p>${e(o.s)}</p></div></li>
+        <li class="w"><span class="ic" aria-hidden="true">△</span><div><b>${originLabels(name)[2]}</b><p>${e(o.w)}</p></div></li>
       </ol>
       ${o.r.length ? `<div class="why-rel"><span class="small muted">つながる技術</span>${o.r.map(r => `<button type="button" class="chipbtn" data-rel="${e(r)}">${e(r)}</button>`).join("")}</div>` : ""}
       ${typeof lvHTML === "function" ? lvHTML("w:" + name) : ""}
@@ -484,7 +488,7 @@ DNSキャッシュポイズニング|DNSの問合せの仕組みは、偽の応�
       const wrong = shuffle(same).slice(0, 3);
       while(wrong.length < 3) wrong.push(shuffle(other).find(x => !wrong.includes(x)));
       const opts = shuffle([n, ...wrong]);
-      box.innerHTML = `<p class="small muted">${review ? "復習 " : ""}${i + 1} / ${pool.length}　この困りごとを解決するために生まれた技術はどれ？</p>`;
+      box.innerHTML = `<p class="small muted">${review ? "復習 " : ""}${i + 1} / ${pool.length}　${ORIGIN_THREAT.has(n) ? "次の文が表す攻撃・問題はどれ？" : "この困りごとを解決するために生まれた技術はどれ？"}</p>`;
       let wasOk = null;
       const setLv = v => { if(typeof lvSet === "function") lvSet("w:" + n, v); };
       const qz = quiz(e(o.p), opts.map(e), opts.indexOf(n), ok => {

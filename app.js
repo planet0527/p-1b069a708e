@@ -337,7 +337,7 @@ function trackScreen(route){
 }
 function previousScreen(){ return screenTrail[screenTrail.length-1] || "#home"; }
 function screenName(route){
-  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト"};
+  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方"};
   const key = route.slice(1);
   return key.startsWith("lesson-") ? "レッスン" : names[key] || "ホーム";
 }
@@ -351,7 +351,7 @@ function render(){
   let fn = ROUTES[v];
   if(v.startsWith("lesson-")) fn = () => renderLesson(v.slice(7));
   if(!fn){ v = "home"; fn = renderHome; }
-  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search") ? "home" : v;
+  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search" || v === "play") ? "home" : v;
   document.querySelectorAll(".tabs button").forEach(b => { if(b.dataset.tab === tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   app.innerHTML = "";
   app.style.removeProperty("--sec");
