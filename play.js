@@ -140,10 +140,12 @@
       const outs = [];
       /* まちがいの候補は、まず同じ分野のほかの分類から選ぶ（簡単すぎないように）。足りなければ別の分野から */
       const inGroup = x => G.some(k => k.label === g.label && k.items.some(y => y[0] === x));
-      for(const h of [...shuffle(G.filter(h => h.sec === g.sec && h.label !== g.label)), ...shuffle(G.filter(h => h.sec !== g.sec))]){
+      /* 同じ分野から選ぶと「どちらとも言える」候補が混ざる（例：Webのしくみ と DNS）ので、まちがいの候補は別の分野から選ぶ */
+      const from = {};
+      for(const h of shuffle(G.filter(h => h.sec !== g.sec))){
         if(ins.length + outs.length >= 6) break;
         const c = h.items.map(x => x[0]).find(x => !ins.includes(x) && !outs.includes(x) && !inGroup(x) && !g.label.includes(x) && !x.includes(g.label));
-        if(c && (outs.length < 2 || h.sec !== g.sec || Math.random() < .7)) outs.push(c);
+        if(c){ outs.push(c); from[c] = h.label; }
       }
       for(const h of []){
         const c = h.items.map(x => x[0]).find(x => !ins.includes(x) && !outs.includes(x) && !G.some(k => k.label === g.label && k.items.some(y => y[0] === x)));
@@ -162,7 +164,7 @@
         if(good) ok++;
         snd(good ? "ok" : "ng", ok);
         box.querySelectorAll("[data-k]").forEach(b => { const x = items[+b.dataset.k], should = ins.includes(x); b.disabled = true; b.classList.add(should ? "in" : "out"); if(should !== picked.has(+b.dataset.k)){ b.classList.add("wrongpick"); miss(x); } });
-        box.querySelector(".pl-fb").innerHTML = `<p class="small"><b>${good ? "完全正解！" : "おしい"}</b>　「${e(g.label)}」に入るのは ${ins.map(e).join("・")}。</p><button type="button" class="btn primary wide" data-next>${i + 1 < N ? "次へ" : "結果を見る"}</button>`;
+        box.querySelector(".pl-fb").innerHTML = `<p class="small"><b>${good ? "完全正解！" : "おしい"}</b>　「${e(g.label)}」に入るのは ${ins.map(e).join("・")}。</p>${outs.length ? `<p class="small muted">ほかは別の分類：${outs.map(x => `${e(x)}（${e(from[x] || "")}）`).join("、")}</p>` : ""}<button type="button" class="btn primary wide" data-next>${i + 1 < N ? "次へ" : "結果を見る"}</button>`;
         box.querySelector("[data-next]").onclick = () => { i++; step(); };
       };
     };
