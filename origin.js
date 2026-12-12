@@ -389,9 +389,16 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
       <input type="search" class="search" placeholder="例：暗号、メモリ、なりすまし" aria-label="なぜ生まれた？辞典を検索" value="${e(W.q)}">
       <div class="chips why-cats"><button type="button" class="chipbtn" data-cat="all" aria-pressed="${W.cat === "all"}">すべて</button>${cats.map(c => `<button type="button" class="chipbtn" data-cat="${c.id}" aria-pressed="${W.cat === c.id}">${e(c.name)}</button>`).join("")}</div>`;
     app.appendChild(top);
+    /* 考えてから見るモード：「そこで生まれた」「弱点」を隠し、自分で考えてからタップで開く（思い出す練習） */
+    const tg = document.createElement("label");
+    tg.className = "why-hide-tg";
+    tg.innerHTML = `<input type="checkbox" ${S.ui?.whyHide ? "checked" : ""}> <span><b>考えてから見るモード</b><small>「困っていたこと」だけ見て、どう解決したかを自分で考えてからタップで答え合わせ。思い出す練習になり、記憶に残りやすくなります。</small></span>`;
+    app.appendChild(tg);
     const list = document.createElement("div");
-    list.className = "why-list";
+    list.className = "why-list" + (S.ui?.whyHide ? " hide" : "");
     app.appendChild(list);
+    tg.querySelector("input").onchange = ev => { (S.ui ||= {}).whyHide = ev.target.checked; save(); list.classList.toggle("hide", ev.target.checked); list.querySelectorAll(".shown").forEach(x => x.classList.remove("shown")); };
+    list.addEventListener("click", ev => { const li = ev.target.closest(".why-list.hide .why-steps li.s, .why-list.hide .why-steps li.w"); if(li) li.classList.add("shown"); });
     const draw = () => {
       const q = W.q.trim().toLowerCase();
       let hit = names.filter(n => (W.cat === "all" || catOf(n)?.id === W.cat) && (!q || (n + ORIGINS[n].p + ORIGINS[n].s + ORIGINS[n].w).toLowerCase().includes(q)));
@@ -537,6 +544,7 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
     d.querySelectorAll("[data-rel]").forEach(b => b.onclick = () => WHY_PEEK(b.dataset.rel));
     try{ d.showModal(); }catch(x){ d.setAttribute("open", ""); }
   };
+  window.WHY_CAT = c => { W.q = ""; W.cat = c; go("#why"); };
   window.WHY_OPEN = name => { W.q = name; W.cat = "all"; go("#why"); };
 
   ROUTES.why = render;
