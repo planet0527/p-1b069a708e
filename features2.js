@@ -39,7 +39,7 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
 };
 /* 正解でも自信がなかった問題は、「悩んだ」で間違いノートに入れて復習できるようにする */
 function addUnsure(box, id){
-  if(!id || id.startsWith("c:") || box.querySelector(".unsure") || location.hash === "#mock") return;
+  if(!id || id.startsWith("c:") || box.querySelector(".unsure, [data-guess]") || location.hash === "#mock") return;   // 問題演習には「勘で当たった」ボタンがあるので出さない
   const fb = box.querySelector(".fb"); if(!fb) return;
   const b = document.createElement("button");
   b.type = "button"; b.className = "btn lvb l1 unsure"; b.textContent = "悩んだ → 間違いノートで復習する";
