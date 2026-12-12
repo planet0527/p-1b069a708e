@@ -89,7 +89,8 @@
           snd(ok ? "ok" : "ng", ok ? 3 - shown : 0);
           box.querySelector("[data-more]")?.remove();
           box.querySelector(".pl-fb").innerHTML = `<p class="small"><b>${ok ? `正解！ +${pts}点` : "ざんねん"}</b>　${e(t.t)}：${e(short(t.d))}</p><button type="button" class="btn primary wide" data-next>${i + 1 < qs.length ? "次へ" : "結果を見る"}</button>`;
-          box.querySelector("[data-next]").onclick = () => { i++; step(); };
+          box.querySelector("[data-next]").onclick = () => { i++; step(); window.scrollTo(0, 0); };
+        box.querySelector(".pl-fb").scrollIntoView({behavior:"smooth", block:"nearest"});   // 答え合わせが画面の外にあっても見えるように
         });
       };
       draw();
@@ -165,7 +166,8 @@
         snd(good ? "ok" : "ng", ok);
         box.querySelectorAll("[data-k]").forEach(b => { const x = items[+b.dataset.k], should = ins.includes(x); b.disabled = true; b.classList.add(should ? "in" : "out"); if(should !== picked.has(+b.dataset.k)){ b.classList.add("wrongpick"); miss(x); } });
         box.querySelector(".pl-fb").innerHTML = `<p class="small"><b>${good ? "完全正解！" : "おしい"}</b>　「${e(g.label)}」に入るのは ${ins.map(e).join("・")}。</p>${outs.length ? `<p class="small muted">ほかは別の分類：${outs.map(x => `${e(x)}（${e(from[x] || "")}）`).join("、")}</p>` : ""}<button type="button" class="btn primary wide" data-next>${i + 1 < N ? "次へ" : "結果を見る"}</button>`;
-        box.querySelector("[data-next]").onclick = () => { i++; step(); };
+        box.querySelector("[data-next]").onclick = () => { i++; step(); window.scrollTo(0, 0); };
+        box.querySelector(".pl-fb").scrollIntoView({behavior:"smooth", block:"nearest"});   // 答え合わせが画面の外にあっても見えるように
       };
     };
     step();
@@ -197,7 +199,8 @@
         box.querySelectorAll("[data-k]").forEach(x => { x.disabled = true; if(+x.dataset.k === Q.wrongI) x.classList.add("ok"); });
         if(!good) b.classList.add("ng");
         box.querySelector(".pl-fb").innerHTML = `<p class="small"><b>${good ? "正解！" : "ざんねん"}</b>　誤りは「${e(W.t.t)}」。その説明は「${e(W.real.t)}」のもの。正しくは：${e(short(W.t.d))}</p><button type="button" class="btn primary wide" data-next>${i + 1 < N ? "次へ" : "結果を見る"}</button>`;
-        box.querySelector("[data-next]").onclick = () => { i++; step(); };
+        box.querySelector("[data-next]").onclick = () => { i++; step(); window.scrollTo(0, 0); };
+        box.querySelector(".pl-fb").scrollIntoView({behavior:"smooth", block:"nearest"});   // 答え合わせが画面の外にあっても見えるように
       });
     };
     step();
@@ -244,6 +247,7 @@
       body.innerHTML = `<p class="small muted">正解 ${ok}</p><p class="q">${e(mask(short(t.d), t.t))}</p><div class="pl-opts pl-fast">${opts.map((x, k) => `<button type="button" class="opt" data-k="${k}">${e(x.t)}</button>`).join("")}</div>`;
       box.appendChild(body);
       body.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+        if(body.dataset.done) return; body.dataset.done = 1;   // 連打で2回数えないように
         const good = opts[+b.dataset.k] === t;
         if(good){ ok++; snd("quick", ok); } else { left = Math.max(0, left - 2); miss(t.t); snd("soft"); }
         b.classList.add(good ? "ok" : "ng");
