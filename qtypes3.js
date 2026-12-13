@@ -50,7 +50,9 @@ G.forEach((g, gi) => {
     if(!og) continue;
     const outs = og.items.filter(([t]) => uniq(t) && !clash(t, g));
     if(!outs.length) continue;
-    const [ot, od] = outs[(gi + r) % outs.length];
+    /* 仲間はずれも、ほかの3つと長さが近いものを選ぶ */
+    const avg = three.reduce((n, x) => n + x[0].length, 0) / 3;
+    const [ot, od] = outs.map((x, i) => ({x, d:Math.abs(x[0].length - avg) * 3 + ((i - (gi + r)) % outs.length + outs.length) % outs.length})).sort((p, q) => p.d - q.d)[0].x;
     const opts = [ot, ...three.map(x => x[0])];
     const why = Object.fromEntries([[ot, `仲間はずれ。${od}（${og.label}の仲間）。`], ...three.map(([t, d]) => [t, `${g.label}の仲間：${d}。`])]);
     QBANK.push({sec:g.sec, kind:"odd", q: r === 0 ? `【仲間はずれ】「${g.label}」の仲間でないものはどれ？` : `【仲間はずれ】次のうち、「${g.label}」に入らないものはどれ？`, opts, a:0,
@@ -62,12 +64,14 @@ G.forEach((g, gi) => {
 G.forEach((g, gi) => {
   g.items.forEach(([t, d], k) => {
     if(!uniq(t) || g.label.includes(t) || t.includes(g.label.replace(/（.*?）/g, ""))) return;   // 「RAID5はどの分類？→RAID」のように名前で答えが分かるものは作らない
-    const used = [], others = [];
-    for(let j = 0; j < 3; j++){
+    /* 条件に合う分類を多めに集め、正解の分類名と長さが近いものから3つ選ぶ（長さで答えが分からないように） */
+    const used = [], pool = [];
+    for(let j = 0; j < 24; j++){
       const h = fromOther(gi, k + j * 5, used, t);
       if(!h) break;
-      used.push(h.label); others.push(h);
+      used.push(h.label); pool.push(h);
     }
+    const others = pool.map((h, i) => ({h, d:Math.abs(h.label.length - g.label.length) * 4 + i})).sort((x, y) => x.d - y.d).slice(0, 3).map(x => x.h);
     if(others.length < 3) return;
     const opts = [g.label, ...others.map(h => h.label)];
     const why = Object.fromEntries([[g.label, `${t}は「${g.label}」の仲間。ほかに ${g.items.filter(x => x[0] !== t).map(x => x[0]).slice(0, 3).join("・")} など。`],

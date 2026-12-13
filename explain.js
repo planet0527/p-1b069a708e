@@ -13,7 +13,7 @@ const findQ = qHTML => {
 const whyOf = q => q?.why || (typeof WHY !== "undefined" && q?.id ? WHY[q.id] : null) || null;
 /* 見分けるポイント：正解が用語なら、その覚え方。区別グループにあれば、選んだ用語との違い */
 let DIFF_DESC = null;
-const diffDesc = n => { if(!DIFF_DESC){ DIFF_DESC = {}; (typeof DIFF_GROUPS !== "undefined" ? DIFF_GROUPS : []).forEach(g => g.items.forEach(([t, d]) => DIFF_DESC[t] ||= d)); } return DIFF_DESC[n]; };
+const diffDesc = n => { if(!DIFF_DESC){ DIFF_DESC = {}; (typeof DIFF_GROUPS !== "undefined" ? DIFF_GROUPS : []).forEach(g => g.items.forEach(([t, d]) => { DIFF_DESC[t] ||= d; DIFF_DESC[t.replace(/（[^）]*）/g, "").trim()] ||= d; })); } return DIFF_DESC[n]; };
 const termK = n => (typeof TERMS !== "undefined" ? TERMS.find(t => t.t === n)?.k : null);
 
 const REASONS = [
