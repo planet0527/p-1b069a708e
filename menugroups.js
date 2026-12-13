@@ -195,10 +195,13 @@ function strip(goKey){
   const me = grp?.rows.find(r => r[0] === goKey);
   const role = ROLE[goKey] || me?.[2];
   if(!role) return null;
-  const d = document.createElement("div");
+  const d = document.createElement("details");
   d.className = "mg-strip";
+  /* 初めて開いた画面では広げて見せ、2回目からはたたむ（問題を画面の上のほうに出すため） */
+  const seen = (S.ui ||= {}).mgSeen ||= {};
+  d.open = !seen[goKey]; seen[goKey] = 1;
   const others = grp ? grp.rows.filter(r => r[0] !== goKey) : [];
-  d.innerHTML = `<p><b>この画面の役割</b>${esc(role)}</p>${others.length ? `<p class="mg-sib"><span class="small muted">似た機能：</span>${others.map(([go, when]) => `<button type="button" class="mg-chip" data-go="${go}" title="${esc(when)}">${esc(titleOf(go))}<small>${esc(when)}</small></button>`).join("")}</p>` : ""}`;
+  d.innerHTML = `<summary><b>この画面の役割</b>${esc(role)}<span class="mg-open small muted">使い方・似た機能</span></summary>${others.length ? `<p class="mg-sib"><span class="small muted">似た機能：</span>${others.map(([go, when]) => `<button type="button" class="mg-chip" data-go="${go}" title="${esc(when)}">${esc(titleOf(go))}<small>${esc(when)}</small></button>`).join("")}</p>` : ""}`;
   const how = HOWTO[goKey], nx = NEXT[goKey];
   if(how || nx){
     d.insertAdjacentHTML("beforeend", `<div class="mg-more">${how ? `<details class="mg-how"><summary>使い方（3ステップ）</summary><ol>${how.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>` : ""}${nx ? `<button type="button" class="mg-next" data-go="${nx[0]}">次は：<b>${esc(titleOf(nx[0]))}</b><small>${esc(nx[1])}</small></button>` : ""}</div>`);
