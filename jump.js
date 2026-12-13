@@ -37,6 +37,7 @@
     const L = [
       /* 練習 */
       T("road", "学習ロードマップ", "練習する", goH("#road"), "分野ごとの段階と、次にやること", "ロードマップ 進み具合 次"),
+      T("patterns", "よく出る問題形式", "練習する", goH("#patterns"), "問い方の型ごとに、解き方のコツと練習", "形式 型 適切でない 組合せ 目的"),
       T("practice", "問題演習", "練習する", goH("#practice"), "分野・種類を選んで5〜20問", "メイン 演習"),
       T("play", "いろいろな解き方", "練習する", goH("#play"), "ヒント・ペア・すべて選べ・誤り探し・サバイバル・60秒", "ゲーム 飽きない モード"),
       T("mock", "模擬試験", "練習する", goH("#mock"), "60問・90分の本番形式", "模試 本番"),
@@ -110,7 +111,7 @@
   }
 
   /* 最近開いた画面 */
-  const NAMES = {lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ"};
+  const NAMES = {lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式"};
   function track(){
     const h = (location.hash || "#home").slice(1);
     let name = NAMES[h];
