@@ -448,7 +448,7 @@ function renderHome(){
     ${roadHTML()}
   </section>
 
-  <button type="button" class="termlink practicelink" data-go="#practice"><span class="ic">問</span><span><b>問題演習</b><br><span class="small">分野を選んで10問ずつ・過去問風＋用語クイズ</span></span><span class="go">解く</span></button>
+  <button type="button" class="termlink practicelink" data-go="#practice"><span class="ic">問</span><span><b>問題演習</b><br><span class="small">分野を選んで10問ずつ・本番形式＋用語クイズ</span></span><span class="go">解く</span></button>
   <button type="button" class="termlink guidelink" data-go="#guide"><span class="ic">攻</span><span><b>科目A攻略ガイド</b><br><span class="small">時間配分・選択肢の消し方・計算の型・直前チェック</span></span><span class="go">開く</span></button>
   <button type="button" class="termlink" data-go="#terms"><span class="ic">図</span><span><b>用語ずかん</b><br><span class="small">覚えた ${Object.keys(S.terms||{}).length} / ${TERMS.length}語・★★★とNEWを優先</span></span><span class="go">開く</span></button>
 

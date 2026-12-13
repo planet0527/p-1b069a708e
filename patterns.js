@@ -52,7 +52,7 @@
   const stars = n => "★".repeat(n) + "☆".repeat(3 - n);
 
   function render(){
-    app.innerHTML = pageHead("よく出る問題形式", "科目Aは、問い方の「型」がほぼ決まっています。型ごとの解き方を知ってから練習すると、初めて見る問題でも落ち着いて解けます。", "happy");
+    app.innerHTML = pageHead("よく出る問題形式", "科目Aは、問い方の「型」がほぼ決まっています。型ごとの解き方を知ってから練習すると、初めて見る問題でも落ち着いて解けます。（問題演習の「種類」は答え方で分けたもの、ここは本番の問い方で分けたものです）", "happy");
     const done = (S.ui.pat ||= {});
     const list = document.createElement("div");
     list.className = "pt-list";
