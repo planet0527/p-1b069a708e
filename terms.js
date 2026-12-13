@@ -355,7 +355,7 @@ function renderTerms(){
     <button type="button" class="toggle-hide" id="thide" aria-pressed="${TM.hide}">${TM.hide ? "かくして覚えるモード：オン" : "かくして覚えるモード：オフ"}</button>`;
   app.appendChild(head);
   const cntF = f => TERMS.filter(x => x.f === f).length;
-  const modes = [["all",`すべて ${total}`],["f3",`★★★ ${cntF(3)}`],["f2",`★★ ${cntF(2)}`],["f1",`★ ${cntF(1)}`],["new",`NEW ${TERMS.filter(x=>x.n).length}`],["todo","まだ覚えてない"]];
+  const modes = [["all",`すべて ${total}`],["f3",`★★★ ${cntF(3)}`],["f2",`★★ ${cntF(2)}`],["f1",`★ ${cntF(1)}`],["new",`NEW ${TERMS.filter(x=>x.n).length}`],["add",`追加した用語 ${TERMS.filter(x=>x.add).length}`],["todo","まだ覚えてない"]];
   const mEl = head.querySelector("#tmode");
   modes.forEach(([k,l]) => { const b = document.createElement("button"); b.type="button"; b.className="chipbtn"; b.textContent=l; b.setAttribute("aria-pressed", String(TM.mode===k)); b.onclick=()=>{ TM.mode=k; drawList(); syncChips(); }; mEl.appendChild(b); });
   const cEl = head.querySelector("#tcat");
@@ -382,7 +382,7 @@ function renderTerms(){
     const words = searchKey(TM.q).split(" ").filter(Boolean);
     const hit = order.filter(t =>
       (TM.cat === "all" || t.c === TM.cat) &&
-      (!/^f\d$/.test(TM.mode) || t.f === +TM.mode[1]) && (TM.mode !== "new" || t.n) && (TM.mode !== "todo" || !S.terms[termId(t)]) &&
+      (!/^f\d$/.test(TM.mode) || t.f === +TM.mode[1]) && (TM.mode !== "new" || t.n) && (TM.mode !== "add" || t.add) && (TM.mode !== "todo" || !S.terms[termId(t)]) &&
       words.every(word => searchKey([t.t, t.y, t.d, t.k, t.ex || "", usageSearchText(t)].join(" ")).includes(word)))
       .map((t, i) => [t, typeof lvRank === "function" ? lvRank("t:" + t.t) : 0, i]).sort((a, b) => (b[0].f - a[0].f) || (a[1] - b[1]) || (a[2] - b[2])).map(a => a[0]);   // よく出る順の中で、見直しどき・未学習を上に
     list.innerHTML = hit.length ? "" : `<p class="panel muted">見つかりませんでした。言葉を短くするか、絞り込みを「すべて」に戻してみてね。</p>`;

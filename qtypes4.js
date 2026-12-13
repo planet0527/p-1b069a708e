@@ -27,7 +27,8 @@ const KINDS_T = [
    ほかの技術の文に、この技術の名前が出てくるものは紛らわしいので、選択肢に使わない。 */
 const hasName = (text, n) => nameParts(n).some(w => String(text).includes(w));
 /* 正解とほとんど同じ文（例：IPv6 と NAT の「アドレス不足」）は、どちらも正解に見えるので選択肢に使わない */
-const bg = s => { const r = new Set(); for(let i = 0; i < s.length - 1; i++) r.add(s.slice(i, i + 2)); return r; };
+const BGC = new Map();
+const bg = s => { let r = BGC.get(s); if(r) return r; r = new Set(); for(let i = 0; i < s.length - 1; i++) r.add(s.slice(i, i + 2)); BGC.set(s, r); return r; };   // 同じ文の計算を使い回して起動を速く
 const alike = (a, b) => { const A = bg(a), B = bg(b); let c = 0; A.forEach(x => B.has(x) && c++); return c / Math.max(1, Math.min(A.size, B.size)) > .55; };
 names.forEach((n, i) => {
   const c = catOf(n), same = byCat[c], k = same.indexOf(n);
