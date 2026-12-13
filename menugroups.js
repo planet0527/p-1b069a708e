@@ -58,6 +58,79 @@ const PURPOSE = [
 const byGo = go => MENU.find(m => m.go === go);
 const titleOf = go => byGo(go)?.title || ({"#review":"復習ボックス","#lessons":"レッスン"})[go] || go;
 
+
+/* ---------- 各画面の使い方（3ステップ）と、次にやること ---------- */
+const HOWTO = {
+  "#road":["いまの段階（ステージ）を確かめる","「次にやること」のボタンを押す","できたら戻って、次の段階へ"],
+  "#guide":["時間配分と解き方の手順を読む","迷ったときの捨て方・見直し方を確認","模擬試験の前にもう一度読む"],
+  "#notes":["分野を開いて要点を読む","分からない要点に「また見たい」を付ける","読んだ分野の問題演習へ"],
+  "#why":["気になる技術を探す（分類・検索）","「困りごと → 解決 → 弱点」の順に読む","「考えてから見る」で答えを隠して確かめる"],
+  "#terms":["分野を選ぶか、検索する","説明・図・覚え方を読む","覚えたら印を付ける（また見たい／ちょっと／完ぺき）"],
+  "#glossary":["略語か意味で検索する","正式名称を声に出して読む","似た略語といっしょに覚える"],
+  "#cards":["分野を選ぶ","表を見て答えを思い出してからめくる","覚えていなかったカードは、また出てくる"],
+  "#game":["左右に仕分ける（どちらの分類か）","間違えたら解説を読む","今日の20問を毎日続ける"],
+  "#body":["パズルの種類を選ぶ","手を動かして並べる・つなぐ","完成したら答え合わせ。答えを隠してもう一度"],
+  "#calcbook":["①公式で式と理由を読む","②例題で解き方を1行ずつ見る","③数字が変わる4択を3問連続正解でクリア"],
+  "#formula":["分野・覚え方の区分で絞る","式・図・使う場面を見る","「自分で解いてみよう」で確かめる"],
+  "#drill":["種類を選ぶ","メモ（計算メモ）を使って解く","間違えたら総まとめで例題を見直す"],
+  "#practice":["分野と答え方（種類）を選ぶ","問題数と「未回答だけ」などを選ぶ","解いたら、間違いは間違いノートへ自動で入る"],
+  "#patterns":["問い方の型とコツを読む","「1問ためす」で型を確かめる","「この形式で10問」で慣れる"],
+  "#play":["遊び方を選ぶ（ヒント・誤り探しなど）","いつもと違う形で同じ知識を使う","飽きたら別の遊び方に切り替える"],
+  "#test":["10問・ライフ3で挑戦","間違えるとライフが減る","結果の苦手分野を問題演習で復習"],
+  "#mock":["60問・90分を通しで解く","1問あたり約1.5分を目安にする","結果の分野別正答率を見て、低い分野から復習"],
+  "#notebook":["間違えた問題の一覧を見る","解き直して正解すると消える","くり返し間違える問題は「なぜ」を読む"],
+  "#marks":["「また見たい」のタブから見る","クイズで確かめる（正解で1段上がる）","「完ぺき」は試験前にさっと確認"],
+  "#review":["今日の分だけ解く","正解すると次はもっと後に出る","間違えるとすぐまた出る"]
+};
+const NEXT = {
+  "#notes":["#practice","読んだ分野を問題で確かめる"], "#why":["#cards","読んだ用語をカードでくり返す"], "#terms":["#cards","調べた用語をカードで覚える"],
+  "#glossary":["#practice","略語の問題で確かめる"], "#cards":["#game","分類で覚えたかを確かめる"], "#game":["#practice","問題の形で使えるか確かめる"],
+  "#body":["#practice","問題の形で確かめる"], "#calcbook":["#drill","クリアした計算を速く解く"], "#formula":["#calcbook","例題と4択で身につける"],
+  "#drill":["#mock","本番形式で計算を確かめる"], "#practice":["#notebook","間違えた問題を解き直す"], "#patterns":["#practice","型を意識して数をこなす"],
+  "#play":["#practice","いつもの演習に戻る"], "#test":["#notebook","間違えた問題を解き直す"], "#mock":["#notebook","間違えた問題を解き直す"],
+  "#notebook":["#marks","自信のないものを見直す"], "#marks":["#review","今日の復習をする"], "#review":["#practice","新しい問題に進む"],
+  "#road":["#lessons","レッスンを順に進める"], "#guide":["#mock","模擬試験で試す"]
+};
+
+/* ---------- あなたへのおすすめ（記録から3つ選ぶ） ---------- */
+function recommend(){
+  const R = [];
+  const add = (pri, title, why, act) => R.push({pri, title, why, act});
+  try{
+    const logN = Object.keys(S.log || {}).length;
+    const due = typeof dueList === "function" ? dueList().length : 0;
+    if(due) add(100, `今日の復習 ${due}問`, "忘れかけたころに解き直すと、記憶が長持ちします。", () => go("#review"));
+    if(logN < 20) add(95, "まずはレッスンを1ステージ", "まだ解いた問題が少ないので、基礎から順に読むのが近道です。", () => go("#lessons"));
+    const D = typeof examDays === "function" ? examDays() : null;
+    if(D !== null && D >= 0 && D <= 30 && !(S.mocks || []).length) add(88, `試験まで${D}日：模擬試験を1回`, "本番と同じ60問・90分で、時間配分と苦手分野を確かめます。", () => go("#mock"));
+    const m = (S.mocks || [])[0];
+    if(m && m.score < 600) add(72, `前回の模擬試験 ${Math.round(m.score / 10)}%`, "合格の目安は60%。間違えた問題の解き直しから始めよう。", () => go("#notebook"));
+    const w = typeof wrongIds === "function" ? wrongIds().length : 0;
+    if(w >= 3) add(80, `間違いノートに ${w}問`, "一度間違えた問題は、本番でも間違えやすい問題です。", () => go("#notebook"));
+    const lvd = typeof lvDueCount === "function" ? lvDueCount() : 0;
+    if(lvd) add(70, `見直しの時期の項目 ${lvd}個`, "「また見たい」などの印を付けた項目が、見直す時期になりました。", () => go("#marks"));
+    if(typeof weakRates === "function" && typeof SECTIONS !== "undefined"){
+      const wr = Object.entries(weakRates()).filter(([, r]) => r.n >= 5).map(([sec, r]) => ({sec, p:r.ok / r.n})).sort((a, b) => a.p - b.p)[0];
+      if(wr && wr.p < 0.6){ const t = SECTIONS.find(x => x.id === wr.sec)?.title || wr.sec; add(78, `苦手分野：${t}（${Math.round(wr.p * 100)}%）`, "正答率がいちばん低い分野です。この分野だけで10問解こう。", () => { if(typeof PR !== "undefined"){ PR.sec = wr.sec; PR.src = "mix"; } go("#practice"); }); }
+    }
+    if(window.CB_ALL){
+      const L = CB_ALL(), cb = S.ui?.cb || {}, cl = L.filter(t => cb[t.id]?.clr).length, nx = L.find(t => !cb[t.id]?.clr);
+      if(nx && logN >= 20) add(60, `計算・読み取り：${nx.name}`, `計算と表の読み取りは${L.length}種類中 ${cl}種類クリア。次はこれ。`, () => go("#calcbook-" + nx.id));
+    }
+    add(40, "問題演習を10問", "迷ったら、いろいろな分野を混ぜた10問から。", () => { if(typeof PR !== "undefined"){ PR.sec = "all"; PR.src = "mix"; } go("#practice"); });
+    add(30, "単語カードを数枚", "すきま時間なら、カードで用語をくり返す。", () => go("#cards"));
+  }catch(e){}
+  return R.sort((a, b) => b.pri - a.pri).slice(0, 3);
+}
+function recBox(){
+  const L = recommend();
+  const d = document.createElement("div");
+  d.className = "mg-rec";
+  d.innerHTML = `<p class="mg-ph"><b>あなたへのおすすめ</b><span class="small muted">これまでの記録から、いま効果の大きい順に</span></p><ol>${L.map((r, i) => `<li><button type="button" class="mg-step" data-r="${i}"><span class="mg-sn">${i + 1}</span><span><b>${esc(r.title)}</b><span class="small muted">${esc(r.why)}</span></span><span class="mg-go">→</span></button></li>`).join("")}</ol>`;
+  d.querySelectorAll("[data-r]").forEach(b => b.onclick = () => L[+b.dataset.r].act());
+  return d;
+}
+window.MG_RECOMMEND = recommend;
 /* ---------- ホームの練習メニュー：段階ごとに ---------- */
 const baseTileGrid = tileGrid;
 tileGrid = function(items){
@@ -110,6 +183,7 @@ tileGrid = function(items){
   cmp.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   wrap.prepend(cmp);
   wrap.prepend(pick);
+  wrap.prepend(recBox());
   return wrap;
 };
 
@@ -123,6 +197,10 @@ function strip(goKey){
   d.className = "mg-strip";
   const others = grp ? grp.rows.filter(r => r[0] !== goKey) : [];
   d.innerHTML = `<p><b>この画面の役割</b>${esc(role)}</p>${others.length ? `<p class="mg-sib"><span class="small muted">似た機能：</span>${others.map(([go, when]) => `<button type="button" class="mg-chip" data-go="${go}" title="${esc(when)}">${esc(titleOf(go))}<small>${esc(when)}</small></button>`).join("")}</p>` : ""}`;
+  const how = HOWTO[goKey], nx = NEXT[goKey];
+  if(how || nx){
+    d.insertAdjacentHTML("beforeend", `<div class="mg-more">${how ? `<details class="mg-how"><summary>使い方（3ステップ）</summary><ol>${how.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>` : ""}${nx ? `<button type="button" class="mg-next" data-go="${nx[0]}">次は：<b>${esc(titleOf(nx[0]))}</b><small>${esc(nx[1])}</small></button>` : ""}</div>`);
+  }
   d.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   return d;
 }
