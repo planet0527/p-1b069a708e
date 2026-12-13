@@ -337,9 +337,9 @@ function trackScreen(route){
 }
 function previousScreen(){ return screenTrail[screenTrail.length-1] || "#home"; }
 function screenName(route){
-  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式"};
+  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ"};
   const key = route.slice(1);
-  return key.startsWith("lesson-") ? "レッスン" : names[key] || "ホーム";
+  return key.startsWith("lesson-") ? "レッスン" : key.startsWith("calcbook-") ? "計算・読み取りの項目" : names[key] || "ホーム";
 }
 function clearTick(){ if(tick){ clearInterval(tick); tick = null; } }
 
@@ -350,8 +350,9 @@ function render(){
   let v = (location.hash || "#home").slice(1);
   let fn = ROUTES[v];
   if(v.startsWith("lesson-")) fn = () => renderLesson(v.slice(7));
+  if(v.startsWith("calcbook-") && ROUTES["calcbook-topic"]) fn = ROUTES["calcbook-topic"];
   if(!fn){ v = "home"; fn = renderHome; }
-  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search" || v === "play" || v === "road" || v === "patterns") ? "home" : v === "formula" ? "drill" : v;
+  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search" || v === "play" || v === "road" || v === "patterns") ? "home" : (v === "formula" || v === "calcbook" || v.startsWith("calcbook-")) ? "drill" : v;
   document.querySelectorAll(".tabs button").forEach(b => { if(b.dataset.tab === tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   app.innerHTML = "";
   app.style.removeProperty("--sec");

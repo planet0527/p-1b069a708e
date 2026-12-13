@@ -66,7 +66,7 @@ function lvHTML(key, compact){
   });
 
   /* ---------- 理解度リスト ---------- */
-  const KIND = {t:"用語", g:"略語", w:"なぜ生まれた？", n:"要点ノート", f:"公式"};
+  const KIND = {t:"用語", g:"略語", w:"なぜ生まれた？", n:"要点ノート", f:"公式", c:"計算・読み取り"};
   let tab = 1;
   function open(key){
     const k = key[0], name = key.slice(2);
@@ -74,11 +74,13 @@ function lvHTML(key, compact){
     else if(k === "w"){ if(window.WHY_OPEN) WHY_OPEN(name); else go("#why"); }
     else if(k === "g"){ go("#glossary"); setTimeout(() => { const i = document.getElementById("glq"); if(i){ i.value = name; i.dispatchEvent(new Event("input")); } }, 120); }
     else if(k === "f"){ if(window.FORMULA_OPEN) FORMULA_OPEN(name); else go("#formula"); }
+    else if(k === "c"){ go("#calcbook-" + name); }
     else if(k === "n"){ const [ni] = name.split("."); go("#notes"); setTimeout(() => { const d = app.querySelector(`details.nt[data-k="${ni}"]`); if(d){ d.open = true; const g = d.querySelector(`.lv[data-lvk="${key}"]`), dd = g?.closest("dd"), dt = dd?.previousElementSibling; const el = dt || d; el.scrollIntoView({block:"center"}); if(dd){ dd.classList.add("jflash"); setTimeout(() => dd.classList.remove("jflash"), 2200); } } }, 150); }
   }
   function label(key){
     const k = key[0], name = key.slice(2);
     if(k === "f" && typeof FORMULAS_REF !== "undefined"){ const f = FORMULAS_REF.find(x => x.id === name); return f ? f.name : name; }
+    if(k === "c" && window.CB_TABLE){ const t = CB_TABLE.find(x => x.id === name); return t ? t.name : name; }
     if(k === "n" && window.NOTE_DATA){ const [a, b] = name.split(".").map(Number); const p = NOTE_DATA[a]?.pts?.[b]; return p ? p[0] : name; }
     return name;
   }
@@ -124,6 +126,10 @@ function lvHTML(key, compact){
     if(k === "f"){
       const L = typeof FORMULAS_REF !== "undefined" ? FORMULAS_REF : [], f = L.find(x => x.id === name); if(!f) return null; if(check) return true;
       return {q:"次の式・決まりは何を求めるものか？<br><small>" + esc(typeof maskName === "function" ? maskName(f.expr, f.name.replace(/（.*?）/g, "")) : f.expr) + "</small>", a:f.name, pool:L.filter(x => x !== f).map(x => x.name), exp:f.when};
+    }
+    if(k === "c"){
+      const L = window.CB_TABLE || [], t = L.find(x => x.id === name); if(!t) return null; if(check) return true;
+      return {q:"次の解き方・式は、どの問題で使うものか？<br><small>" + esc(t.expr) + "</small>", a:t.name, pool:L.filter(x => x !== t).map(x => x.name), exp:t.why};
     }
     if(k === "n"){
       const [a, b] = name.split(".").map(Number), nt = window.NOTE_DATA?.[a], pt = nt?.pts?.[b]; if(!pt) return null; if(check) return true;
