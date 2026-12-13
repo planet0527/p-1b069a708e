@@ -301,6 +301,86 @@ dec2bin: svg(120, [["13","1"],["6","0"],["3","1"],["1","1"]].map(([n, r], i) => 
   };
 })();
 
+/* 自分で解いてみよう：公式ごとに、数字を変えた問題を毎回作って4択で解く。
+   まちがいの選択肢は「よくある間違い」（単位の換算忘れ、1−を使わない、など）から作るので、
+   どこで間違えたかが選択肢からわかる。 */
+const FORMULA_GEN = (() => {
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const r = (x, d = 4) => Math.round(x * 10 ** d) / 10 ** d;
+  const n = x => typeof x === "number" ? (Number.isInteger(x) ? x.toLocaleString("ja-JP") : String(r(x))) : x;
+  const mk = (q, ans, wrongs, steps, unit = "") => ({q, ans:n(ans) + unit, wrongs:wrongs.map(w => n(w) + unit), steps});
+  return {
+    unit: () => { const v = ri(2, 20); return mk(`${v}Mバイトは何Mビットか。`, v * 8, [v / 8, v * 1000, v], [`1バイト ＝ 8ビット`, `${v} × 8 ＝ ${v * 8}`], "Mビット"); },
+    bin: () => { const v = ri(9, 31), b = v.toString(2); return mk(`2進数 ${b} を10進数で表すと？`, v, [parseInt(b.split("").reverse().join(""), 2), v + 1, v - 2], [`右から 1, 2, 4, 8, 16 の重みを掛けて足す`, `答え ${v}`]); },
+    nbit: () => { const k = ri(40, 250), b = Math.ceil(Math.log2(k)); return mk(`${k}種類を区別するには、最低何ビット必要か。`, b, [b - 1, b + 1, Math.ceil(k / 8)], [`2^${b - 1} ＝ ${2 ** (b - 1)} では足りない`, `2^${b} ＝ ${2 ** b} なら足りる`], "ビット"); },
+    prob: () => { const p = pick([0.9, 0.8, 0.95]); return mk(`不良率${r((1 - p) * 100)}%の製品を2個取り出す。2個とも良品である確率は？`, r(p * p), [r(1 - (1 - p) ** 2), p, r((1 - p) * (1 - p))], [`1個が良品 ${p}`, `${p} × ${p} ＝ ${r(p * p)}`]); },
+    expect: () => { const a = ri(5, 15) * 10, b = ri(2, 6) * 10, p = pick([0.6, 0.7, 0.8]); return mk(`利益${a}万円の確率${p}、損失${b}万円の確率${r(1 - p)}。期待値は？`, r(a * p - b * (1 - p)), [r(a * p + b * (1 - p)), r((a - b) / 2), r(a * p)], [`${a} × ${p} ＝ ${r(a * p)}`, `−${b} × ${r(1 - p)} ＝ −${r(b * (1 - p))}`, `合計 ${r(a * p - b * (1 - p))}`], "万円"); },
+    sound: () => { const f = pick([8, 16, 44]), bits = pick([8, 16]), s = pick([10, 20, 60]); const kb = f * 1000 * bits * s / 8 / 1000; return mk(`${f}kHz・${bits}ビットで${s}秒録音した。データ量は何kバイトか（圧縮なし・モノラル）。`, kb, [kb * 8, kb / s, f * bits * s], [`${f},000 × ${bits} ＝ 1秒あたり ${n(f * 1000 * bits)}ビット`, `× ${s}秒 ÷ 8 ＝ ${n(kb * 1000)}バイト`], "kバイト"); },
+    image: () => { const w = pick([800, 1000, 1200]), h = pick([600, 800]), b = pick([8, 24]); const mb = w * h * b / 8 / 1e6; return mk(`${w}×${h}画素、${b}ビットカラーの画像のデータ量は何Mバイトか。`, mb, [mb * 8, w * h / 1e6, mb / b * 8 * 3 === mb ? mb * 2 : r(mb * 3)], [`${w} × ${h} ＝ ${n(w * h)}画素`, `× ${b}ビット ÷ 8 ＝ ${n(w * h * b / 8)}バイト`], "Mバイト"); },
+    mips: () => { const g = pick([1, 2, 3, 4]), c = pick([2, 4, 5]); return mk(`クロック${g}GHz、平均CPI ${c}のCPUは何MIPSか。`, g * 1000 / c, [g * 1000 * c, g * 1000, g / c], [`${g}GHz ＝ ${g * 1000}×10⁶ クロック/秒`, `÷ ${c} ＝ ${g * 1000 / c}MIPS`], "MIPS"); },
+    clock: () => { const g = pick([2, 4, 5]); return mk(`クロック周波数${g}GHzのCPUの、1クロックの時間は何ナノ秒か。`, 1 / g, [g, 1 / g * 1000, 1 / g / 1000], [`1 ÷（${g} × 10⁹）秒`, `＝ ${r(1 / g)} × 10⁻⁹ 秒`], "ナノ秒"); },
+    cache: () => { const c = pick([5, 10, 20]), m = pick([50, 60, 100]), h = pick([0.8, 0.9, 0.95]); const e = r(h * c + (1 - h) * m); return mk(`キャッシュ${c}ns、主記憶${m}ns、ヒット率${h}。実効アクセス時間は？`, e, [r(h * m + (1 - h) * c), r((c + m) / 2), r(h * c)], [`${h} × ${c} ＝ ${r(h * c)}`, `${r(1 - h)} × ${m} ＝ ${r((1 - h) * m)}`, `合計 ${e}`], "ns"); },
+    instmix: () => { const a = pick([10, 20]), b = pick([30, 40, 50]), p = pick([0.6, 0.7, 0.8]); const t = r(a * p + b * (1 - p)); return mk(`命令A：${a}ns・出現率${p * 100}%、命令B：${b}ns・出現率${r((1 - p) * 100)}%。平均命令実行時間は？`, t, [r((a + b) / 2), r(a * (1 - p) + b * p), a + b], [`${a} × ${p} ＝ ${r(a * p)}`, `${b} × ${r(1 - p)} ＝ ${r(b * (1 - p))}`, `合計 ${t}`], "ns"); },
+    disk: () => { const rpm = pick([3000, 6000, 12000]), s = pick([5, 8, 10]); const rot = 60000 / rpm; return mk(`毎分${n(rpm)}回転、平均シーク時間${s}ms。平均シーク時間＋平均回転待ち時間は？`, s + rot / 2, [s + rot, rot / 2, s + rpm / 1000], [`1回転 ＝ 60,000 ÷ ${n(rpm)} ＝ ${rot}ms`, `平均回転待ち ＝ ${rot / 2}ms`, `${s} ＋ ${rot / 2}`], "ms"); },
+    avail: () => { const f = ri(4, 19) * 50, t = pick([10, 20, 25, 50]); const a = r(f / (f + t), 3); return mk(`MTBF ${f}時間、MTTR ${t}時間。稼働率は？（小数第3位まで）`, a, [r(t / (f + t), 3), r(f / t, 3) > 99 ? r(1 - t / f, 3) : r(1 - t / f, 3) === a ? r(a - 0.01, 3) : r(1 - t / f, 3), r(f / (f + 2 * t), 3)], [`${f} ÷（${f} ＋ ${t}）`, `＝ ${a}`]); },
+    serial: () => { const a = pick([0.9, 0.8, 0.95]), b = pick([0.9, 0.7, 0.99]); return mk(`稼働率${a}と${b}の装置を直列につないだ。全体の稼働率は？`, r(a * b), [r(1 - (1 - a) * (1 - b)), r((a + b) / 2), r(1 - a * b)], [`${a} × ${b} ＝ ${r(a * b)}`]); },
+    parallel: () => { const a = pick([0.9, 0.8, 0.7]), b = pick([0.9, 0.8]); return mk(`稼働率${a}と${b}の装置を並列につないだ（どちらか動けばよい）。全体の稼働率は？`, r(1 - (1 - a) * (1 - b)), [r(a * b), r(1 - a * b), r((1 - a) * (1 - b))], [`止まる確率 ${r(1 - a)} × ${r(1 - b)} ＝ ${r((1 - a) * (1 - b))}`, `1 − ${r((1 - a) * (1 - b))} ＝ ${r(1 - (1 - a) * (1 - b))}`]); },
+    nparallel: () => { const a = 0.9; return mk(`稼働率${a}の装置2台を並列にし、それに稼働率${a}の装置を直列につないだ。全体の稼働率は？`, r(0.99 * a, 4), [r(a * a * a, 4), 0.99, r(1 - (1 - a * a) * (1 - a), 4)], [`並列部分：1 − 0.1 × 0.1 ＝ 0.99`, `直列：0.99 × ${a} ＝ ${r(0.99 * a, 4)}`]); },
+    mm1: () => { const ts = pick([0.5, 1, 2]), rho = pick([0.5, 0.75, 0.8]); const lam = r(rho / ts, 3), w = r(rho / (1 - rho) * ts); return mk(`1件の平均処理時間${ts}秒、到着は平均で1秒に${lam}件。M/M/1の平均待ち時間は？`, w, [r(w + ts), r(rho * ts), r(ts / (1 - rho))], [`利用率 ρ ＝ ${lam} × ${ts} ＝ ${rho}`, `${rho} ÷ ${r(1 - rho)} × ${ts} ＝ ${w}`], "秒"); },
+    raid: () => { const k = ri(4, 8), c = pick([1, 2, 4]); return mk(`${c}Tバイトのディスク${k}台でRAID5を組んだ。使える容量は？`, (k - 1) * c, [k * c, (k - 2) * c, k * c / 2], [`1台分がパリティ`, `（${k} − 1）× ${c}`], "Tバイト"); },
+    trans: () => { const mb = pick([10, 25, 50, 100]), sp = pick([10, 50, 100]), ef = pick([0.5, 0.8]); const t = r(mb * 8 / (sp * ef)); return mk(`${mb}Mバイトのファイルを、${sp}Mビット/秒・伝送効率${ef * 100}%の回線で送る。何秒かかるか。`, t, [r(mb / (sp * ef)), r(mb * 8 / sp), r(mb * 8 * ef / sp)], [`${mb}Mバイト ＝ ${mb * 8}Mビット`, `実効速度 ＝ ${sp} × ${ef} ＝ ${r(sp * ef)}Mビット/秒`, `${mb * 8} ÷ ${r(sp * ef)} ＝ ${t}`], "秒"); },
+    hosts: () => { const p = ri(22, 29), h = 32 - p; return mk(`/${p} のネットワークで、ホストに割り当てられるアドレスの数は？`, 2 ** h - 2, [2 ** h, 2 ** h - 1, 2 ** (h - 1)], [`ホスト部 ＝ 32 − ${p} ＝ ${h}ビット`, `2^${h} − 2 ＝ ${2 ** h - 2}`], "個"); },
+    subnets: () => { const a = 24, b = ri(25, 28); return mk(`/${a} のネットワークを /${b} に分ける。サブネットはいくつできるか。`, 2 ** (b - a), [2 ** (b - a) - 2, 2 ** (32 - b), b - a], [`借りたビット ＝ ${b} − ${a} ＝ ${b - a}`, `2^${b - a} ＝ ${2 ** (b - a)}`], "個"); },
+    lineuse: () => { const k = pick([50, 100, 200]), sz = pick([500, 1000]), sp = pick([4, 8, 10]); const u = r(k * sz * 8 / (sp * 1e6) * 100); return mk(`1秒に${k}件、1件${n(sz)}バイトのデータを、${sp}Mビット/秒の回線で送る。回線利用率は何%か。`, u, [r(u / 8), r(u * 8), r(k * sz / (sp * 1e6) * 100 * 2)], [`${k} × ${n(sz)} × 8 ＝ ${n(k * sz * 8)}ビット/秒`, `÷ ${sp},000,000 ＝ ${u}%`], "%"); },
+    keys: () => { const p = ri(5, 30); return mk(`${p}人が互いに共通鍵暗号で通信する。必要な鍵の数は？`, p * (p - 1) / 2, [p * (p - 1), 2 * p, p * p], [`2人の組の数 ＝ ${p} × ${p - 1} ÷ 2`, `＝ ${p * (p - 1) / 2}`], "個"); },
+    brute: () => { const d = pick([4, 5, 6]); return mk(`数字（0〜9）${d}桁の暗証番号は何通りか。`, 10 ** d, [d ** 10 > 1e9 ? 10 * d : d ** 10, 10 * d, 9 ** d], [`1桁ごとに10通り`, `10^${d} ＝ ${n(10 ** d)}`], "通り"); },
+    comb: () => { const a = ri(5, 9), b = 2; return mk(`${a}人から${b}人の当番を選ぶ方法は何通りか（順番は区別しない）。`, a * (a - 1) / 2, [a * (a - 1), a * b, a + a - 1], [`並べ方 ＝ ${a} × ${a - 1} ＝ ${a * (a - 1)}`, `順番を区別しないので ÷ 2 ＝ ${a * (a - 1) / 2}`], "通り"); },
+    setcount: () => { const all = 100, a = ri(40, 70), b = ri(30, 60), both = ri(10, 25); const none = all - (a + b - both); return mk(`100人中、Aを使う人${a}人、Bを使う人${b}人、両方使う人${both}人。どちらも使わない人は？`, none, [all - a - b < 0 ? none + both * 2 : all - a - b, a + b - both, none + both], [`AまたはB ＝ ${a} ＋ ${b} − ${both} ＝ ${a + b - both}`, `100 − ${a + b - both} ＝ ${none}`], "人"); },
+    dec2bin: () => { const v = ri(9, 30); return mk(`10進数 ${v} を2進数で表すと？`, v.toString(2), [v.toString(2).split("").reverse().join("") === v.toString(2) ? (v + 1).toString(2) : v.toString(2).split("").reverse().join(""), (v + 1).toString(2), (v - 1).toString(2)], [`2で割り続けて余りを下から読む`, `答え ${v.toString(2)}`]); },
+    hex: () => { const v = ri(60, 250), b = v.toString(2).padStart(8, "0"); const hx = v.toString(16).toUpperCase(); return mk(`2進数 ${b} を16進数で表すと？`, hx, [hx.split("").reverse().join("") === hx ? (v + 1).toString(16).toUpperCase() : hx.split("").reverse().join(""), (v + 16).toString(16).toUpperCase(), (v - 1).toString(16).toUpperCase()], [`4桁ずつ：${b.slice(0, 4)} | ${b.slice(4)}`, `${parseInt(b.slice(0, 4), 2)} → ${hx[0]}、${parseInt(b.slice(4), 2)} → ${hx[1] || hx[0]}`]); },
+    evm: () => { const pv = 100, ev = pick([70, 80, 90]), ac = pick([85, 95, 110]); return mk(`PV ${pv}、EV ${ev}、AC ${ac}。CV（コスト差異）は？`, ev - ac, [ac - ev, ev - pv, pv - ac], [`CV ＝ EV − AC`, `${ev} − ${ac} ＝ ${ev - ac}`]); },
+    eac: () => { const bac = pick([500, 1000, 2000]), cpi = pick([0.8, 0.5, 1.25]); return mk(`BAC ${bac}万円、CPI ${cpi}。今の効率のまま進むときのEACは？`, r(bac / cpi), [r(bac * cpi), bac, r(bac / cpi - bac)], [`EAC ＝ BAC ÷ CPI`, `${bac} ÷ ${cpi} ＝ ${r(bac / cpi)}`], "万円"); },
+    pert: () => { const o = ri(2, 5), m = ri(6, 9), p = o + m + ri(3, 9); const v = r((o + 4 * m + p) / 6, 2); return mk(`楽観値${o}日、最可能値${m}日、悲観値${p}日。三点見積りの期間は？`, v, [r((o + m + p) / 3, 2), m, r((o + 2 * m + p) / 4, 2)], [`（${o} ＋ 4×${m} ＋ ${p}）÷ 6`, `＝ ${o + 4 * m + p} ÷ 6 ＝ ${v}`], "日"); },
+    manmonth: () => { const w = pick([24, 36, 60, 72]), p = pick([3, 4, 6]); return mk(`${w}人月の開発を${p}人で行う。期間は何か月か。`, w / p, [w * p, w - p, w / p / 2], [`${w} ÷ ${p}`], "か月"); },
+    catchup: () => { const rem = pick([24, 30, 36]), mon = 3, now = pick([4, 5, 6]); return mk(`残り工数${rem}人月を${mon}か月で終えたい。今${now}人いる。何人追加すればよいか。`, rem / mon - now, [rem / mon, rem - now, rem / (mon + 1)], [`必要な人数 ＝ ${rem} ÷ ${mon} ＝ ${rem / mon}人`, `${rem / mon} − ${now}`], "人"); },
+    cost: () => { const w = pick([20, 30, 50]), u = pick([80, 100, 120]); return mk(`${w}人月、1人月${u}万円。開発費は？`, w * u, [w + u, w * u / 12, u * 12], [`${w} × ${u}`], "万円"); },
+    downtime: () => { const a = pick([99, 99.9, 99.5]); const h = 30 * 24, m = r(h * (1 - a / 100) * 60, 1); return mk(`30日・24時間稼働で、稼働率${a}%。1か月に停止してよい時間は何分か。`, m, [r(m * 10, 1), r(h * (1 - a / 100), 2), r(m / 60, 2)], [`720時間 ×（1 − ${a / 100}）＝ ${r(h * (1 - a / 100), 2)}時間`, `× 60 ＝ ${m}分`], "分"); },
+    bep: () => { const fc = pick([200, 300, 400]), vr = pick([0.6, 0.75, 0.5]); return mk(`固定費${fc}万円、変動費率${vr}。損益分岐点の売上高は？`, r(fc / (1 - vr)), [r(fc / vr), r(fc * (1 - vr)), r(fc * (1 + vr))], [`${fc} ÷（1 − ${vr}）`, `＝ ${fc} ÷ ${r(1 - vr)} ＝ ${r(fc / (1 - vr))}`], "万円"); },
+    bepgoal: () => { const fc = pick([200, 300]), g = pick([100, 150]), vr = pick([0.6, 0.5]); return mk(`固定費${fc}万円、変動費率${vr}。利益${g}万円を出すための売上高は？`, r((fc + g) / (1 - vr)), [r(fc / (1 - vr)), r((fc + g) / vr), r(fc / (1 - vr) + g)], [`（${fc} ＋ ${g}）÷（1 − ${vr}）`, `＝ ${fc + g} ÷ ${r(1 - vr)} ＝ ${r((fc + g) / (1 - vr))}`], "万円"); },
+    bepqty: () => { const p = pick([1000, 1500, 2000]), v = pick([400, 600]), fc = pick([60, 90, 120]) * 10000; return mk(`単価${n(p)}円、1個の変動費${v}円、固定費${n(fc)}円。損益分岐点の販売数量は？`, fc / (p - v), [Math.round(fc / p), Math.round(fc / v), Math.round(fc / (p + v))], [`1個あたり回収 ＝ ${n(p)} − ${v} ＝ ${n(p - v)}円`, `${n(fc)} ÷ ${n(p - v)}`], "個"); },
+    profit: () => { const p = 1000, v = pick([500, 600]), q = pick([800, 1000, 1200]), fc = 200000; const pr = (p - v) * q - fc; return mk(`単価1,000円、1個の変動費${v}円、固定費20万円。${n(q)}個売ったときの利益は何円か。`, pr, [p * q - fc, (p - v) * q, p * q - v * q - fc * q / 1000], [`売上 ${n(p * q)} − 変動費 ${n(v * q)} − 固定費 ${n(fc)}`, `＝ ${n(pr)}`], "円"); },
+    contrib: () => { const s = pick([800, 1000]), vc = pick([400, 600]), fc = pick([150, 200]); return mk(`売上${s}万円、変動費${vc}万円、固定費${fc}万円。限界利益は？`, s - vc, [s - vc - fc, s - fc, vc - fc], [`限界利益 ＝ 売上 − 変動費`, `${s} − ${vc} ＝ ${s - vc}`], "万円"); },
+    cogs: () => { const a = pick([100, 200]), b = pick([500, 800]), c = pick([150, 250]); return mk(`期首在庫${a}、当期仕入${b}、期末在庫${c}（万円）。売上原価は？`, a + b - c, [a + b + c, b - c, b + c - a], [`${a} ＋ ${b} − ${c}`], "万円"); },
+    ratio: () => { const eq = pick([300, 400, 500]), np = pick([30, 40, 60]); return mk(`自己資本${eq}万円、当期純利益${np}万円。ROEは何%か。`, r(np / eq * 100, 1), [r(eq / np, 1), r(np / (eq * 2) * 100, 1), np], [`${np} ÷ ${eq} × 100`], "%"); },
+    equity: () => { const as = pick([1000, 1500, 2000]), d = pick([600, 900, 1200]); return mk(`資産${n(as)}万円、負債${d}万円。自己資本比率は何%か。`, r((as - d) / as * 100, 1), [r(d / as * 100, 1), r((as - d) / d * 100, 1), r(as / d * 100, 1)], [`純資産 ＝ ${n(as)} − ${d} ＝ ${as - d}`, `${as - d} ÷ ${n(as)} × 100`], "%"); },
+    dep: () => { const c = pick([100, 200, 300]), y = pick([4, 5, 10]); return mk(`取得価額${c}万円、残存価額0円、耐用年数${y}年。定額法の1年の償却費は？`, r(c / y), [r(c * y), r(c / (y + 1)), r(c * 0.4)], [`${c} ÷ ${y}`], "万円"); },
+    declining: () => { const c = pick([100, 200]), rt = pick([0.4, 0.5]); return mk(`取得価額${c}万円、償却率${rt}。定率法の2年目の償却費は？`, r((c - c * rt) * rt), [r(c * rt), r(c * rt * rt * 2), r(c * (1 - rt))], [`1年目 ${c} × ${rt} ＝ ${r(c * rt)}`, `2年目（${c} − ${r(c * rt)}）× ${rt} ＝ ${r((c - c * rt) * rt)}`], "万円"); },
+    reorder: () => { const u = pick([10, 20, 30]), l = pick([3, 5, 7]), s = pick([20, 30, 50]); return mk(`1日${u}個使い、届くまで${l}日、安全在庫${s}個。発注点は？`, u * l + s, [u * l, u * l - s, u + l + s], [`${u} × ${l} ＋ ${s}`], "個"); },
+    roi: () => { const i = pick([400, 500, 800]), g = pick([80, 100, 120]); return mk(`投資額${i}万円で、利益が年${g}万円増えた。ROIは何%か。`, r(g / i * 100, 1), [r(i / g, 1), r((i - g) / i * 100, 1), g], [`${g} ÷ ${i} × 100`], "%"); },
+    payback: () => { const i = pick([600, 900, 1200]), g = pick([150, 200, 300]); return mk(`投資額${i}万円、毎年の回収額${g}万円。回収期間は何年か。`, r(i / g, 2), [r(g / i, 2), r(i / g + 1, 2), r(i / g / 2, 2)], [`${i} ÷ ${g}`], "年"); },
+    margin: () => { const c = pick([600, 700, 800]), rt = pick([0.6, 0.7, 0.8]); return mk(`原価${c}円の商品を、原価率${rt * 100}%になるように売る。売価は何円か。`, r(c / rt), [r(c * (1 + (1 - rt))), r(c * rt), r(c / (1 - rt))], [`売価 × ${rt} ＝ ${c}`, `売価 ＝ ${c} ÷ ${rt}`], "円"); },
+    eoq: () => { const d = pick([1000, 2000]), o = pick([400, 900]), h = pick([20, 80]); const v = Math.sqrt(2 * d * o / h); return Number.isInteger(v) ? mk(`年間需要${n(d)}個、発注費用${o}円/回、保管費用${h}円/個・年。経済的発注量は？`, v, [2 * d * o / h, v * 2, Math.round(v / 2)], [`2 × ${n(d)} × ${o} ÷ ${h} ＝ ${n(2 * d * o / h)}`, `√ → ${v}`], "個") : FORMULA_GEN.eoq(); },
+    defect: () => { const k = pick([20, 30, 40]), p = pick([2, 4, 5]); return mk(`規模${k}kステップ、生産性が1人月あたり${p}kステップ。工数は何人月か。`, k / p, [k * p, k - p, p / k], [`${k} ÷ ${p}`], "人月"); },
+    progress: () => { const a = 30, b = 50, c = 20, t = pick([0.4, 0.6, 0.8]); return mk(`設計30%（完了）、製造50%（${t * 100}%まで）、テスト20%（未着手）。進捗率は何%か。`, r(a + b * t), [r((100 + t * 100) / 3), r(a + b), r(a * t + b * t)], [`設計 30`, `製造 50 × ${t} ＝ ${r(b * t)}`, `合計 ${r(a + b * t)}`], "%"); },
+    failrate: () => { const m = pick([200, 500, 1000]); return mk(`MTBF ${m}時間の装置2台を直列につないだ。全体のMTBFは？`, m / 2, [m * 2, m, m * m], [`1台の故障率 1/${m}`, `2台で 2/${m} → MTBF ＝ ${m / 2}`], "時間"); },
+    cpuuse: () => { const ms = pick([10, 20, 25]), k = pick([20, 30, 40]); const u = r(ms * k / 1000 * 100); return mk(`1件の処理にCPUを${ms}ミリ秒使う。1秒に${k}件処理したときのCPU使用率は何%か。`, u, [r(u / 10), ms * k, r(u * 10) > 100 ? r(u / 2) : r(u * 10)], [`${ms} × ${k} ＝ ${ms * k}ミリ秒`, `÷ 1,000ミリ秒 ＝ ${u}%`], "%"); },
+    resp: () => { const w = pick([1, 2, 4]), s = pick([0.5, 1]); return mk(`平均待ち時間${w}秒、平均処理時間${s}秒。平均応答時間は？`, w + s, [w, r(w * s), r(w - s)], [`待ち ＋ 処理 ＝ ${w} ＋ ${s}`], "秒"); },
+    delay: () => { const km = pick([36000, 72000]), sp = 300000; return mk(`地上と衛星の間が${n(km / 2 > 30000 ? km / 2 : km)}km。地上→衛星→地上の電波の遅延は（30万km/秒）？`, r((km / 2 > 30000 ? km : km * 2) / sp, 3), [r((km / 2 > 30000 ? km / 2 : km) / sp, 3), r((km / 2 > 30000 ? km : km * 2) / sp * 2, 3), r(sp / km, 3)], [`往復の距離 ÷ 300,000`], "秒"); },
+    video: () => { const f = pick([1, 2, 3]), fps = pick([24, 30, 60]), s = pick([5, 10]); return mk(`1フレーム${f}Mバイト、${fps}フレーム/秒で${s}秒（圧縮なし）。データ量は何Mバイトか。`, f * fps * s, [f * s, f * fps, f * fps * s * 8], [`${f} × ${fps} × ${s}`], "Mバイト"); },
+    compress: () => { const sz = pick([200, 500, 800]), rt = pick([0.3, 0.4, 0.6]); return mk(`${sz}Mバイトを圧縮率${rt * 100}%（圧縮後 ÷ 圧縮前）で圧縮した。圧縮後は何Mバイトか。`, r(sz * rt), [r(sz * (1 - rt)), r(sz / rt), r(sz * rt / 2)], [`${sz} × ${rt}`], "Mバイト"); },
+    demorgan: () => { const [[a, na], [b, nb]] = pick([[["雨が降る","雨が降らない"],["風が強い","風が強くない"]],[["会員である","会員でない"],["20歳以上である","20歳未満である"]],[["在庫がある","在庫がない"],["注文がある","注文がない"]]]); return mk(`「${a}、かつ、${b}」ではない、と同じ意味のものはどれか。`, `${na}、または、${nb}`, [`${na}、かつ、${nb}`, `${a}、または、${b}`, `${a}、かつ、${nb}`], [`否定をカッコの中に入れる（それぞれを否定する）`, `「かつ」が「または」に変わる`]); },
+    rpn: () => { const a = ri(2, 9), b = ri(2, 9), c = ri(2, 6); return mk(`逆ポーランド記法 ${a} ${b} ＋ ${c} × の値は？`, (a + b) * c, [a + b * c, a * b + c, (a + b) + c], [`${a}, ${b} を積む → ＋ で ${a + b}`, `${c} を積む → × で ${(a + b) * c}`]); },
+    parity: () => { const bits = Array.from({length:7}, () => ri(0, 1)); const ones = bits.filter(x => x).length; return mk(`データ ${bits.join("")} に偶数パリティを付ける。パリティビットは？`, String(ones % 2), [String(1 - ones % 2), "2", String(ones)], [`1の個数 ＝ ${ones}個`, `偶数にするには ${ones % 2}`]); },
+    inventory: () => { const a = pick([100, 120]), b = pick([130, 150]), q = pick([12, 15, 18]); const v = 10 * a + (q - 10) * b; return mk(`${a}円で10個、${b}円で10個仕入れ、${q}個払い出した。先入先出法の払出金額は？`, v, [q * b, Math.round(q * (a + b) / 2), 10 * b + (q - 10) * a], [`古い${a}円を10個 ＝ ${n(10 * a)}円`, `残り${q - 10}個は${b}円 ＝ ${n((q - 10) * b)}円`], "円"); },
+    npv: () => { const v = pick([110, 220, 330]); return mk(`割引率10%のとき、1年後の${v}万円の現在価値は？`, v / 1.1, [r(v * 1.1), v - 10, r(v * 0.9)], [`${v} ÷ 1.1`], "万円"); },
+    abc: () => { const s = pick([[50, 25, 15, 10], [40, 30, 20, 10], [60, 20, 12, 8]]); const cum = s.reduce((a, x, i) => (a.push((a[i - 1] || 0) + x), a), []); const k = cum.filter(c => c <= 70).length; return mk(`売上の比率が大きい順に ${s.join("%, ")}%。累積70%までをAグループとすると、Aは何品目か。`, k, [k + 1, k + 2 > 4 ? 0 : k + 2, 4], [`累積：${cum.join("%, ")}%`, `70%以内は ${k}品目`], "品目"); },
+    float: () => { const e2 = ri(2, 4), m = pick(["0.101","0.110","0.111","0.1001"]); const v = parseInt(m.slice(2), 2) / 2 ** (m.length - 2) * 2 ** e2; return mk(`仮数 ${m}（2進数）、指数 ${e2} の値を10進数で表すと？`, v, [v * 2, v / 2, parseInt(m.slice(2), 2)], [`${m} × 2^${e2}：小数点を右に${e2}つ`, `10進数で ${v}`]); },
+    diskcap: () => { const t = pick([50, 100]), tr = pick([1000, 2000]), s = pick([2, 4]); return mk(`1トラック${t}kバイト、1面${n(tr)}トラック、記録面${s}面。容量は何Mバイトか。`, t * tr * s / 1000, [t * tr / 1000, t * tr * s, t * tr * s / 1000 / 2], [`${t}k × ${n(tr)} × ${s}`, `＝ ${n(t * tr * s)}kバイト ＝ ${t * tr * s / 1000}Mバイト`], "Mバイト"); },
+    blocking: () => { const bl = pick([2000, 4000]), rl = pick([300, 300, 500]), k = pick([1000, 1200]); const per = Math.floor(bl / rl), need = Math.ceil(k / per); return mk(`ブロック長${n(bl)}バイト、レコード長${rl}バイト、${n(k)}件。必要なブロック数は？`, need, [Math.ceil(k * rl / bl), Math.floor(k / per), Math.ceil(k / (per + 1))], [`${n(bl)} ÷ ${rl} ＝ ${r(bl / rl, 2)} → ${per}件/ブロック`, `${n(k)} ÷ ${per} → 切上げ ${need}`], "ブロック"); }
+  };
+})();
+
 /* 問題文にこの言葉が出たら、この公式を「つながる知識」として出す */
 const FORMULA_KW = {unit:["Mビット/秒","Mバイト"], bin:["2進数"], nbit:["ビットで表","種類を区別"], comp2:["補数"], shift:["シフト"], prob:["確率"], expect:["期待値"],
   bsearch:["2分探索","二分探索"], sound:["サンプリング","標本化","量子化"], image:["画素","ピクセル"], mips:["MIPS"], cputime:["CPI","クロック周波数"], cache:["キャッシュ","ヒット率"],
@@ -324,6 +404,44 @@ FORMULAS_REF.forEach(f => f.kw = FORMULA_KW[f.id] || []);
   const catName = id => (FORMULA_CATS.find(c => c[0] === id) || [, ""])[1];
   const F = {q:"", cat:"all", lv:"all"};
 
+  /* ---------- 自分で解いてみよう ---------- */
+  const bankFor = f => (typeof QBANK === "undefined" ? [] : QBANK.filter(q => q.calcQ && (f.kw || []).some(w => q.q.includes(w))));
+  const canTry = f => !!FORMULA_GEN[f.id] || bankFor(f).length > 0;
+  function makeTry(f){
+    if(FORMULA_GEN[f.id]){
+      const g = FORMULA_GEN[f.id]();
+      const opts = [g.ans];
+      g.wrongs.forEach(w => { if(!opts.includes(w) && !/NaN|Infinity|undefined/.test(w)) opts.push(w); });
+      let k = 2;
+      while(opts.length < 4){ const v = String(g.ans).replace(/[\d.]+/, m => String(Math.round(parseFloat(m) * k * 100) / 100)); if(!opts.includes(v)) opts.push(v); k += 1; }
+      const sh = shuffle(opts.slice(0, 4));
+      return {q:e(g.q), opts:sh.map(e), a:sh.indexOf(g.ans), exp:`<ol class="fm-steps">${g.steps.map(s => `<li>${e(s)}</li>`).join("")}</ol><p>答え：<b>${e(g.ans)}</b></p>`};
+    }
+    const L = bankFor(f), q = L[Math.floor(Math.random() * L.length)];
+    return {q:e(q.q), opts:q.opts.map(e), a:q.a, exp:`<p>${e(q.exp || "")}</p>`, bq:q};
+  }
+  function runTry(btn){
+    const f = FORMULAS_REF.find(x => x.id === btn.dataset.fmtry); if(!f) return;
+    const area = btn.closest(".fm-tryarea");
+    const draw = () => {
+      const t = makeTry(f);
+      area.innerHTML = `<p class="fm-try-h">✎ 自分で解いてみよう<span class="small muted">（${FORMULA_GEN[f.id] ? "数字は毎回変わります" : "本番形式の問題から"}）</span></p>`;
+      area.appendChild(quiz(t.q, t.opts, t.a, ok => {
+        if(t.bq && typeof rec === "function") rec(t.bq, ok);
+        if(!ok && typeof lvSet === "function") lvSet("f:" + f.id, 1);
+        nx.hidden = false;
+        return ok ? "" : `<p class="small">この公式を「また見たい」に入れました。上の式と図をもう一度見てから、次の問題へ。</p>`;
+      }, t.exp));
+      const nx = document.createElement("button");
+      nx.type = "button"; nx.className = "btn wide"; nx.textContent = "次の問題（数字を変えて）"; nx.hidden = true;
+      nx.onclick = draw;
+      area.appendChild(nx);
+    };
+    draw();
+    area.scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-fmtry]"); if(b) runTry(b); });
+
   /* 式を見やすく：「／」で区切った式を1行ずつ、記号（＝ × ÷ ＋ −）を色分け */
   function exprHTML(s){
     return String(s).split("／").map(x => `<span class="fx-line">${e(x.trim()).replace(/(＝|×|÷|＋|−)/g, '<b class="fx-op">$1</b>')}</span>`).join("");
@@ -340,6 +458,7 @@ FORMULAS_REF.forEach(f => f.kw = FORMULA_KW[f.id] || []);
         <div class="fm-ex"><b>使う問題</b><p>${e(f.ex.q)}</p><ol>${f.ex.steps.map(s => `<li>${e(s)}</li>`).join("")}</ol><p class="fm-ans">答え：<b>${e(f.ex.a)}</b></p></div>
         <p class="fm-trap"><b>よくある間違い</b>${e(f.trap)}</p>
       </details>
+      ${canTry(f) ? `<div class="fm-tryarea"><button type="button" class="btn primary wide fm-try" data-fmtry="${f.id}">✎ 自分で解いてみよう（4択）</button></div>` : ""}
       ${typeof lvHTML === "function" ? lvHTML("f:" + f.id, compact) : ""}
     </article>`;
   }
