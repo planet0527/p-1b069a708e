@@ -61,7 +61,7 @@ G.forEach((g, gi) => {
 /* ---------- どの分類？ ---------- */
 G.forEach((g, gi) => {
   g.items.forEach(([t, d], k) => {
-    if(!uniq(t) || g.label.includes(t)) return;
+    if(!uniq(t) || g.label.includes(t) || t.includes(g.label.replace(/（.*?）/g, ""))) return;   // 「RAID5はどの分類？→RAID」のように名前で答えが分かるものは作らない
     const used = [], others = [];
     for(let j = 0; j < 3; j++){
       const h = fromOther(gi, k + j * 5, used, t);
