@@ -8,7 +8,7 @@ if(typeof MENU === "undefined" || typeof ROUTES === "undefined") return;
 
 /* 学習の段階：理解する → 覚える → 計算を身につける → 解く力をつける → 本番形式で確かめる → 見直す */
 const STAGES = [
-  {key:"plan", no:"0", title:"進め方を決める", when:"最初と、迷ったとき", items:["#road","#guide"]},
+  {key:"plan", no:"0", title:"進め方を決める", when:"最初と、迷ったとき", items:["#road","#badges","#guide"]},
   {key:"understand", no:"1", title:"読んで理解する", when:"初めて学ぶ分野。まず意味と理由をつかむ", items:["#notes","#why"]},
   {key:"remember", no:"2", title:"用語を覚える", when:"理解したあと、くり返して定着させる", items:["#terms","#glossary","#cards","#game","#body"]},
   {key:"calc", no:"3", title:"計算を身につける", when:"計算・表の読み取りは、覚えるより「解ける」ことが大事", items:["#calcbook","#formula","#drill"]},
@@ -20,6 +20,7 @@ const STAGES = [
 const ROLE = {
   "#road":"今の進み具合と、次にやることを示す",
   "#guide":"時間配分や解き方のコツを読む",
+  "#badges":"合格にどれだけ近いか（合格力）と称号・バッジ",
   "#notes":"分野ごとの要点を、短くまとめて読む",
   "#why":"技術が生まれた「理由」から理解する",
   "#terms":"用語を調べる・覚えた印をつける（辞書）",

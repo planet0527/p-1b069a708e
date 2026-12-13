@@ -172,7 +172,7 @@ function confetti(){
 /* ---------- レベル・XP・連続日数 ---------- */
 const TITLES = ["IT見習い","用語ハンター","計算ルーキー","過去問ファイター","合格チャレンジャー","合格ライン到達","科目Aマスター"];
 const level = () => Math.floor(S.xp / 100) + 1;
-const title = () => TITLES[Math.min(TITLES.length-1, Math.floor((level()-1)/2))];
+const title = () => (window.SCORE_TITLE ? SCORE_TITLE() : TITLES[Math.min(TITLES.length-1, Math.floor((level()-1)/2))]);   // 称号は合格力スコアで決まる（rank.js）
 function gainXP(n){
   const before = level();
   S.xp += n;
@@ -337,7 +337,7 @@ function trackScreen(route){
 }
 function previousScreen(){ return screenTrail[screenTrail.length-1] || "#home"; }
 function screenName(route){
-  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ"};
+  const names = {home:"ホーム",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
   const key = route.slice(1);
   return key.startsWith("lesson-") ? "レッスン" : key.startsWith("calcbook-") ? "計算・読み取りの項目" : names[key] || "ホーム";
 }
@@ -352,7 +352,7 @@ function render(){
   if(v.startsWith("lesson-")) fn = () => renderLesson(v.slice(7));
   if(v.startsWith("calcbook-") && ROUTES["calcbook-topic"]) fn = ROUTES["calcbook-topic"];
   if(!fn){ v = "home"; fn = renderHome; }
-  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search" || v === "play" || v === "road" || v === "patterns") ? "home" : (v === "formula" || v === "calcbook" || v.startsWith("calcbook-")) ? "drill" : v;
+  const tab = (v.startsWith("lesson-") || ["terms","glossary","why","marks","notes","cards","listen","body","weaksheet"].includes(v)) ? "lessons" : (v === "test" || v === "guide" || v === "mock" || v === "mock-result" || v === "practice" || v === "notebook" || v === "search" || v === "play" || v === "road" || v === "patterns" || v === "badges") ? "home" : (v === "formula" || v === "calcbook" || v.startsWith("calcbook-")) ? "drill" : v;
   document.querySelectorAll(".tabs button").forEach(b => { if(b.dataset.tab === tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   app.innerHTML = "";
   app.style.removeProperty("--sec");
@@ -477,6 +477,7 @@ function renderHome(){
 
   <section class="panel" aria-label="バッジ">
     <div class="row between"><h2>バッジ</h2><span class="small muted num">${Object.keys(S.badges).length} / ${BADGES.length}</span></div>
+    <button type="button" class="btn wide" data-go="#badges" onclick="go('#badges')">称号・合格力スコア・すべてのバッジを見る</button>
     <div class="badges">${BADGES.map(b=>`<div class="badge ${S.badges[b.id]?"on":""}" style="--m:${b.m}"><span class="b">${b.mark}</span>${b.name}</div>`).join("")}</div>
   </section>
 
