@@ -65,6 +65,75 @@ const CB_TABLE = [
   return {q:`ある小テスト（点数は10点刻み）の結果が次の表である。${kind}はいくつか。`, table:{head:["点数","人数"], rows:vals.map((v,i)=>[v+"点", cnt[i]+"人"])},
    ans:n(ans)+"点", wrongs:others.map(x => n(x)+"点"), steps};
  }},
+{id:"stackq", cat:"basic", name:"スタック・キューの操作をたどる", fig:"表",
+ expr:"スタック（LIFO）：最後に入れたものから出る／キュー（FIFO）：最初に入れたものから出る／操作を1行ずつ実行して、中身を書き出す",
+ why:"関数の呼出しや「元に戻す」はスタック、印刷の順番待ちはキュー。中身を左から書いて、出る側に印をつけると間違えない。",
+ trap:"スタックとキューで取り出す端を逆にする。",
+ gen({ri, pick}){
+  const kind = pick(["スタック","キュー"]), ops = [], log = []; let c = [], v = 1, outs = [];
+  for(let k = 0; k < 7; k++){
+    if(c.length < 2 || (k < 6 && ri(0, 2))){ ops.push(["入れる", v]); c.push(v); log.push(`${v}を入れる → [${c.join(",")}]`); v++; }
+    else { const o = kind === "スタック" ? c.pop() : c.shift(); outs.push(o); ops.push(["取り出す", "―"]); log.push(`取り出す → ${o}が出る → [${c.join(",")}]`); }
+  }
+  const last = kind === "スタック" ? c[c.length - 1] : c[0];
+  const alt = kind === "スタック" ? c[0] : c[c.length - 1];
+  const cand = [alt, ...c, ...outs, v].filter(x => x !== last && x !== undefined);
+  return {q:`空の${kind}に、次の表の操作を上から順に行った。この後に1回取り出すと、出てくる値はどれか。`, table:{head:["順番","操作","値"], rows:ops.map((o, i) => [i + 1, ...o])},
+   ans:String(last), wrongs:[...new Set(cand)].slice(0, 3).map(String), steps:[`${kind}は${kind === "スタック" ? "最後に入れたもの" : "最初に入れたもの"}から出る（中身は左が先に入れたもの）`, ...log, `次に出るのは ${last}`]};
+ }},
+{id:"treeorder", cat:"basic", name:"2分探索木を作って、なぞった順番を答える", fig:"図",
+ expr:"2分探索木：小さい値は左、大きい値は右へ入れる／先行順：自分→左→右　中間順：左→自分→右　後行順：左→右→自分／中間順でなぞると小さい順に並ぶ",
+ why:"値を入れる順番で木の形が決まる。なぞり方は「自分をいつ書くか」だけが違う。",
+ trap:"中間順と先行順を取り違える。2分探索木の中間順は必ず昇順になるので、検算に使える。",
+ gen({ri, pick, shuf}){
+  const vals = shuf([10,20,30,40,50,60,70,80,90]).slice(0, 6);
+  const root = {v:vals[0]}; const ins = (nd, x) => { const k = x < nd.v ? "l" : "r"; if(nd[k]) ins(nd[k], x); else nd[k] = {v:x}; };
+  vals.slice(1).forEach(x => ins(root, x));
+  const pre = n => n ? [n.v, ...pre(n.l), ...pre(n.r)] : [], ino = n => n ? [...ino(n.l), n.v, ...ino(n.r)] : [], post = n => n ? [...post(n.l), ...post(n.r), n.v] : [];
+  const W = {先行順:pre(root), 中間順:ino(root), 後行順:post(root)};
+  const kind = pick(["先行順","後行順"]), ans = W[kind].join(", ");
+  if(ans === vals.join(", ")) return CB_TABLE.find(x => x.id === "treeorder").gen({ri, pick, shuf});   // 入れた順と同じ答えは、計算しなくても当たるので作り直す
+  const shape = []; const walk = (nd, d, side) => { if(!nd) return; shape.push(`${"　".repeat(d)}${side}${nd.v}`); walk(nd.l, d + 1, "左："); walk(nd.r, d + 1, "右："); }; walk(root, 0, "根：");
+  const others = Object.entries(W).filter(([k]) => k !== kind).map(([, a]) => a.join(", "));
+  return {q:`空の2分探索木に ${vals.join(", ")} の順で値を入れた。この木を${kind}でなぞったときの順番はどれか。`,
+   ans, wrongs:[...others, vals.join(", "), W[kind].slice().reverse().join(", ")].filter(x => x !== ans),
+   steps:["小さい値は左、大きい値は右へ入れて木を作る", ...shape, `${kind}（${kind === "先行順" ? "自分→左→右" : "左→右→自分"}）でなぞる：${ans}`]};
+ }},
+{id:"hashpos", cat:"basic", name:"ハッシュ表の格納位置（衝突したら次へ）", fig:"表",
+ expr:"格納位置 ＝ キー mod 表の大きさ（割った余り）／その位置が使われていたら、1つ後ろの位置へ（最後まで行ったら先頭へ）",
+ why:"割り算の余りで置き場所を決めると、探すときも同じ計算で一発で見つかる。同じ位置になる（衝突する）ときの決まりが問われる。",
+ trap:"衝突したのに、そのまま同じ位置に上書きしてしまう。",
+ gen({ri, pick}){
+  const m = pick([7, 11]), keys = []; const T = Array(m).fill("");
+  const log = [];
+  let lastPos = -1;
+  while(keys.length < 5){
+    const k = ri(10, 99); if(keys.includes(k)) continue;
+    const h = k % m; let p = h; const tried = [];
+    while(T[p] !== ""){ tried.push(p); p = (p + 1) % m; }
+    keys.push(k); T[p] = String(k); lastPos = p;
+    log.push(`${k} mod ${m} ＝ ${h}${tried.length ? `（${tried.join("→")} は使用中）→ ${p}` : ` → ${p}`}`);
+  }
+  if(log[4].indexOf("使用中") < 0 && ri(0, 2)) return CB_TABLE.find(x => x.id === "hashpos").gen({ri, pick});
+  const last = keys[4], h = last % m;
+  return {q:`大きさ${m}（位置 0〜${m - 1}）のハッシュ表に、キーを「キー mod ${m}」の位置へ入れる。使われていたら1つ後ろへ（最後の次は0）。${keys.slice(0, 4).join(", ")} を入れた後、${last} はどの位置に入るか。`,
+   ans:"位置" + lastPos, wrongs:[h, (lastPos + 1) % m, Math.floor(last / m) % m, (h + m - 1) % m].filter(x => x !== lastPos).map(x => "位置" + x),
+   steps:[...log, `${last} は 位置${lastPos}`]};
+ }},
+{id:"parity2d", cat:"basic", name:"水平垂直パリティで誤りの位置を見つける", fig:"表",
+ expr:"偶数パリティ：各行・各列の1の数が偶数になるようにパリティビットを付ける／1の数が奇数になった行と列が交わるビットが誤り",
+ why:"行だけ、列だけでは「どの行か」「どの列か」しか分からない。両方を使うと交点で1ビットの誤りの位置まで分かり、訂正できる。",
+ trap:"パリティビットの行・列も含めて数えるのを忘れる。",
+ gen({ri}){
+  const D = Array.from({length:4}, () => Array.from({length:4}, () => ri(0, 1)));
+  const rp = D.map(row => row.reduce((a, b) => a + b, 0) % 2), cp = [0,1,2,3].map(j => D.reduce((a, row) => a + row[j], 0) % 2);
+  const er = ri(0, 3), ec = ri(0, 3); const R = D.map(row => row.slice()); R[er][ec] ^= 1;
+  const rows = R.map((row, i) => [`${i + 1}行目`, ...row, rp[i]]); rows.push(["パリティ", ...cp, "―"]);
+  const pos = (r, c) => `${r + 1}行目・${c + 1}列目`;
+  return {q:"4×4のデータに偶数パリティ（行と列）を付けて送ったところ、受信側で次のようになった。1ビットだけ誤っているとすると、その位置はどこか。", table:{head:["","1列","2列","3列","4列","行パリティ"], rows},
+   ans:pos(er, ec), wrongs:[pos(ec, er), pos(er, (ec + 1) % 4), pos((er + 1) % 4, ec), pos((er + 2) % 4, (ec + 2) % 4)].filter(x => x !== pos(er, ec)),
+   steps:[`各行の1の数（パリティを含む）が奇数になるのは ${er + 1}行目`, `各列の1の数（パリティを含む）が奇数になるのは ${ec + 1}列目`, `交わる ${pos(er, ec)} が誤り（値を反転すれば訂正できる）`]};
+ }},
 /* ===== コンピュータ ===== */
 {id:"pagerep", cat:"hw", name:"ページ置換え（FIFO・LRU）のページフォールト回数", fig:"表",
  expr:"FIFO：いちばん先に入ったページを追い出す／LRU：いちばん長く使われていないページを追い出す／ないページを参照したら1回（最初の読込みも数える）",
@@ -136,6 +205,18 @@ const CB_TABLE = [
    steps:[`稼働の合計 ${up.join("＋")} ＝ ${U}時間`, `停止の合計 ${dn.join("＋")} ＝ ${D}時間、故障 ${k}回`,
     ask === "MTBF" ? `MTBF ＝ ${U} ÷ ${k} ＝ ${n(mtbf)}時間` : ask === "MTTR" ? `MTTR ＝ ${D} ÷ ${k} ＝ ${n(mttr)}時間` : `稼働率 ＝ ${U} ÷（${U}＋${D}）≒ ${n(av)}`]};
  }},
+{id:"raidtbl", cat:"sys", name:"ディスク構成の表からRAIDの実効容量", fig:"表",
+ expr:"RAID0：全部使える（台数×容量）／RAID1：半分（2台で1台分）／RAID5：1台分がパリティ（(台数−1)×容量）／RAID6：2台分がパリティ（(台数−2)×容量）",
+ why:"冗長性（壊れても読める力）のために、どれだけの容量を使うかが方式ごとに決まっている。",
+ trap:"RAID5のパリティを特定の1台だと思う。実際は全ディスクに分散するが、容量としては1台分。",
+ gen({pick}){
+  const c = pick([1, 2, 4, 8]), lv = pick(["RAID0","RAID1","RAID5","RAID6"]), nn = lv === "RAID1" ? 2 : pick([4, 5, 6, 8]);
+  const cap = {RAID0:nn * c, RAID1:c, RAID5:(nn - 1) * c, RAID6:(nn - 2) * c};
+  const ans = cap[lv];
+  return {q:`次の表の構成でディスクアレイを作る。利用者がデータを保存できる容量は何Tバイトか。`, table:{head:["方式","ディスクの台数","1台の容量"], rows:[[lv, nn + "台", c + "Tバイト"]]},
+   ans:ans + "Tバイト", wrongs:[nn * c, (nn - 1) * c, (nn - 2) * c, nn * c / 2].filter(x => x !== ans && x > 0).map(x => x + "Tバイト"),
+   steps:[`${lv} は ${lv === "RAID0" ? "冗長性なし。全部使える" : lv === "RAID1" ? "同じ内容を2台に書く（ミラーリング）" : lv === "RAID5" ? "1台分の容量をパリティに使う" : "2台分の容量をパリティに使う"}`, `${ans}Tバイト`]};
+ }},
 /* ===== データベース ===== */
 {id:"sqlres", cat:"db", name:"SQLの結果を表から読み取る", fig:"表",
  expr:"WHERE：行を条件でしぼる（集計の前）／GROUP BY：同じ値ごとにまとめる　HAVING：まとめた後のグループをしぼる／COUNT(*)＝行数　AVG＝平均　DISTINCT＝重複を除く",
@@ -188,6 +269,31 @@ const CB_TABLE = [
    ans:ans + "行", wrongs:[inner, left, cs.length, cs.length * ords.length, inner + 1].filter(x => x !== ans).map(x => x + "行"),
    steps:[`顧客ごとの受注の数：${cs.map((c, i) => `${c[0]} ${per[i]}件`).join("、")}`, kind === "inner" ? `一致する組合せだけ数える：${per.filter(Boolean).join("＋")} ＝ ${inner}行` : `受注のない顧客（${none.join("・") || "なし"}）も1行ずつ残す`, ...(kind === "left" ? [`${per.map(k => Math.max(1, k)).join("＋")} ＝ ${left}行`] : [])]};
  }},
+{id:"sqlgroup", cat:"db", name:"SQLの集計（GROUP BY と SUM）を表から読む", fig:"表",
+ expr:"GROUP BY 列：その列の値が同じ行を1つのグループにまとめる／SUM(列)：グループごとの合計　ORDER BY … DESC：大きい順",
+ why:"「部署ごとの売上合計」のような集計は、まずグループに分けてから、グループごとに計算する。",
+ trap:"グループに分けずに、1行の値の大きさで比べてしまう。",
+ gen({ri, pick, shuf}){
+  const D = ["東京","大阪","名古屋","福岡"];
+  let rows, tot, best;
+  do { rows = Array.from({length:7}, (_, i) => [`T${i + 1}`, pick(D), ri(2, 20) * 10]); tot = D.map(d => rows.filter(x => x[1] === d).reduce((a, x) => a + x[2], 0)); best = Math.max(...tot); } while(tot.filter(x => x === best).length > 1 || D[tot.indexOf(best)] === rows.slice().sort((a, b) => b[2] - a[2])[0][1]);
+  const ans = D[tot.indexOf(best)];
+  return {q:"売上表が次のとおりのとき、SQL文 SELECT 支店, SUM(金額) FROM 売上 GROUP BY 支店 ORDER BY SUM(金額) DESC の結果の1行目の支店はどれか。", table:{head:["伝票","支店","金額(万円)"], rows},
+   ans, wrongs:D.filter(d => d !== ans), steps:[`支店ごとの合計：${D.map((d, i) => `${d} ${tot[i]}`).join("、")}`, `大きい順の1行目は ${ans}（1件の金額がいちばん大きい支店とは限らない）`]};
+ }},
+{id:"backup", cat:"db", name:"バックアップの表から、復旧に必要なものを選ぶ", fig:"表",
+ expr:"フル：全部を保存／差分：前回のフル以降に変わったもの全部（毎回大きくなる）→ 復旧は フル ＋ 最新の差分1つ／増分：前回のバックアップ以降に変わったものだけ → 復旧は フル ＋ それ以降の増分すべて",
+ why:"差分は毎回フルからの変化をまとめて持つので、最後の1つだけでよい。増分は前日からの変化しか持たないので、全部を順に重ねる。",
+ trap:"差分と増分を逆に覚える。「差分＝フルとの差」「増分＝前回から増えた分」。",
+ gen({pick}){
+  const kind = pick(["差分","増分"]), days = ["月","火","水","木","金","土"], k = pick([2, 3, 4, 5]), last = days[k - 1];
+  const ans = kind === "差分" ? `日曜のフルと、${last}曜の${kind}` : `日曜のフルと、月〜${last}曜の${kind}すべて`;
+  const all = [`日曜のフルと、${last}曜の${kind}`, `日曜のフルと、月〜${last}曜の${kind}すべて`, `${last}曜の${kind}だけ`, `日曜のフルだけ`];
+  return {q:`毎週日曜の夜にフルバックアップ、月〜土の夜に${kind}バックアップを取っている。${days[k]}曜の昼に障害が起きたとき、${last}曜の夜の状態に戻すのに必要なバックアップはどれか。`,
+   table:{head:["曜日","日","月","火","水","木","金","土"], rows:[["夜の作業","フル", ...days.map(() => kind)]]},
+   ans, wrongs:all.filter(x => x !== ans),
+   steps:[kind === "差分" ? "差分は「日曜のフルからの変化」を毎回まとめて持っている" : "増分は「前の夜からの変化」だけを持っている", kind === "差分" ? `だから フル ＋ 最新（${last}曜）の差分 だけでよい` : `だから フル に、月曜から${last}曜までの増分を順にすべて重ねる`]};
+ }},
 /* ===== ネットワーク ===== */
 {id:"route", cat:"nw", name:"ルーティングテーブルで転送先を決める", fig:"表",
  expr:"宛先IPアドレスに一致する行のうち、プレフィックス長（/の後ろの数）がいちばん長い行を使う（最長一致）／どれにも一致しなければ 0.0.0.0/0（デフォルトルート）",
@@ -200,6 +306,33 @@ const CB_TABLE = [
   const [ip, ans, why] = pick(cases);
   return {q:`ルータのルーティングテーブルが次のとおりのとき、宛先 ${ip} のパケットはどこへ転送されるか。`, table:{head:["宛先ネットワーク","転送先"], rows:tbl},
    ans, wrongs:["ルータA","ルータB","ルータC","ルータD"].filter(x => x !== ans), steps:[`宛先 ${ip} と各行を比べる`, why, `転送先は ${ans}`]};
+ }},
+{id:"samesubnet", cat:"nw", name:"IPアドレスとサブネットマスクから、同じネットワークを探す", fig:"表",
+ expr:"ネットワークアドレス ＝ IPアドレス AND サブネットマスク／/26 なら第4オクテットを64ずつ、/27 なら32ずつ、/28 なら16ずつに区切る／同じ区切りに入っていれば同じネットワーク",
+ why:"マスクの1の部分（ネットワーク部）が同じなら、ルータを通さずに直接通信できる。最後の数を区切りの大きさで割ると、どの区切りか分かる。",
+ trap:"第3オクテットまでだけ見て同じネットワークだと決めてしまう。/24 より長いマスクでは第4オクテットも見る。",
+ gen({ri, pick, shuf}){
+  const pl = pick([26, 27, 28]), size = 2 ** (32 - pl), mask = 256 - size, c = ri(1, 50);
+  const base = ri(0, 256 / size - 1) * size, me = base + ri(1, size - 2);
+  const same = base + ri(1, size - 2) === me ? base + 1 : base + ri(1, size - 2);
+  const other = () => { let b2; do { b2 = ri(0, 256 / size - 1) * size; } while(b2 === base); return b2 + ri(1, size - 2); };
+  const sameHost = same === me ? (me + 1 < base + size - 1 ? me + 1 : me - 1) : same;
+  const hosts = shuf([["PC-A", sameHost, true], ["PC-B", other(), false], ["PC-C", other(), false], ["PC-D", other(), false]]);
+  const ans = hosts.find(h => h[2]);
+  return {q:`IPアドレス 192.168.${c}.${me}、サブネットマスク 255.255.255.${mask}（/${pl}）の端末と、同じネットワークにある端末はどれか。`, table:{head:["端末","IPアドレス"], rows:hosts.map(h => [h[0], `192.168.${c}.${h[1]}`])},
+   ans:ans[0], wrongs:hosts.filter(h => !h[2]).map(h => h[0]),
+   steps:[`/${pl} は第4オクテットを${size}ずつに区切る`, `${me} は ${base}〜${base + size - 1} の区切り`, ...hosts.map(h => `${h[0]}：${h[1]} → ${Math.floor(h[1] / size) * size}〜${Math.floor(h[1] / size) * size + size - 1}${h[2] ? "（同じ）" : ""}`)]};
+ }},
+{id:"linetbl", cat:"nw", name:"通信量の表から回線利用率", fig:"表",
+ expr:"1秒あたりの通信量（ビット）＝ 件数 × 1件のサイズ（バイト）× 8 ÷ 秒数／回線利用率 ＝ 1秒あたりの通信量 ÷ 回線速度 × 100（%）",
+ why:"回線がどれだけ混んでいるかを、能力（回線速度）に対する使った量の割合で表す。表の行ごとに量を出して合計する。",
+ trap:"バイトをビットに直す（×8）のを忘れる。1時間＝3,600秒。",
+ gen({pick}){
+  const sp = pick([1, 2, 10]), K = [["受注データ", pick([1800, 3600, 7200]), pick([1, 2, 5])], ["問合せ", pick([3600, 7200]), pick([1, 2])], ["画像", pick([360, 720]), pick([10, 20, 50])]];
+  const bits = K.reduce((a, x) => a + x[1] * x[2] * 1000 * 8, 0) / 3600, use = r(bits / (sp * 1e6) * 100, 1);
+  return {q:`ある回線（${sp}Mビット/秒）で、1時間に次の表の通信を行う。この回線の利用率は何%か（1kバイト＝1,000バイト）。`, table:{head:["通信","1時間の件数","1件のサイズ(kバイト)"], rows:K},
+   ans:n(use) + "%", wrongs:[r(use / 8, 1), r(use * 8, 1), r(use * 3.6, 1)].filter(x => x !== use).map(x => n(x) + "%"),
+   steps:[`1時間の量：${K.map(x => `${x[1]}×${x[2]}k`).join("＋")} ＝ ${n(K.reduce((a, x) => a + x[1] * x[2], 0))}kバイト`, `ビットに直して1秒あたり：× 8,000 ÷ 3,600 ＝ ${n(r(bits, 0))}ビット/秒`, `÷ ${sp * 1e6 / 1e6}M × 100 ＝ ${n(use)}%`]};
  }},
 /* ===== 開発 ===== */
 {id:"dectbl", cat:"dev", name:"決定表（デシジョンテーブル）を読む", fig:"表",
@@ -217,6 +350,24 @@ const CB_TABLE = [
    table:{head:["","規則1","規則2","規則3","規則4"], rows:[["会員である",...cols.map(c=>c[0])],["注文が1万円以上",...cols.map(c=>c[1])],["― 送料無料にする",...act.map(a=>a[0])],["― 1割引きにする",...act.map(a=>a[1])]]},
    ans, wrongs:["送料無料と1割引きの両方","送料無料だけ","1割引きだけ","どちらも行わない"].filter(x => x !== ans),
    steps:[`条件を Y/N にする：会員 ${isM ? "Y" : "N"}、1万円以上 ${big ? "Y" : "N"}`, `両方が合うのは 規則${ci + 1}`, `規則${ci + 1} の X：${ans}`]};
+ }},
+{id:"crud", cat:"dev", name:"CRUDマトリクスを読む", fig:"表",
+ expr:"行＝処理（機能）、列＝データ／C：作成　R：参照　U：更新　D：削除／列を縦に見ると「そのデータを誰が作り・使い・消すか」が分かる",
+ why:"どのデータが作られずに使われていないか、消す処理がないか（不要データがたまる）など、設計のもれを見つけるのに使う。",
+ trap:"行と列を逆に読む。データについて聞かれたら、そのデータの列を縦に見る。",
+ gen({pick, shuf}){
+  const P = ["受注登録","出荷指示","請求処理","顧客管理"], Dt = ["顧客","受注","出荷","請求"];
+  const M = {
+    受注登録:{顧客:"R", 受注:"C", 出荷:"", 請求:""},
+    出荷指示:{顧客:"R", 受注:"RU", 出荷:"C", 請求:""},
+    請求処理:{顧客:"R", 受注:"R", 出荷:"R", 請求:"CU"},
+    顧客管理:{顧客:"CRUD", 受注:"", 出荷:"", 請求:""}
+  };
+  const qs = [["受注データを更新（U）する処理はどれか。","出荷指示"],["出荷データを作成（C）する処理はどれか。","出荷指示"],["請求データを作成（C）する処理はどれか。","請求処理"],["顧客データを削除（D）できる処理はどれか。","顧客管理"],["受注データを作成（C）する処理はどれか。","受注登録"]];
+  const [qq, ans] = pick(qs), col = qq.match(/^(.+?)データ/)[1], letter = qq.match(/（(.)）/)[1];
+  return {q:`次のCRUDマトリクスで、${qq}`, table:{head:["処理＼データ", ...Dt], rows:P.map(p => [p, ...Dt.map(d => M[p][d] || "−")])},
+   ans, wrongs:P.filter(p => p !== ans),
+   steps:[`「${col}」の列を縦に見る`, `${letter} が入っている行：${P.filter(p => (M[p][col] || "").includes(letter)).join("・")}`]};
  }},
 /* ===== マネジメント ===== */
 {id:"arrow", cat:"mgmt", name:"作業の表からクリティカルパス（最短の全体日数）", fig:"表",
@@ -257,6 +408,30 @@ const CB_TABLE = [
   return {q:`ある機能の数と重みが次の表のとおりで、補正係数が${adj}のとき、ファンクションポイントはいくつか。`, table:{head:["機能の種類","個数","重み"], rows:K},
    ans:n(ans), wrongs:[raw === ans ? r(raw * 1.1, 1) : raw, cnt, r(cnt * 6, 1)].map(n),
    steps:[K.map(x => `${x[1]}×${x[2]}`).join(" ＋ ") + ` ＝ ${raw}`, ...(adj !== 1 ? [`補正係数を掛ける：${raw} × ${adj} ＝ ${n(ans)}`] : ["補正係数は1なのでそのまま"])]};
+ }},
+{id:"ganttprog", cat:"mgmt", name:"進捗の表から全体の進捗率", fig:"表",
+ expr:"全体の進捗率 ＝（各作業の工数 × 進捗率）の合計 ÷ 工数の合計",
+ why:"大きな作業と小さな作業が同じ「50%」でも、終わった仕事の量は違う。工数で重みをつけて平均する。",
+ trap:"進捗率をそのまま平均してしまう（工数の重みを考えていない）。",
+ gen({ri, pick}){
+  const T = ["要件定義","設計","製造","テスト"].map(k => [k, ri(2, 12) * 5, pick([0, 20, 40, 50, 60, 80, 100])]);
+  const tot = T.reduce((a, x) => a + x[1], 0), done = T.reduce((a, x) => a + x[1] * x[2] / 100, 0), ans = r(done / tot * 100, 1), avg = r(T.reduce((a, x) => a + x[2], 0) / 4, 1);
+  return {q:"プロジェクトの作業ごとの工数と進捗率が次の表のとき、全体の進捗率は何%か（工数で重みをつける）。", table:{head:["作業","工数(人日)","進捗率(%)"], rows:T},
+   ans:n(ans) + "%", wrongs:[avg, r(done, 1), r(100 - ans, 1)].filter(x => x !== ans).map(x => n(x) + "%"),
+   steps:[`終わった工数：${T.map(x => `${x[1]}×${x[2] / 100}`).join("＋")} ＝ ${n(r(done, 1))}人日`, `工数の合計：${tot}人日`, `${n(r(done, 1))} ÷ ${tot} × 100 ＝ ${n(ans)}%`]};
+ }},
+{id:"pareto", cat:"mgmt", name:"不良の表からパレート図の累積比率", fig:"表",
+ expr:"件数の多い順に並べる → 上から足した件数 ÷ 全体 × 100 ＝ 累積比率（%）／累積比率が高くなる上位の項目から対策すると効果が大きい",
+ why:"少数の原因が大部分の不良を占めることが多い（パレートの法則）。上位から順に累積すると、どこまで対策すればよいかが分かる。",
+ trap:"多い順に並べ替えずに表の順番のまま累積する。",
+ gen({ri, pick, shuf}){
+  let rows, tot, s2, k;
+  do { rows = shuf(["寸法不良","キズ","汚れ","変形","異物","その他"]).map(x => [x, ri(1, 30) * 2]); tot = rows.reduce((a, x) => a + x[1], 0); } while(new Set(rows.map(x => x[1])).size < 6);
+  const sorted = rows.slice().sort((a, b) => b[1] - a[1]); k = pick([2, 3]);
+  s2 = sorted.slice(0, k).reduce((a, x) => a + x[1], 0); const ans = r(s2 / tot * 100, 1);
+  return {q:`製品の不良の原因と件数が次の表のとき、パレート図で件数の多い上位${k}項目の累積比率は何%か。`, table:{head:["原因","件数"], rows},
+   ans:n(ans) + "%", wrongs:[r(rows.slice(0, k).reduce((a, x) => a + x[1], 0) / tot * 100, 1), r(sorted[0][1] / tot * 100, 1), r(sorted.slice(0, k + 1).reduce((a, x) => a + x[1], 0) / tot * 100, 1)].filter(x => x !== ans).map(x => n(x) + "%"),
+   steps:[`多い順：${sorted.map(x => `${x[0]} ${x[1]}`).join("、")}（合計 ${tot}）`, `上位${k}項目の合計 ${s2}`, `${s2} ÷ ${tot} × 100 ＝ ${n(ans)}%`]};
  }},
 /* ===== ストラテジ ===== */
 {id:"pltbl", cat:"st", name:"損益計算書の表から利益を求める", fig:"表",
@@ -300,6 +475,47 @@ const CB_TABLE = [
   return {q:"ある製品の今期の実績が次の表のとおりのとき、損益分岐点売上高は何百万円か。", table:{head:["項目","金額（百万円）"], rows:[["売上高",S],["変動費",V],["固定費",F]]},
    ans:n(bep), wrongs:[r(F / vr, 1), r(F + V, 1), r(S - V, 1), r(F / (1 - vr) + 10, 1)].filter(x => x !== bep).map(n),
    steps:[`変動費率 ＝ ${V} ÷ ${S} ＝ ${vr}`, `1 − ${vr} ＝ ${r(1 - vr)}`, `${F} ÷ ${r(1 - vr)} ＝ ${n(bep)}`]};
+ }},
+{id:"salesmix", cat:"st", name:"複数の製品の表から営業利益", fig:"表",
+ expr:"製品ごとの限界利益 ＝（単価 − 1個の変動費）× 販売数量／営業利益 ＝ 限界利益の合計 − 固定費",
+ why:"変動費は作った数に比例し、固定費は数に関係なくかかる。製品ごとに「売るほど増える利益」を出してから、固定費を引く。",
+ trap:"固定費を製品ごとに引いてしまう。固定費は会社全体で1回だけ引く。",
+ gen({ri, pick}){
+  const P = ["製品X","製品Y","製品Z"].map(k => { const pr = ri(5, 20) * 100, vc = ri(2, Math.floor(pr / 100) - 1) * 100; return [k, ri(1, 10) * 100, pr, vc]; });
+  const cm = P.reduce((a, x) => a + (x[2] - x[3]) * x[1], 0) / 10000, F = ri(5, Math.max(6, Math.floor(cm / 10) - 1)) * 10, ans = r(cm - F, 1);
+  const sales = P.reduce((a, x) => a + x[2] * x[1], 0) / 10000;
+  return {q:`3つの製品の販売数量・単価・1個あたりの変動費が次の表で、固定費が${F}万円のとき、営業利益は何万円か。`, table:{head:["製品","販売数量(個)","単価(円)","1個の変動費(円)"], rows:P},
+   ans:n(ans), wrongs:[r(cm, 1), r(sales - F, 1), r(cm - F * 3, 1)].filter(x => x !== ans).map(n),
+   steps:[...P.map(x => `${x[0]}：（${x[2]} − ${x[3]}）× ${x[1]} ＝ ${n((x[2] - x[3]) * x[1])}円`), `限界利益の合計 ${n(r(cm, 1))}万円`, `− 固定費 ${F}万円 ＝ ${n(ans)}万円`]};
+ }},
+{id:"npvtbl", cat:"st", name:"現価係数の表から投資案を比べる（正味現在価値）", fig:"表",
+ expr:"各年の現在価値 ＝ その年の回収額 × 現価係数／正味現在価値（NPV）＝ 現在価値の合計 − 投資額／NPV が大きい案ほど有利",
+ why:"将来のお金は、今のお金より価値が低い（利息の分）。現価係数を掛けて「今の価値」にそろえてから比べる。",
+ trap:"回収額をそのまま足して比べてしまう（時間の価値を考えていない）。",
+ gen({ri, pick}){
+  const f = [0.95, 0.91, 0.86];
+  for(let t = 0; t < 300; t++){
+    const P = ["案A","案B","案C","案D"].map(k => [k, ri(20, 30) * 10, ri(5, 15) * 10, ri(5, 15) * 10, ri(5, 15) * 10]);
+    const npv = P.map(x => r(x[2] * f[0] + x[3] * f[1] + x[4] * f[2] - x[1], 1)), raw = P.map(x => x[2] + x[3] + x[4] - x[1]);
+    const b = Math.max(...npv); if(npv.filter(v => v === b).length > 1) continue;
+    const bi = npv.indexOf(b), ri2 = raw.indexOf(Math.max(...raw)); if(bi === ri2 || raw.filter(v => v === raw[ri2]).length > 1) continue;
+    return {q:"4つの投資案の投資額と毎年の回収額が次の表のとき、現価係数（1年目0.95、2年目0.91、3年目0.86）を使って正味現在価値が最も大きい案はどれか。", table:{head:["案","投資額","1年目","2年目","3年目"], rows:P},
+     ans:P[bi][0], wrongs:P.filter((x, i) => i !== bi).map(x => x[0]),
+     steps:[...P.map((x, i) => `${x[0]}：${x[2]}×0.95＋${x[3]}×0.91＋${x[4]}×0.86 − ${x[1]} ＝ ${n(npv[i])}`), `いちばん大きいのは ${P[bi][0]}（回収額を単純に足すと ${P[ri2][0]} が大きく見える）`]};
+  }
+  return CB_TABLE.find(x => x.id === "npvtbl").gen({ri, pick});
+ }},
+{id:"paybacktbl", cat:"st", name:"回収額の表から回収期間", fig:"表",
+ expr:"毎年の回収額を足していき、投資額に届く年を探す／途中で届く年は、残り ÷ その年の回収額 で端数を出す",
+ why:"投資したお金を何年で取り戻せるか。短いほど安全な投資とみなす（ただし回収後の利益は考えない）。",
+ trap:"毎年の回収額の平均で割ってしまう。毎年の額が違うときは、順に足していく。",
+ gen({ri}){
+  const cf = [ri(5, 15) * 10, ri(8, 20) * 10, ri(10, 25) * 10, ri(10, 25) * 10];
+  const c2 = cf[0] + cf[1], inv = c2 + Math.round(cf[2] * [0.2, 0.4, 0.5, 0.6, 0.8][ri(0, 4)]);
+  const ans = r(2 + (inv - c2) / cf[2], 1), avg = r(inv / ((cf[0] + cf[1] + cf[2] + cf[3]) / 4), 1);
+  return {q:`投資額${inv}万円の案で、毎年の回収額が次の表のとき、回収期間は何年か（1年の途中は月割りで均等に回収するものとする）。`, table:{head:["年","1年目","2年目","3年目","4年目"], rows:[["回収額(万円)", ...cf]]},
+   ans:n(ans) + "年", wrongs:[avg, 3, r(ans + 0.5, 1)].filter(x => x !== ans).map(x => n(x) + "年"),
+   steps:[`2年目までの合計：${cf[0]}＋${cf[1]} ＝ ${c2}`, `残り ${inv} − ${c2} ＝ ${inv - c2}`, `3年目の途中：${inv - c2} ÷ ${cf[2]} ＝ ${n(r((inv - c2) / cf[2], 1))}年`, `2 ＋ ${n(r((inv - c2) / cf[2], 1))} ＝ ${n(ans)}年`]};
  }},
 {id:"payoff", cat:"st", name:"利得表から戦略を選ぶ（マクシミン・マクシマックス・期待値）", fig:"表",
  expr:"マクシミン：各戦略の最悪の値を比べ、いちばん大きい戦略（慎重）／マクシマックス：各戦略の最良の値を比べ、いちばん大きい戦略（楽観）／期待値：（値×確率）の合計が最大の戦略",

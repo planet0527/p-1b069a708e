@@ -46,6 +46,15 @@ const SIMILAR = [
   {title:"読んで理解する", rows:[["#notes","分野の要点をつかむ","分野ごとの要点を短く"],["#why","なぜその技術があるのか知りたい","困りごと→解決→弱点の流れで理解"]]},
   {title:"見直す", rows:[["#review","毎日の復習","間違えた問題が、間をあけて自動で出る"],["#notebook","間違えた問題をまとめて見る","間違えた問題の一覧と解き直し"],["#marks","自信のないものを見直す","自分で付けた理解度（また見たい など）から"]]}
 ];
+/* 目的から選ぶ：やりたいこと → おすすめの順番 */
+const PURPOSE = [
+  {k:"first", label:"初めて勉強する", note:"全体の流れをつかんでから、分野ごとに順番に読む。", route:[["#road","今の位置と次にやることを確認"],["#lessons","ステージ1から順にカードを読む"],["#notes","読んだ分野の要点を見直す"]]},
+  {k:"words", label:"用語を覚えたい", note:"意味を理解 → くり返し → 仕分けで確認、の順が定着しやすい。", route:[["#why","なぜその技術があるかを読む"],["#cards","単語カードでくり返す"],["#game","仕分けゲームで分類を確かめる"]]},
+  {k:"calc", label:"計算が苦手", note:"式を覚えるより、例題で解き方を見てから自分で解くのが近道。", route:[["#calcbook","公式→例題→自分で解くを1つずつ"],["#drill","クリアした計算を速く解く"],["#formula","忘れた式はここで引く"]]},
+  {k:"solve", label:"問題を解きたい", note:"まず問い方の型を知ってから、数をこなす。", route:[["#patterns","よく出る問い方の型とコツ"],["#practice","分野と答え方を選んで10問"],["#notebook","間違えた問題を解き直す"]]},
+  {k:"exam", label:"試験が近い", note:"本番形式で時間配分を確かめ、間違えたところだけを詰める。", route:[["#mock","60問・90分の模擬試験"],["#notebook","間違えた問題を解き直す"],["#marks","「また見たい」を見直す"]]},
+  {k:"short", label:"5分だけ", note:"短い時間なら、1つだけ選んでサッと。", route:[["#review","今日の復習（自動で出る）"],["#cards","単語カードを数枚"],["#test","10問の小テスト"]]}
+];
 const byGo = go => MENU.find(m => m.go === go);
 const titleOf = go => byGo(go)?.title || ({"#review":"復習ボックス","#lessons":"レッスン"})[go] || go;
 
@@ -70,11 +79,37 @@ tileGrid = function(items){
   });
   const rest = MENU.filter(m => !used.has(m.go));
   if(rest.length){ const sec = document.createElement("section"); sec.className = "mg-stage"; sec.innerHTML = `<div class="mg-head"><span class="mg-no">＋</span><div><b>そのほか</b></div></div>`; sec.appendChild(baseTileGrid(rest)); wrap.appendChild(sec); }
+  /* 段階ごとに折りたためるように（状態は覚えておく） */
+  const closed = (S.ui ||= {}).mgClosed ||= {};
+  wrap.querySelectorAll(".mg-stage").forEach((sec, i) => {
+    const key = (STAGES[i] || {}).key || "rest", head = sec.querySelector(".mg-head"), grid = sec.querySelector(".tiles");
+    head.setAttribute("role", "button"); head.tabIndex = 0;
+    const sync = () => { const c = !!closed[key]; grid.hidden = c; head.setAttribute("aria-expanded", String(!c)); head.dataset.open = c ? "▸" : "▾"; };
+    const tog = () => { closed[key] = !closed[key]; save(); sync(); };
+    head.onclick = tog; head.onkeydown = ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); tog(); } };
+    sync();
+  });
+  /* 目的から選ぶ */
+  const pick = document.createElement("div");
+  pick.className = "mg-purpose";
+  pick.innerHTML = `<p class="mg-ph"><b>今日は何をする？</b><span class="small muted">目的を選ぶと、おすすめの順番が出ます</span></p><div class="mg-pchips">${PURPOSE.map(x => `<button type="button" class="chip" data-p="${x.k}" aria-pressed="false">${x.label}</button>`).join("")}</div><div class="mg-route" hidden></div>`;
+  const box = pick.querySelector(".mg-route");
+  pick.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+    const on = b.getAttribute("aria-pressed") === "true";
+    pick.querySelectorAll("[data-p]").forEach(x => x.setAttribute("aria-pressed", "false"));
+    if(on){ box.hidden = true; return; }
+    b.setAttribute("aria-pressed", "true");
+    const x = PURPOSE.find(y => y.k === b.dataset.p);
+    box.hidden = false;
+    box.innerHTML = `<p class="small">${esc(x.note)}</p><ol>${x.route.map(([g, what], i) => `<li><button type="button" class="mg-step" data-go="${g}"><span class="mg-sn">${i + 1}</span><span><b>${esc(titleOf(g))}</b><span class="small muted">${esc(what)}</span></span><span class="mg-go">→</span></button></li>`).join("")}</ol>`;
+    box.querySelectorAll("[data-go]").forEach(y => y.onclick = () => go(y.dataset.go));
+  });
   const cmp = document.createElement("details");
   cmp.className = "mg-cmp";
   cmp.innerHTML = `<summary>似ている機能、どれを使う？</summary>${SIMILAR.map(s => `<h4>${s.title}</h4><div class="mg-rows">${s.rows.map(([go, when, what]) => `<button type="button" class="mg-row" data-go="${go}"><b>${esc(titleOf(go))}</b><span class="mg-when">${esc(when)}</span><span class="small muted">${esc(what)}</span></button>`).join("")}</div>`).join("")}`;
   cmp.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   wrap.prepend(cmp);
+  wrap.prepend(pick);
   return wrap;
 };
 
