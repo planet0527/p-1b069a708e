@@ -58,7 +58,7 @@ const cnt = {
   review:() => S.reviewOk || 0,
   drill:() => S.drillOk || 0
 };
-const TIER = {1:["銅","#b87333"], 2:["銀","#8a96a8"], 3:["金","#d4a017"]};
+const TIER = {1:["銅","#8f5426"], 2:["銀","#5f6b7d"], 3:["金","#9a6b00"]};   // 白い文字が読める濃さにしている
 const NEW = [
   /* 継続 */
   {id:"streak7", cat:"継続", tier:2, mark:"7日", name:"7日連続", need:7, cur:cnt.streak, how:"7日続けて勉強する"},

@@ -5,21 +5,21 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="基本情報技術者試験・科目Aの勉強アプリ。図解レッスン、数字が毎回変わる計算ドリル、用語ずかん326語、問題約300問、1分仕分けゲーム。スマホで無料・登録不要。">
+<meta name="description" content="基本情報技術者試験・科目Aの勉強アプリ。問題5,900問以上、用語ずかん530語、計算・表の読み取り118種類を「公式→例題→自分で解く」で。模擬試験・合格力スコア・間違いの自動復習つき。スマホで無料・登録不要。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="科目A 見て解いて覚える">
 <meta property="og:title" content="基本情報 科目A 見て解いて覚える">
-<meta property="og:description" content="基本情報技術者試験・科目Aの勉強アプリ。図解レッスン、数字が毎回変わる計算ドリル、用語ずかん326語、問題約300問、1分仕分けゲーム。スマホで無料・登録不要。">
+<meta property="og:description" content="基本情報技術者試験・科目Aの勉強アプリ。問題5,900問以上、用語ずかん530語、計算・表の読み取り118種類を「公式→例題→自分で解く」で。模擬試験・合格力スコア・間違いの自動復習つき。スマホで無料・登録不要。">
 <meta property="og:url" content="https://planet0527.github.io/p-1b069a708e/">
-<meta property="og:image" content="https://planet0527.github.io/p-1b069a708e/og-image.png">
+<meta property="og:image" content="https://planet0527.github.io/p-1b069a708e/og-image-2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="基本情報技術者試験 科目A 見て解いて覚える。図解レッスン・計算ドリル・用語ずかん・問題演習">
+<meta property="og:image:alt" content="基本情報技術者試験 科目A 見て解いて覚える。問題5,900問以上・用語ずかん530語・計算と表の読み取り118種類・模擬試験">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="基本情報 科目A 見て解いて覚える">
-<meta name="twitter:description" content="基本情報技術者試験・科目Aの勉強アプリ。図解レッスン、数字が毎回変わる計算ドリル、用語ずかん326語、問題約300問、1分仕分けゲーム。スマホで無料・登録不要。">
-<meta name="twitter:image" content="https://planet0527.github.io/p-1b069a708e/og-image.png">
+<meta name="twitter:description" content="基本情報技術者試験・科目Aの勉強アプリ。問題5,900問以上、用語ずかん530語、計算・表の読み取り118種類を「公式→例題→自分で解く」で。模擬試験・合格力スコア・間違いの自動復習つき。スマホで無料・登録不要。">
+<meta name="twitter:image" content="https://planet0527.github.io/p-1b069a708e/og-image-2.png">
 <meta name="theme-color" content="#2b59c3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1301,6 +1301,104 @@ body.tools-on .formula-fab{display:none!important}
 .rk-info b{font-size:14px}
 .rk-pb{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}.rk-pb i{display:block;height:100%;background:var(--m)}
 @media (prefers-color-scheme:dark){.rk-ladder li.now{background:#3f2f0a}}
+
+/* ===== 見やすさの修正（テーマ・テーマカラーを変えても読めるように） ===== */
+/* ライト：色の文字が薄かったものを少し濃く（白地で4.5:1以上） */
+:root{--good:#12704b;--calc:#a8500f;--bad:#b42323}
+:root[data-accent="green"]{--accent:#12704b}
+:root[data-accent="orange"]{--accent:#a8500f}
+.stars{color:#a16207}
+.tcat{background:var(--c,var(--accent))}
+.catbtn{color:color-mix(in srgb,var(--c) 78%,#000)}
+.catbtn[aria-pressed="true"]{color:#fff;background:color-mix(in srgb,var(--c) 85%,#000)}
+.tkey .klbl,.nb-row .ic,.node .in,.sec .ic{background:color-mix(in srgb,var(--c) 82%,#000)}
+.node.lock .in{background:var(--card);color:color-mix(in srgb,var(--c) 78%,#000)}
+/* 新しい画面の部品：決まった明るい色をやめ、テーマの色を使う */
+.cb-flow li,.cb-ex,.cb-table tbody th{background:color-mix(in srgb,var(--accent) 7%,var(--card));color:var(--ink)}
+.cb-table{background:var(--card)}
+.cb-table th,.cb-table td{border-color:var(--line);color:var(--ink)}
+.cb-table thead th{background:color-mix(in srgb,var(--calc) 18%,var(--card));color:var(--ink)}
+.mg-chip,.mg-step,.mg-row{background:color-mix(in srgb,var(--accent) 6%,var(--card));color:var(--ink)}
+.mg-no{background:var(--ink);color:var(--card)}
+.mg-sn,.cb-no{color:#fff}
+.mg-sn{background:color-mix(in srgb,var(--accent) 85%,#000)}
+.mg-rec .mg-sn{background:var(--good)}
+.mg-strip{border-left-color:var(--accent)}
+.mg-how summary,.rk-how summary{color:var(--accent)}
+.mg-next{border-color:var(--good)}.mg-next b{color:var(--good)}
+.mg-purpose{border-color:var(--accent)}.mg-rec{border-color:var(--good)}
+.ex-row.ng{border-color:color-mix(in srgb,var(--bad) 50%,var(--card))}.ex-row.ng b{color:var(--bad)}
+.ex-row.ok{border-color:color-mix(in srgb,var(--good) 50%,var(--card))}.ex-row.ok b{color:var(--good)}
+.ex-point{background:color-mix(in srgb,var(--mark) 28%,var(--card));color:var(--ink)}
+.rk-ladder li.now{background:color-mix(in srgb,#a16207 16%,var(--card));border-color:#a16207;color:var(--ink)}
+.rk-title b{color:#a16207}
+.rk-line{border-left-color:var(--bad)}.rk-line small{color:var(--bad)}
+.rk-mark{background:var(--line);color:var(--muted)}
+.rk-b.on .rk-mark{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.pt-trap b{color:var(--bad)}.pt-freq{color:var(--calc)}
+.fm-trap b{color:var(--bad)}
+.cb-fig.c{background:#0b5f75}.cb-fig.t{background:#92400e}
+.cb-st.ok{color:var(--good)}.cb-st.go{color:var(--calc)}.cb-st.weak{color:var(--bad)}
+.cb-due{border-color:#6d28d9;color:#6d28d9}.cb-st.due{color:#6d28d9}
+.qrel-c{border-color:var(--calc)!important;color:var(--calc)}
+.why-in summary{color:#b03a0b}.cmp-in summary{color:#6d28d9}
+.tile-badge{background:var(--bad);color:#fff}
+/* ダーク：明るい色の文字に */
+:root[data-theme="dark"] .stars{color:#fbbf24}
+:root[data-theme="dark"] .catbtn{color:color-mix(in srgb,var(--c) 55%,#fff)}
+:root[data-theme="dark"] .catbtn[aria-pressed="true"]{color:var(--paper);background:color-mix(in srgb,var(--c) 55%,#fff)}
+:root[data-theme="dark"] .node.lock .in{color:color-mix(in srgb,var(--c) 55%,#fff)}
+:root[data-theme="dark"] .mission .m.done .chk{color:#0b1a12}
+:root[data-theme="dark"] .tile-badge{color:#2a0b08}
+:root[data-theme="dark"] .rk-title b{color:#fbbf24}
+:root[data-theme="dark"] .rk-ladder li.now{border-color:#fbbf24}
+:root[data-theme="dark"] .cb-due,:root[data-theme="dark"] .cb-st.due{color:#c4b5fd;border-color:#c4b5fd}
+:root[data-theme="dark"] .why-in summary{color:#fdba74}
+:root[data-theme="dark"] .cmp-in summary,:root[data-theme="dark"] .qrel-d{color:#c4b5fd}
+:root[data-theme="dark"] .dp-row.hit{border-color:#a78bfa}
+:root[data-theme="dark"] .cb-fig.c{background:#0e7490}
+:root[data-theme="dark"] .cb-fig.t{background:#b45309}
+:root[data-theme="dark"] .ex-point{color:var(--ink)}
+@media (prefers-color-scheme: dark){
+:root:not([data-theme="light"]) .stars{color:#fbbf24}
+:root:not([data-theme="light"]) .catbtn{color:color-mix(in srgb,var(--c) 55%,#fff)}
+:root:not([data-theme="light"]) .catbtn[aria-pressed="true"]{color:var(--paper);background:color-mix(in srgb,var(--c) 55%,#fff)}
+:root:not([data-theme="light"]) .node.lock .in{color:color-mix(in srgb,var(--c) 55%,#fff)}
+:root:not([data-theme="light"]) .mission .m.done .chk{color:#0b1a12}
+:root:not([data-theme="light"]) .tile-badge{color:#2a0b08}
+:root:not([data-theme="light"]) .rk-title b{color:#fbbf24}
+:root:not([data-theme="light"]) .rk-ladder li.now{border-color:#fbbf24}
+:root:not([data-theme="light"]) .cb-due,:root:not([data-theme="light"]) .cb-st.due{color:#c4b5fd;border-color:#c4b5fd}
+:root:not([data-theme="light"]) .why-in summary{color:#fdba74}
+:root:not([data-theme="light"]) .cmp-in summary,:root:not([data-theme="light"]) .qrel-d{color:#c4b5fd}
+:root:not([data-theme="light"]) .dp-row.hit{border-color:#a78bfa}
+:root:not([data-theme="light"]) .cb-fig.c{background:#0e7490}
+:root:not([data-theme="light"]) .cb-fig.t{background:#b45309}
+:root:not([data-theme="light"]) .ex-point{color:var(--ink)}
+}
+
+/* 見やすさの修正（2回目） */
+.tcat{background:color-mix(in srgb,var(--c,var(--accent)) 78%,#000)}
+.tkey .klbl{background:color-mix(in srgb,var(--c) 70%,#000)}
+.tile-ic{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.rk-mark{color:color-mix(in srgb,var(--muted) 60%,var(--ink))}
+:root[data-accent="pink"]{--accent:#a82a66}
+:root[data-theme="dark"] .mg-rec .mg-sn,:root[data-theme="dark"] .cardslink .ic,:root[data-theme="dark"] .practicelink .ic{color:#0b1a12}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mg-rec .mg-sn,:root:not([data-theme="light"]) .cardslink .ic,:root:not([data-theme="light"]) .practicelink .ic{color:#0b1a12}}
+
+/* 見やすさの修正（3回目） */
+:root[data-theme="dark"] .chipbtn.qrel-d{color:#c4b5fd!important;border-color:#8b5cf6!important}
+:root[data-theme="dark"] .mg-sn{background:color-mix(in srgb,var(--accent) 45%,#000)}
+:root[data-theme="dark"] .tcat{background:color-mix(in srgb,var(--c,var(--accent)) 55%,#000)}
+@media (prefers-color-scheme: dark){
+:root:not([data-theme="light"]) .chipbtn.qrel-d{color:#c4b5fd!important;border-color:#8b5cf6!important}
+:root:not([data-theme="light"]) .mg-sn{background:color-mix(in srgb,var(--accent) 45%,#000)}
+:root:not([data-theme="light"]) .tcat{background:color-mix(in srgb,var(--c,var(--accent)) 55%,#000)}
+}
+
+:root[data-theme="dark"] .mg-rec .mg-sn{background:var(--good);color:#0b1a12}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mg-rec .mg-sn{background:var(--good);color:#0b1a12}}
+.tile-ic{font-weight:700}
 </style>
 </head>
 <body>
@@ -1316,65 +1414,65 @@ body.tools-on .formula-fab{display:none!important}
   </div>
 </nav>
 
-<script src="data.js?v=146"></script>
-<script src="visuals.js?v=146"></script>
-<script src="glossary.js?v=146"></script>
-<script src="terms.js?v=146"></script>
-<script src="terms2.js?v=146"></script>
-<script src="terms3.js?v=146"></script>
-<script src="terms4.js?v=146"></script>
-<script src="terms5.js?v=146"></script>
-<script src="dbterms.js?v=146"></script>
-<script src="easy.js?v=146"></script>
-<script src="usage.js?v=146"></script>
-<script src="lessons2.js?v=146"></script>
-<script src="motion.js?v=146"></script>
-<script src="motion2.js?v=146"></script>
-<script src="motion3.js?v=146"></script>
-<script src="motion4.js?v=146"></script>
-<script src="motion5.js?v=146"></script>
-<script src="motion6.js?v=146"></script>
-<script src="motion7.js?v=146"></script>
-<script src="guide.js?v=146"></script>
-<script src="questions.js?v=146"></script>
-<script src="distinguish.js?v=146"></script>
-<script src="qtypes.js?v=146"></script>
-<script src="qtypes2.js?v=146"></script>
-<script src="qtypes3.js?v=146"></script>
-<script src="whynotes.js?v=146"></script>
-<script src="balance.js?v=146"></script>
-<script src="app.js?v=146"></script>
-<script src="extras.js?v=146"></script>
-<script src="learn.js?v=146"></script>
-<script src="layout.js?v=146"></script>
-<script src="reference.js?v=146"></script>
-<script src="polish.js?v=146"></script>
-<script src="learn2.js?v=146"></script>
-<script src="polish2.js?v=146"></script>
-<script src="motivation.js?v=146"></script>
-<script src="beginner.js?v=146"></script>
-<script src="firststeps.js?v=146"></script>
-<script src="simplify.js?v=146"></script>
-<script src="custom.js?v=146"></script>
-<script src="features.js?v=146"></script>
-<script src="features2.js?v=146"></script>
-<script src="game2.js?v=146"></script>
-<script src="body.js?v=146"></script>
-<script src="summary.js?v=146"></script>
-<script src="understand.js?v=146"></script>
-<script src="origin.js?v=146"></script>
-<script src="qtypes4.js?v=146"></script>
-<script src="play.js?v=146"></script>
-<script src="formula.js?v=146"></script>
-<script src="roadmap.js?v=146"></script>
-<script src="patterns.js?v=146"></script>
-<script src="calcbook.js?v=146"></script>
-<script src="gamerank.js?v=146"></script>
-<script src="juice.js?v=146"></script>
-<script src="jump.js?v=146"></script>
-<script src="rank.js?v=146"></script>
-<script src="explain.js?v=146"></script>
-<script src="menugroups.js?v=146"></script>
+<script src="data.js?v=148"></script>
+<script src="visuals.js?v=148"></script>
+<script src="glossary.js?v=148"></script>
+<script src="terms.js?v=148"></script>
+<script src="terms2.js?v=148"></script>
+<script src="terms3.js?v=148"></script>
+<script src="terms4.js?v=148"></script>
+<script src="terms5.js?v=148"></script>
+<script src="dbterms.js?v=148"></script>
+<script src="easy.js?v=148"></script>
+<script src="usage.js?v=148"></script>
+<script src="lessons2.js?v=148"></script>
+<script src="motion.js?v=148"></script>
+<script src="motion2.js?v=148"></script>
+<script src="motion3.js?v=148"></script>
+<script src="motion4.js?v=148"></script>
+<script src="motion5.js?v=148"></script>
+<script src="motion6.js?v=148"></script>
+<script src="motion7.js?v=148"></script>
+<script src="guide.js?v=148"></script>
+<script src="questions.js?v=148"></script>
+<script src="distinguish.js?v=148"></script>
+<script src="qtypes.js?v=148"></script>
+<script src="qtypes2.js?v=148"></script>
+<script src="qtypes3.js?v=148"></script>
+<script src="whynotes.js?v=148"></script>
+<script src="balance.js?v=148"></script>
+<script src="app.js?v=148"></script>
+<script src="extras.js?v=148"></script>
+<script src="learn.js?v=148"></script>
+<script src="layout.js?v=148"></script>
+<script src="reference.js?v=148"></script>
+<script src="polish.js?v=148"></script>
+<script src="learn2.js?v=148"></script>
+<script src="polish2.js?v=148"></script>
+<script src="motivation.js?v=148"></script>
+<script src="beginner.js?v=148"></script>
+<script src="firststeps.js?v=148"></script>
+<script src="simplify.js?v=148"></script>
+<script src="custom.js?v=148"></script>
+<script src="features.js?v=148"></script>
+<script src="features2.js?v=148"></script>
+<script src="game2.js?v=148"></script>
+<script src="body.js?v=148"></script>
+<script src="summary.js?v=148"></script>
+<script src="understand.js?v=148"></script>
+<script src="origin.js?v=148"></script>
+<script src="qtypes4.js?v=148"></script>
+<script src="play.js?v=148"></script>
+<script src="formula.js?v=148"></script>
+<script src="roadmap.js?v=148"></script>
+<script src="patterns.js?v=148"></script>
+<script src="calcbook.js?v=148"></script>
+<script src="gamerank.js?v=148"></script>
+<script src="juice.js?v=148"></script>
+<script src="jump.js?v=148"></script>
+<script src="rank.js?v=148"></script>
+<script src="explain.js?v=148"></script>
+<script src="menugroups.js?v=148"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
