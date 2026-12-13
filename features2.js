@@ -70,11 +70,13 @@ function addRelated(box, qHTML, opts, ans, expHTML){
   const groups = typeof DIFF_GROUPS === "undefined" ? [] : DIFF_GROUPS.filter(g => g.items.some(([n]) => n === ansText) || g.items.filter(([n]) => n.length >= 2 && text.includes(n)).length >= 2).slice(0, 1);
   /* 覚え方のコツ：正解が用語ずかんの用語なら、その覚え方を出す */
   const term = typeof TERMS === "undefined" ? null : TERMS.find(t => t.t === ansText);
-  if(!why.length && !fm.length && !groups.length && !term?.k) return;
+  const cbt = window.CB_MATCH ? CB_MATCH(text) : [];   // 表・図の読み取りの練習
+  if(!why.length && !fm.length && !groups.length && !term?.k && !cbt.length) return;
   const d = document.createElement("div");
   d.className = "qrel";
-  d.innerHTML = `${term?.k ? `<p class="qrel-k"><b>覚え方</b>${esc(term.k)}</p>` : ""}<span class="small muted">つながる知識</span>${groups.map((g, i) => `<button type="button" class="chipbtn qrel-d" data-g="${i}">比べる ${esc(g.label)}</button>`).join("")}${fm.map(x => `<button type="button" class="chipbtn qrel-f" data-f="${x.id}">式 ${esc(x.name)}</button>`).join("")}${why.map(n => `<button type="button" class="chipbtn qrel-w" data-w="${esc(n)}">なぜ？ ${esc(n)}</button>`).join("")}`;
+  d.innerHTML = `${term?.k ? `<p class="qrel-k"><b>覚え方</b>${esc(term.k)}</p>` : ""}<span class="small muted">つながる知識</span>${groups.map((g, i) => `<button type="button" class="chipbtn qrel-d" data-g="${i}">比べる ${esc(g.label)}</button>`).join("")}${fm.map(x => `<button type="button" class="chipbtn qrel-f" data-f="${x.id}">式 ${esc(x.name)}</button><button type="button" class="chipbtn qrel-c" data-cb="${x.id}">例題と練習：${esc(x.name)}</button>`).join("")}${cbt.map(x => `<button type="button" class="chipbtn qrel-c" data-cb="${x.id}">表で練習 ${esc(x.name)}</button>`).join("")}${why.map(n => `<button type="button" class="chipbtn qrel-w" data-w="${esc(n)}">なぜ？ ${esc(n)}</button>`).join("")}`;
   d.querySelectorAll("[data-f]").forEach(b => b.onclick = () => window.FORMULA_PEEK ? FORMULA_PEEK(b.dataset.f) : go("#formula"));
+  d.querySelectorAll("[data-cb]").forEach(b => b.onclick = () => go("#calcbook-" + b.dataset.cb));
   d.querySelectorAll("[data-w]").forEach(b => b.onclick = () => window.WHY_PEEK ? WHY_PEEK(b.dataset.w) : go("#why"));
   d.querySelectorAll("[data-g]").forEach(b => b.onclick = () => diffPeek(groups[+b.dataset.g], ansText));
   (box.querySelector(".qmemo") || fb).after(d);

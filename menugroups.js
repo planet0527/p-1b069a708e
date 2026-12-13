@@ -113,6 +113,8 @@ function recommend(){
       const wr = Object.entries(weakRates()).filter(([, r]) => r.n >= 5).map(([sec, r]) => ({sec, p:r.ok / r.n})).sort((a, b) => a.p - b.p)[0];
       if(wr && wr.p < 0.6){ const t = SECTIONS.find(x => x.id === wr.sec)?.title || wr.sec; add(78, `苦手分野：${t}（${Math.round(wr.p * 100)}%）`, "正答率がいちばん低い分野です。この分野だけで10問解こう。", () => { if(typeof PR !== "undefined"){ PR.sec = wr.sec; PR.src = "mix"; } go("#practice"); }); }
     }
+    const cbd = window.CB_DUE ? CB_DUE().length : 0;
+    if(cbd) add(74, `計算・読み取りの見直し ${cbd}種類`, "クリアしてから日がたった項目です。数字を変えた問題で、解き方を覚えているか確かめよう。", () => go("#calcbook"));
     if(window.CB_ALL){
       const L = CB_ALL(), cb = S.ui?.cb || {}, cl = L.filter(t => cb[t.id]?.clr).length, nx = L.find(t => !cb[t.id]?.clr);
       if(nx && logN >= 20) add(60, `計算・読み取り：${nx.name}`, `計算と表の読み取りは${L.length}種類中 ${cl}種類クリア。次はこれ。`, () => go("#calcbook-" + nx.id));

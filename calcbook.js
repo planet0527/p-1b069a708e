@@ -608,6 +608,12 @@ const CB_TABLE = [
  }}
 ];
 window.CB_TABLE = CB_TABLE;
+/* 問題文に出てくる言葉 → 表・図の項目（問題を解いた後の「つながる知識」から開けるように） */
+const CB_KW = {truth:["真理値表"], stt:["状態遷移表"], freq:["中央値","最頻値","度数分布"], stackq:["スタック","キュー"], treeorder:["2分探索木","行きがけ","通りがけ","帰りがけ","先行順","中間順","後行順"], hashpos:["ハッシュ表","mod"], parity2d:["水平垂直パリティ"],
+  pagerep:["ページフォールト","ページ置換"], sched:["ターンアラウンド"], mix3:["命令ミックス","出現率"], pipeline:["パイプライン"], oplog:["運用記録"], raidtbl:["RAID"], sqlres:["SELECT","WHERE"], sqlgroup:["GROUP BY"], joinres:["内部結合","外部結合"], backup:["差分バックアップ","増分バックアップ"],
+  route:["ルーティングテーブル"], samesubnet:["サブネットマスク"], linetbl:["回線利用率"], dectbl:["決定表","デシジョンテーブル"], crud:["CRUD"], arrow:["クリティカルパス","アローダイアグラム"], evmtbl:["EVM","出来高"], fptbl:["ファンクションポイント"], ganttprog:["進捗率"], pareto:["パレート"],
+  pltbl:["営業利益","経常利益","売上総利益"], bstbl:["流動比率","自己資本比率"], beptbl:["損益分岐点"], salesmix:["限界利益"], payoff:["マクシミン","マクシマックス","期待値原理"], stock:["発注点"], lp:["線形計画"], movavg:["移動平均","指数平滑"], abctbl:["ABC分析"], npvtbl:["現在価値","現価係数"], paybacktbl:["回収期間"]};
+window.CB_MATCH = text => CB_TABLE.filter(t => (CB_KW[t.id] || []).some(w => text.includes(w))).slice(0, 2);
 
 /* ---------- 全項目のリスト（公式ずかんの計算 ＋ 表の読み取り） ---------- */
 const CATS = [["basic","基礎理論"],["hw","コンピュータ"],["sys","システム構成"],["db","データベース"],["nw","ネットワーク"],["dev","開発"],["mgmt","マネジメント"],["st","ストラテジ"]];
@@ -658,7 +664,7 @@ const st = () => ((S.ui ||= {}).cb ||= {});
 const catName = c => (CATS.find(x => x[0] === c) || [, ""])[1];
 const exprHTML = s => String(s).split("／").map(x => `<span class="fx-line">${e(x.trim()).replace(/(＝|×|÷|＋|−)/g, '<b class="fx-op">$1</b>')}</span>`).join("");
 const tableHTML = (tb, cap) => tb ? `<div class="cb-tablewrap"><table class="cb-table"><thead><tr>${tb.head.map(h => `<th>${e(h)}</th>`).join("")}</tr></thead><tbody>${tb.rows.map(rw => `<tr>${rw.map((c, i) => i === 0 ? `<th>${e(c)}</th>` : `<td>${e(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>${cap ? `<p class="small muted">${e(cap)}</p>` : ""}</div>` : "";
-const status = t => { const s = st()[t.id]; return !s ? {cls:"", txt:"未"} : s.clr ? {cls:"ok", txt:"クリア"} : {cls:"go", txt:`${s.ok}/${s.n}`}; };
+const status = t => { const s = st()[t.id]; return !s ? {cls:"", txt:"未"} : isDue(t) ? {cls:"due", txt:"見直し"} : s.clr ? {cls:"ok", txt:"クリア"} : isWeak(t) ? {cls:"weak", txt:`苦手 ${s.ok}/${s.n}`} : {cls:"go", txt:`${s.ok}/${s.n}`}; };
 const V = {fig:"all", cat:"all"};
 
 /* ---------- 一覧 ---------- */
@@ -667,11 +673,14 @@ function renderHub(){
   app.innerHTML = pageHead("計算・読み取り 総まとめ", "計算する問題と、表・図から読み取る問題を、ここにぜんぶ集めました。", "happy");
   const p = document.createElement("section");
   p.className = "panel cb-hub";
-  const list = L.filter(t => (V.fig === "all" || (V.fig === "table" ? t.fig !== "計算" : V.fig === "calc" ? t.fig === "計算" : !st()[t.id]?.clr)) && (V.cat === "all" || t.cat === V.cat));
+  const list = L.filter(t => (V.fig === "all" || (V.fig === "table" ? t.fig !== "計算" : V.fig === "calc" ? t.fig === "計算" : V.fig === "weak" ? isWeak(t) : V.fig === "due" ? isDue(t) : !st()[t.id]?.clr)) && (V.cat === "all" || t.cat === V.cat));
+  const due = L.filter(isDue), weakN = L.filter(isWeak).length;
   p.innerHTML = `<ol class="cb-flow"><li><b>① 公式</b><span>式と、なぜその式になるか</span></li><li><b>② 例題</b><span>解き方を1行ずつ見る</span></li><li><b>③ 自分で解く</b><span>数字が毎回変わる4択。3問連続正解でクリア</span></li></ol>
     <div class="cb-prog"><div class="row between"><b>クリア ${cleared} / ${L.length}</b><span class="small muted">表・図の読み取り ${L.filter(t => t.fig !== "計算").length}種類・計算 ${L.filter(t => t.fig === "計算").length}種類</span></div><div class="bar rm-bar"><i style="width:${Math.round(cleared / L.length * 100)}%"></i></div></div>
+    <div class="cb-catbars">${CATS.map(([c, cn]) => { const g = L.filter(t => t.cat === c), k = g.filter(t => st()[t.id]?.clr).length; return `<button type="button" class="cb-cb" data-cat="${c}"><span>${cn}</span><span class="cb-cbar"><i style="width:${Math.round(k / g.length * 100)}%"></i></span><span class="num small">${k}/${g.length}</span></button>`; }).join("")}</div>
+    ${due.length ? `<button type="button" class="btn wide cb-due" data-due>見直しの時期：${due.length}種類（クリアしてから日がたった項目）</button>` : ""}
     <div class="row cb-acts"><button type="button" class="btn primary" data-mix>ランダム10問で腕だめし</button>${(() => { const nx = L.find(t => !st()[t.id]?.clr); return nx ? `<button type="button" class="btn" data-open="${nx.id}">続きから：${e(nx.name)}</button>` : ""; })()}</div>
-    <div class="chips cb-chips">${[["all","すべて"],["table","表・図を読む"],["calc","計算する"],["todo","まだクリアしていない"]].map(([k, l]) => `<button type="button" class="chip" data-fig="${k}" aria-pressed="${V.fig === k}">${l}</button>`).join("")}</div>
+    <div class="chips cb-chips">${[["all","すべて"],["table","表・図を読む"],["calc","計算する"],["todo","まだクリアしていない"],["weak",`苦手（${weakN}）`],["due",`見直し（${due.length}）`]].map(([k, l]) => `<button type="button" class="chip" data-fig="${k}" aria-pressed="${V.fig === k}">${l}</button>`).join("")}</div>
     <div class="chips cb-chips">${[["all","全分野"], ...CATS].map(([k, l]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${V.cat === k}">${l}</button>`).join("")}</div>
     ${CATS.map(([c, cn]) => { const g = list.filter(t => t.cat === c); return g.length ? `<h3 class="cb-cat">${cn}<span class="small muted">${g.length}</span></h3><div class="cb-list">${g.map(t => { const s = status(t); return `<button type="button" class="cb-item" data-open="${t.id}"><span class="cb-fig ${t.fig === "計算" ? "c" : "t"}">${t.fig}</span><span class="cb-name">${e(t.name)}</span><span class="cb-st ${s.cls}">${s.txt}</span></button>`; }).join("")}</div>` : ""; }).join("") || `<p class="small muted">この条件の項目はありません。</p>`}`;
   app.appendChild(p);
@@ -679,6 +688,7 @@ function renderHub(){
   p.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { V.cat = b.dataset.cat; renderHub(); });
   p.querySelectorAll("[data-open]").forEach(b => b.onclick = () => go("#calcbook-" + b.dataset.open));
   p.querySelector("[data-mix]").onclick = () => mixRun(p);
+  p.querySelector("[data-due]")?.addEventListener("click", () => mixRun(p, shuffle(due.slice()), true));
 }
 
 /* ---------- 1つの項目：①公式 ②例題 ③自分で解く ---------- */
@@ -713,10 +723,20 @@ function record(t, ok){
   const s = st()[t.id] ||= {n:0, ok:0, st:0};
   s.n++; if(ok){ s.ok++; s.st++; } else s.st = 0;
   let cleared = false;
-  if(s.st >= 3 && !s.clr){ s.clr = 1; cleared = true; if(typeof gainXP === "function") gainXP(10); }
+  if(s.st >= 3 && !s.clr){ s.clr = 1; s.at = Date.now(); s.rv = 0; cleared = true; if(typeof gainXP === "function") gainXP(10); }
   if(!ok && typeof lvSet === "function") lvSet((t.f ? "f:" : "c:") + t.id, 1);
   if(typeof save === "function") save();
   return cleared;
+}
+/* クリアした項目は、3日→7日→14日→30日あけて見直す（忘れかけたころに解くと定着する） */
+const GAPS = [3, 7, 14, 30];
+const isDue = t => { const x = st()[t.id]; return !!(x && x.clr && x.at && Date.now() - x.at >= GAPS[Math.min(x.rv || 0, GAPS.length - 1)] * 864e5); };
+const isWeak = t => { const x = st()[t.id]; return !!(x && x.n >= 3 && x.ok / x.n < 0.5); };
+window.CB_DUE = () => allTopics().filter(isDue);
+function reviewed(t, ok){
+  const x = st()[t.id]; if(!x || !x.clr) return;
+  if(ok) x.rv = (x.rv || 0) + 1; else { x.rv = 0; if(typeof lvSet === "function") lvSet((t.f ? "f:" : "c:") + t.id, 1); }
+  x.at = Date.now();
 }
 function tryRun(t, area){
   const draw = () => {
@@ -739,8 +759,8 @@ function tryRun(t, area){
   draw();
 }
 /* ---------- ランダム10問 ---------- */
-function mixRun(panel){
-  const L = shuffle(allTopics().slice()).filter(t => !t.f || (typeof FORMULA_GEN !== "undefined" && FORMULA_GEN[t.id])).slice(0, 10);
+function mixRun(panel, list, isReview){
+  const L = list ? list.slice(0, 10) : shuffle(allTopics().slice()).filter(t => !t.f || (typeof FORMULA_GEN !== "undefined" && FORMULA_GEN[t.id])).slice(0, 10);
   let i = 0, right = 0;
   const box = document.createElement("section");
   box.className = "panel cb-mix";
@@ -748,14 +768,15 @@ function mixRun(panel){
   const step = () => {
     if(i >= L.length){
       box.innerHTML = `<h3>結果：${right} / ${L.length}問</h3><p class="small muted">間違えた項目は一覧から開いて、①公式と②例題を見直そう。</p><div class="row"><button type="button" class="btn primary" data-again>もう10問</button><button type="button" class="btn" data-close>閉じる</button></div>`;
-      box.querySelector("[data-again]").onclick = () => { box.remove(); mixRun(panel); };
+      box.querySelector("[data-again]").onclick = () => { box.remove(); isReview ? renderHub() : mixRun(panel); };
+      if(isReview) box.querySelector("[data-again]").textContent = "一覧に戻る";
       box.querySelector("[data-close]").onclick = () => renderHub();
       return;
     }
     const t = L[i], x = makeOne(t);
     if(!x){ i++; step(); return; }
     box.innerHTML = `<div class="row between"><b>${i + 1} / ${L.length}</b><span class="small muted">${e(t.name)}</span></div>`;
-    box.appendChild(quiz(`${e(x.q)}${tableHTML(x.table, x.cap)}`, x.opts.map(e), x.a, ok => { if(ok) right++; record(t, ok); nb.hidden = false; return `<button type="button" class="btn small" data-open-t="${t.id}">この項目の公式と例題を見る</button>`; },
+    box.appendChild(quiz(`${e(x.q)}${tableHTML(x.table, x.cap)}`, x.opts.map(e), x.a, ok => { if(ok) right++; if(isReview) reviewed(t, ok); else record(t, ok); if(typeof save === "function") save(); nb.hidden = false; return `<button type="button" class="btn small" data-open-t="${t.id}">この項目の公式と例題を見る</button>`; },
       `<ol class="fm-steps">${x.steps.map(s => `<li>${e(s)}</li>`).join("")}</ol><p>答え：<b>${e(x.ans)}</b></p>`));
     const nb = document.createElement("button");
     nb.type = "button"; nb.className = "btn primary wide"; nb.textContent = i + 1 < L.length ? "次へ" : "結果を見る"; nb.hidden = true;
