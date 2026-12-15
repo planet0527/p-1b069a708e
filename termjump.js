@@ -10,24 +10,35 @@ const plain = h => String(h ?? "").replace(/<span class="abbr">.*?<\/span>/g, ""
 
 /* ---------- 用語の索引（用語ずかん＋略語＋なぜ生まれた？辞典） ---------- */
 let IDX = null, RE = null;
+const EXACT = new Map();
+/* 表記ゆれをそろえた鍵：全角半角・大小文字・長音・中黒・空白・「方式」「法」などの違いを無視する */
+const nk = x => String(x).normalize("NFKC").toLowerCase().replace(/（[^）]*）|\([^)]*\)/g, "").replace(/ディジタル/g, "デジタル").replace(/ディバイド/g, "デバイド").replace(/セッション/g, "セション").replace(/[ー\-・\s　]/g, "").replace(/(方式|方法|法|型)$/, "").trim();
+const NK = new Map();   // 2文字の用語（継承・射影など）は、選択肢がその用語そのもののときだけ使う
 function build(){
   if(IDX) return;
   IDX = new Map();
-  const add = (name, ref) => { name = String(name).trim(); if(!name || IDX.has(name)) return; if(/^[\x20-\x7E]+$/.test(name) ? name.length < 2 : name.length < 3) return; if(/^[0-9]+$/.test(name)) return; IDX.set(name, ref); };
+  const add = (name, ref) => { name = String(name).trim(); if(name && !EXACT.has(name)) EXACT.set(name, ref); if(name && nk(name) && !NK.has(nk(name))) NK.set(nk(name), ref); if(!name || IDX.has(name)) return; if(/^[\x20-\x7E]+$/.test(name) ? name.length < 2 : name.length < 3) return; if(/^[0-9]+$/.test(name)) return; IDX.set(name, ref); };
   const parts = n => [n, ...n.split(/[・（）()／/、]|と(?=[^\s])/)];
   TERMS.forEach(t => parts(t.t).forEach(n => add(n, {kind:"t", t})));
+  TERMS.forEach(t => (t.fig && Array.isArray(t.fig.items) ? t.fig.items : []).forEach(row => { const n = Array.isArray(row) ? row[0] : row; if(typeof n === "string" && n.length <= 24) add(n, {kind:"t", t}); }));
   /* 区別グループの用語（フールプルーフ、ホットスタンバイなど）：説明と、同じグループの比較表を出す */
   if(typeof DIFF_GROUPS !== "undefined") DIFF_GROUPS.forEach(g => g.items.forEach(([n, d]) => { const ref = {kind:"d", n, d, g}; add(n, ref); add(n.replace(/（[^）]*）/g, "").trim(), ref); (n.match(/（([^）]+)）/) || [])[1] && add(n.match(/（([^）]+)）/)[1], ref); }));
   if(typeof GLOSS !== "undefined") Object.keys(GLOSS).forEach(k => add(k, TERMS.find(t => t.t === k || t.t.startsWith(k + "（") || t.t.startsWith(k + "(")) ? {kind:"t", t:TERMS.find(t => t.t === k || t.t.startsWith(k + "（") || t.t.startsWith(k + "("))} : {kind:"g", k}));
   if(typeof ORIGINS !== "undefined") Object.keys(ORIGINS).forEach(n => parts(n).forEach(x => add(x, {kind:"w", n})));
+  /* 別の名前の項目に入っている用語（解説はその項目で開く） */
+  const ALIAS = {"rootkit":"バックドアとルートキット", "ルートキット":"バックドアとルートキット", "移植性":"品質特性（使用性・移植性など）", "使用性":"品質特性（使用性・移植性など）",
+    "機会・動機・正当化":"不正のトライアングル", "調達マネジメント":"プロジェクトの知識エリア（スコープ・スケジュール・調達など）", "スコープマネジメント":"プロジェクトの知識エリア（スコープ・スケジュール・調達など）",
+    "FAQ":"サービスデスクとエスカレーション", "エスカレーション":"サービスデスクとエスカレーション", "ホットアイル・コールドアイル":"ファシリティの対策（サージ防護・免震）", "スプリント":"スクラムの用語（スプリント・プロダクトバックログ・レトロスペクティブ）"};
+  Object.entries(ALIAS).forEach(([a, n]) => { const t = TERMS.find(x => x.t === n); if(t) add(a, {kind:"t", t}); });
   const keys = [...IDX.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   RE = new RegExp(keys.map(k => /^[\x20-\x7E\\]+$/.test(k) ? `(?<![A-Za-z0-9])${k}(?![A-Za-z0-9])` : k).join("|"), "g");
 }
 const refKey = r => r.kind === "t" ? "t:" + r.t.t : r.kind === "g" ? "g:" + r.k : r.kind === "d" ? "d:" + r.n : "w:" + r.n;
 const refName = r => r.kind === "t" ? r.t.t : r.kind === "g" ? r.k : r.n;
 const whyOf = n => typeof ORIGINS !== "undefined" && window.WHY_PEEK ? Object.keys(ORIGINS).find(k => k === n || k.split(/[・（）()／/、]|と(?=[^\s])/).includes(n)) : null;
-function findAll(text){
+function findAll(text, exactList){
   build(); const out = new Map(); RE.lastIndex = 0; let m;
+  (exactList || []).forEach(o => { const k = plain(o).trim(), c = k.replace(/（[^）]*）/g, "").trim(); const r = EXACT.get(k) || EXACT.get(c) || NK.get(nk(k)); if(r && !out.has(refKey(r))) out.set(refKey(r), {name:EXACT.get(k) ? k : c, r}); });
   const s = plain(text);
   while((m = RE.exec(s))){ const r = IDX.get(m[0]); if(r && !out.has(refKey(r))) out.set(refKey(r), {name:m[0], r}); }
   return [...out.values()];
@@ -78,7 +89,7 @@ window.TERM_PEEK = name => { build(); const r = IDX.get(name) || (TERMS.find(t =
 document.addEventListener("click", ev => {
   const b = ev.target.closest?.("[data-tj]"); if(!b) return;
   ev.preventDefault(); ev.stopPropagation();
-  build(); const r = IDX.get(b.dataset.tj); if(r) open(r);
+  build(); const r = IDX.get(b.dataset.tj) || EXACT.get(b.dataset.tj) || NK.get(nk(b.dataset.tj)); if(r) open(r);
 }, true);
 
 /* ---------- 問題文の用語に下線を付ける（どの画面の問題にも使う） ----------
@@ -105,8 +116,8 @@ function linkStem(qEl, optsTexts){
   });
 }
 /* 答えた後に並べる「この問題の用語」 */
-function chipsHTML(texts, right){
-  const found = findAll(texts.join("\n"));
+function chipsHTML(texts, right, opts){
+  const found = findAll(texts.join("\n"), opts);
   if(!found.length) return "";
   right = plain(right);
   found.sort((a, b) => (refName(b.r) === right || b.name === right) - (refName(a.r) === right || a.name === right));
@@ -123,7 +134,7 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
     const extra = onAnswer ? onAnswer(ok, i) || "" : "";
     try{
       const q = qObj(qHTML);
-      return extra + chipsHTML([qHTML, ...opts, expHTML || "", ...(q && q.why ? Object.values(q.why) : [])], opts[ans]);
+      return extra + chipsHTML([qHTML, ...opts, expHTML || "", ...(q && q.why ? Object.values(q.why) : [])], opts[ans], opts);
     }catch(x){ return extra; }
   };
   const box = baseQuiz(qHTML, opts, ans, wrapped, expHTML, prev);
@@ -151,7 +162,7 @@ if(typeof ROUTES !== "undefined"){
         const L = S.mockLast, box = app.querySelector(".missed");
         if(L && box){
           const wrong = L.list.map((q, i) => ({q, a:L.ans[i]})).filter(x => x.a !== x.q.a);
-          [...box.children].forEach((el, i) => { const x = wrong[i]; if(!x || el.querySelector(".tj-row")) return; el.insertAdjacentHTML("beforeend", chipsHTML([x.q.q, ...x.q.opts, x.q.exp || "", ...(x.q.why ? Object.values(x.q.why) : [])], x.q.opts[x.q.a])); });
+          [...box.children].forEach((el, i) => { const x = wrong[i]; if(!x || el.querySelector(".tj-row")) return; el.insertAdjacentHTML("beforeend", chipsHTML([x.q.q, ...x.q.opts, x.q.exp || "", ...(x.q.why ? Object.values(x.q.why) : [])], x.q.opts[x.q.a], x.q.opts)); });
         }
       }catch(x){}
       return r;
