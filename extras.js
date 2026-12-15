@@ -220,7 +220,7 @@ function mockResult(){
   p.className = "panel";
   p.style.alignItems = "center"; p.style.textAlign = "center";
   p.innerHTML = `${mascot(pass ? "happy" : "normal", "bob")}<span class="phase">${pass ? "合格ライン突破！" : "あと" + (600 - r.score) + "点！"}</span>
-    <span class="big">${r.score}<span style="font-size:22px"> 点</span></span><p class="num">${r.total}問中 ${r.right}問正解</p>`;
+    <span class="big">${r.score}<span style="font-size:22px"> 点</span></span><p class="num">${r.total}問中 ${r.right}問正解</p><p class="small muted">点数は正解数を1,000点満点に換算した目安です。本番はIRT方式で採点するので、同じ正解数でも点数が少し変わることがあります。</p>`;
   app.appendChild(p);
   const f = document.createElement("section");
   f.className = "panel";

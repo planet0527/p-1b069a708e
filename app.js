@@ -62,7 +62,36 @@ const IDB = {
   async set(v){ const db = this.db || await this.open(); if(!db) return; try { db.transaction("kv","readwrite").objectStore("kv").put(v, STORE); } catch(e){} }
 };
 let lastSaved = null;
-try { S = normalizeRecord(JSON.parse(localStorage.getItem(STORE) || "{}")); } catch(e){ S = blank(); }
+/* 記録の一部が壊れていても、全部を消さずに読める部分だけを戻す。
+   元のデータはそのまま別の場所（STORE + "-rescue"）に残しておく */
+let RESCUED = false;
+function rescueRecord(raw){
+  try { return normalizeRecord(raw); } catch(e){}
+  const map = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const number = x => typeof x === "number" && Number.isFinite(x) && x >= 0;
+  if(!map(raw)) return blank();
+  const r = {...raw};
+  for(const k of ["terms","cards","review","days","badges","best","timer","minutes","log","bm","daily","ui","practice"]) if(r[k] !== undefined && !map(r[k])) delete r[k];
+  for(const k of ["xp","drillOk","reviewOk","maxCombo","savedAt"]) if(r[k] !== undefined && !number(r[k])) delete r[k];
+  const keep = (k, ok) => { if(map(r[k])) r[k] = Object.fromEntries(Object.entries(r[k]).filter(([key, v]) => { try { return ok(key, v); } catch(e){ return false; } })); };
+  keep("cards", (k, c) => /^\d+$/.test(k) && Number(k) < CARDS.length && map(c) && ["seen","ok","read"].every(x => c[x] === undefined || typeof c[x] === "boolean"));
+  keep("review", (k, v) => /^\d+$/.test(k) && Number(k) < CARDS.length && map(v) && [1,2,3].includes(v.lv) && /^\d{4}-\d{2}-\d{2}$/.test(v.due) && Number.isFinite(Date.parse(v.due)));
+  keep("days", (k, d) => map(d) && ["lesson","drill","game","review","practice"].every(x => d[x] === undefined || number(d[x])));
+  keep("minutes", (k, v) => number(v));
+  keep("log", (k, x) => map(x) && number(x.n) && number(x.ok) && [0,1].includes(x.last));
+  if(r.best !== undefined){ const b = {game:0, test:0, ...r.best}; r.best = {game:number(b.game) ? b.game : 0, test:number(b.test) ? b.test : 0}; }
+  if(r.timer !== undefined && !(r.timer.start === null || r.timer.start === undefined || number(r.timer.start))) r.timer = {start:null};
+  if(Array.isArray(r.mocks)) r.mocks = r.mocks.filter(m => map(m) && number(m.score) && number(m.min) && typeof m.date === "string"); else delete r.mocks;
+  for(const k of ["mockCur","mockLast","practice"]){ try { normalizeRecord({...r, mockCur:undefined, mockLast:undefined, practice:undefined, [k]:r[k]}); } catch(e){ delete r[k]; } }
+  try { const out = normalizeRecord(r); RESCUED = true; return out; } catch(e){ RESCUED = true; return blank(); }
+}
+{
+  const rawTxt = localStorage.getItem(STORE) || "{}";
+  let raw = null; try { raw = JSON.parse(rawTxt); } catch(e){}
+  S = rescueRecord(raw);
+  if(RESCUED){ try { if(!localStorage.getItem(STORE + "-rescue")) localStorage.setItem(STORE + "-rescue", rawTxt); } catch(e){} }
+}
+setTimeout(() => { if(RESCUED && typeof toast === "function") toast("記録の一部が読めなかったため、読める部分だけを戻しました（元のデータはこの端末に残しています）"); }, 1500);
 function save(){
   if(!storageReady) return;
   S.savedAt = Date.now();
@@ -76,7 +105,7 @@ async function restoreFromIDB(){
   const txt = await IDB.get();
   if(!txt) return false;
   try {
-    const d = normalizeRecord(JSON.parse(txt), true);
+    let d; try { d = normalizeRecord(JSON.parse(txt), true); } catch(e){ const r = JSON.parse(txt); d = rescueRecord(r); }
     if((d.savedAt || 0) > (S.savedAt || 0)){ S = d; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch(e){} return true; }
   } catch(e){}
   return false;
