@@ -17,7 +17,7 @@ const NK = new Map();   // 2文字の用語（継承・射影など）は、選�
 function build(){
   if(IDX) return;
   IDX = new Map();
-  const add = (name, ref) => { name = String(name).trim(); if(name && !EXACT.has(name)) EXACT.set(name, ref); if(name && nk(name) && !NK.has(nk(name))) NK.set(nk(name), ref); if(!name || IDX.has(name)) return; if(/^[\x20-\x7E]+$/.test(name) ? name.length < 2 : name.length < 3) return; if(/^[0-9]+$/.test(name)) return; IDX.set(name, ref); };
+  const add = (name, ref) => { name = String(name).trim(); if(/^[\d.,\s/%−\-+＋×÷]+$/.test(name)) return; if(name && !EXACT.has(name)) EXACT.set(name, ref); if(name && nk(name) && !NK.has(nk(name))) NK.set(nk(name), ref); if(!name || IDX.has(name)) return; if(/^[\x20-\x7E]+$/.test(name) ? name.length < 2 : name.length < 3) return; if(/^[0-9]+$/.test(name)) return; IDX.set(name, ref); };
   const parts = n => [n, ...n.split(/[・（）()／/、]|と(?=[^\s])/)];
   TERMS.forEach(t => parts(t.t).forEach(n => add(n, {kind:"t", t})));
   TERMS.forEach(t => (t.fig && Array.isArray(t.fig.items) ? t.fig.items : []).forEach(row => { const n = Array.isArray(row) ? row[0] : row; if(typeof n === "string" && n.length <= 24) add(n, {kind:"t", t}); }));
