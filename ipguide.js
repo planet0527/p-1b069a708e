@@ -64,10 +64,10 @@ function steps(t){
   let h = null, from = "";
   const m = t.match(/255\.255\.255\.(\d+)/);
   const ps = [...t.matchAll(/\/(1[6-9]|2\d|3[0-2])(?!\d)/g)].map(x => +x[1]);
-  if(ps.length){ const p = Math.max(...ps); h = 32 - p; from = `32 − ${p} ＝ <b>${h}ビット</b>が番地（ホスト部）`; }
-  else if(m){ const v = +m[1]; h = 8 - bin8(v).replace(/0+$/,"").length; from = `最後の数 ${v} を2進数にすると <code>${bin8(v)}</code>。後ろの0が <b>${h}個</b> ＝ 番地は${h}ビット`; }
+  if(ps.length){ const p = Math.max(...ps); h = 32 - p; from = `機器に付ける番号（番地＝ホスト部）に使える桁の数を出す：32 − ${p} ＝ <b>${h}ビット</b><br><small>IPアドレスは全部で32桁の0と1。/${p} は前の${p}桁が町名（ネットワーク部）なので、残りが番地になる</small>`; }
+  else if(m){ const v = +m[1]; h = 8 - bin8(v).replace(/0+$/,"").length; from = `機器に付ける番号（番地）に使える桁の数を出す：最後の数 ${v} を2進数にすると <code>${bin8(v)}</code>。後ろの0が <b>${h}個</b> ＝ 番地は${h}ビット<br><small>サブネットマスクの0の部分が番地。桁の数が分かると、作れる番号の数が分かる</small>`; }
   if(h == null || h < 2 || h > 16) return null;
-  out.push(from, `番地の組み合わせ：2${SUP(h)} ＝ ${(2**h).toLocaleString()}通り`, `全部0（ネットワークアドレス）と全部1（ブロードキャスト）の2つを引く：${(2**h).toLocaleString()} − 2 ＝ <b>${(2**h - 2).toLocaleString()}</b>`);
+  out.push(from, `${h}桁の0と1で作れる番号の数：2${SUP(h)} ＝ ${(2**h).toLocaleString()}通り<br><small>1桁ふえるごとに2倍（1桁なら0と1の2通り、2桁なら4通り…）</small>`, `全部0（ネットワークアドレス）と全部1（ブロードキャスト）の2つを引く：${(2**h).toLocaleString()} − 2 ＝ <b>${(2**h - 2).toLocaleString()}</b>`);
   return out;
 }
 function afterHTML(qText){
@@ -77,7 +77,7 @@ function afterHTML(qText){
   if(hasMore) return `<div class="ipg-after"><button type="button" class="btn" data-ipguide>IPアドレスを基礎から読む（表つき）</button></div>`;
   const st = steps(t);
   return `<div class="ipg-after">${st ? `<b>ステップで確認</b><ol>${st.map(s => `<li>${s}</li>`).join("")}</ol>` : `<b>IPアドレスの問題のコツ</b><p class="small">町名（ネットワーク部）と番地（ホスト部）に分けて考えると解けます。</p>`}
-    <button type="button" class="btn" data-ipguide>IPアドレスを基礎から読む</button></div>`;
+    <button type="button" class="btn" data-ipguide>基礎から読む（表つき）</button></div>`;
 }
 window.IP_AFTER = afterHTML;
 
