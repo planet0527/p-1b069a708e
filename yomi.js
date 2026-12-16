@@ -82,6 +82,12 @@ window.YOMI_ANNOTATE = annotate;
 
 /* 答えたあとの並び順：「なぜ間違えた？」を最後へ */
 function reorder(root){
+  root.querySelectorAll(".alt-box:not([data-moved])").forEach(a => {
+    const qm = a.parentElement && [...a.parentElement.children].find(x => x.classList.contains("qm"));
+    if(!qm) return;
+    a.dataset.moved = "1";
+    if(a.compareDocumentPosition(qm) & Node.DOCUMENT_POSITION_FOLLOWING) qm.after(a);
+  });
   root.querySelectorAll(".ex-why:not([data-moved])").forEach(w => {
     const p = w.parentElement; if(!p) return;
     if(!p.querySelector(".qm, .tj-row, .ipg-after")) return;   /* まだ解説が出そろっていない */
