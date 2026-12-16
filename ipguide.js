@@ -67,7 +67,9 @@ function steps(t){
   if(ps.length){ const p = Math.max(...ps); h = 32 - p; from = `機器に付ける番号（番地＝ホスト部）に使える桁の数を出す：32 − ${p} ＝ <b>${h}ビット</b><br><small>IPアドレスは全部で32桁の0と1。/${p} は前の${p}桁が町名（ネットワーク部）なので、残りが番地になる</small>`; }
   else if(m){ const v = +m[1]; h = 8 - bin8(v).replace(/0+$/,"").length; from = `機器に付ける番号（番地）に使える桁の数を出す：最後の数 ${v} を2進数にすると <code>${bin8(v)}</code>。後ろの0が <b>${h}個</b> ＝ 番地は${h}ビット<br><small>サブネットマスクの0の部分が番地。桁の数が分かると、作れる番号の数が分かる</small>`; }
   if(h == null || h < 2 || h > 16) return null;
+  const alt = h <= 8 ? `<b>別の解き方（速い）</b>：マスクの最後の数は ${256 - 2**h}${m ? "" : `（/${32 - h} ＝ 255.255.255.${256 - 2**h}）`}。256 − ${256 - 2**h} ＝ ${2**h}個分 → ${2**h} − 2 ＝ <b>${2**h - 2}</b>` : null;
   out.push(from, `${h}桁の0と1で作れる番号の数：2${SUP(h)} ＝ ${(2**h).toLocaleString()}通り<br><small>1桁ふえるごとに2倍（1桁なら0と1の2通り、2桁なら4通り…）</small>`, `全部0（ネットワークアドレス）と全部1（ブロードキャスト）の2つを引く：${(2**h).toLocaleString()} − 2 ＝ <b>${(2**h - 2).toLocaleString()}</b>`);
+  if(alt) out.push(alt);
   return out;
 }
 function afterHTML(qText){
