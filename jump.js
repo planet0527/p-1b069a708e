@@ -35,6 +35,7 @@
   const goH = h => () => go(h);
   function list(){
     const L = [
+      ...(typeof MISSED_OPEN === "function" ? [T("missed", `間違えた問題（${MISSED_LIST().length}問）`, "練習する", () => MISSED_OPEN(), "新しく間違えた順。タップでその問題をすぐ解ける", "間違い ミス 解き直し 復習 ノート")] : []),
       /* 練習 */
       T("road", "学習ロードマップ", "練習する", goH("#road"), "分野ごとの段階と、次にやること", "ロードマップ 進み具合 次"),
       T("patterns", "よく出る問題形式", "練習する", goH("#patterns"), "問い方の型ごとに、解き方のコツと練習", "形式 型 適切でない 組合せ 目的"),
