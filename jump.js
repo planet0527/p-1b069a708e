@@ -42,6 +42,7 @@
       T("play", "いろいろな解き方", "練習する", goH("#play"), "ヒント・ペア・すべて選べ・誤り探し・サバイバル・60秒", "ゲーム 飽きない モード"),
       T("mock", "模擬試験", "練習する", goH("#mock"), "60問・90分の本番形式", "模試 本番"),
       T("formula", "公式ずかん", "練習する", goH("#formula"), "計算の公式を、覚え方の区分・使う場面・例題つきで", "公式 計算 式"),
+      T("sync", "パソコンとスマホで記録をそろえる", "記録・設定", goH("#sync"), "引き継ぎリンク・QRコードで別の端末に記録を移す・合わせる", "同期 引き継ぎ 機種変更 パソコン スマホ バックアップ 移す QR"),
       T("ipguide", "IPアドレスの数え方（基礎から）", "練習する", goH("#ipguide"), "/24・サブネットマスク・つなげる台数を0から", "IP IPアドレス サブネット サブネットマスク ホスト 台数 CIDR ネットワーク"),
       T("calcbook", "計算・読み取り 総まとめ", "練習する", goH("#calcbook"), "表・図の読み取りと計算を、公式→例題→自分で解くの順で", "計算 表 読み取り 例題 まとめ"),
       T("drill", "計算ドリル", "練習する", goH("#drill"), "数字が毎回かわる計算練習", "計算"),
@@ -113,7 +114,7 @@
   }
 
   /* 最近開いた画面 */
-  const NAMES = {ipguide:"IPアドレスの数え方",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
+  const NAMES = {sync:"記録をそろえる",ipguide:"IPアドレスの数え方",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
   function track(){
     const h = (location.hash || "#home").slice(1);
     let name = NAMES[h];
