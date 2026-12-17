@@ -206,7 +206,7 @@ function gainXP(n){
   const before = level();
   S.xp += n;
   markActive();
-  if(level() > before) toast(`レベルアップ！ Lv.${level()}「${title()}」`);
+  if(level() > before) toast(`レベルアップ！ Lv.${level()}`);
   save();
   checkBadges();
 }
