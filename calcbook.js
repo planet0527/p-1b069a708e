@@ -645,7 +645,7 @@ function makeOne(t, rnd){
   const opts = [g.ans];
   (g.wrongs || []).forEach(w => { if(!opts.includes(w) && !/NaN|Infinity|undefined/.test(w)) opts.push(w); });
   let k = 2;
-  while(opts.length < 4 && k < 40){ const v = String(g.ans).replace(/-?[\d.]+/, m => { const x = parseFloat(m); return String(x === 0 || Number.isInteger(x) ? x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) : r(x * (k % 2 ? 1 + k / 10 : 1 - k / 20), 2)); }); if(!opts.includes(v) && !/^-/.test(v)) opts.push(v); k++; }
+  while(opts.length < 4 && k < 40){ const v = String(g.ans).replace(/-?[\d.]+/, m => { const x = parseFloat(m); return String(x === 0 || Number.isInteger(x) ? x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) : r(x * (k % 2 ? 1 + k / 10 : 1 - k / 20), 2)); }); if(!opts.includes(v) && (!/^-/.test(v) || /^-/.test(String(g.ans)))) opts.push(v); k++; }
   const sh = R.shuf(opts.slice(0, 4));
   return {q:g.q, table:g.table, cap:g.cap, ans:g.ans, opts:sh, a:sh.indexOf(g.ans), steps:g.steps || []};
 }
