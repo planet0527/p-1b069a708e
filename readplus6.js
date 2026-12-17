@@ -148,7 +148,7 @@ if(typeof CB_TABLE !== "undefined") R6.forEach(x => { if(!CB_TABLE.some(y => y.i
 /* ===== 計算5テーマ ===== */
 if(typeof FORMULAS_REF === "undefined") return;
 const CALC = [
-  {id:"deprec", cat:"st", lv:"make", name:"定額法の減価償却", expr:"1年の減価償却費 ＝（取得価額 − 残存価額）÷ 耐用年数　／　帳簿価額 ＝ 取得価額 − 償却費 × 経過年数",
+  {id:"deprec", cat:"st", lv:"make", name:"定額法で何年後の帳簿価額", expr:"帳簿価額 ＝ 取得価額 − 1年の償却費 × 経過年数（1年の償却費 ＝（取得価額 − 残存価額）÷ 耐用年数）",
    when:"「600万円のサーバを耐用年数5年、残存価額0で定額法償却。3年後の帳簿価額は」。", why:"高い設備の費用を、使う年数に分けて毎年同じ額ずつ計上する。",
    ex:{q:"600万円、5年、残存0、3年後", steps:["600 ÷ 5 ＝ 120万円／年","600 − 120 × 3"], a:"240万円"}, trap:"帳簿価額と、償却した合計額を取り違える。", kw:["減価償却","定額法","耐用年数"]},
   {id:"bdp", cat:"nw", lv:"make", name:"帯域幅遅延積（一度に送りっぱなしにできる量）", expr:"帯域幅遅延積 ＝ 回線速度（ビット/秒）× 往復遅延（秒）÷ 8 →（バイト）",
@@ -167,7 +167,7 @@ const CALC = [
 CALC.forEach(f => { if(!FORMULAS_REF.some(x => x.id === f.id)) FORMULAS_REF.push(f); });
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const G = {
-  deprec(){ const c = pick([300, 500, 600, 800, 1000]), y = 5, s = pick([0, 0, 50]), k = pick([1, 2, 3, 4]), dep = (c - s) / y, bv = c - dep * k, askBV = Math.random() < .6;
+  deprec(){ const c = pick([300, 500, 600, 800, 1000]), y = 5, s = pick([0, 0, 50]), k = pick([1, 2, 3, 4]), dep = (c - s) / y, bv = c - dep * k, askBV = true;
     const ans = askBV ? bv : dep;
     return {q:`取得価額${c}万円、残存価額${s}万円、耐用年数${y}年の設備を定額法で償却する。${askBV ? `${k}年後の帳簿価額` : "1年の減価償却費"}は何万円か。`, ans:`${rr(ans, 1)}万円`, wrongs:uniq(`${rr(ans, 1)}万円`, askBV ? [`${rr(dep * k, 1)}万円`, `${rr(c - c / y * k, 1) === rr(bv, 1) ? rr(bv + dep, 1) : rr(c - c / y * k, 1)}万円`, `${rr(c - dep * (k + 1), 1)}万円`, `${rr(bv + 10, 1)}万円`] : [`${rr(c / y, 1) === rr(dep, 1) ? rr(dep * 2, 1) : rr(c / y, 1)}万円`, `${rr((c + s) / y, 1)}万円`, `${rr(dep / 2, 1)}万円`, `${rr(c - dep, 1)}万円`]).slice(0, 3),
       steps:[`1年の償却費 ＝ (${c} − ${s}) ÷ ${y} ＝ ${rr(dep, 1)}万円`, askBV ? `${k}年後 ＝ ${c} − ${rr(dep, 1)} × ${k} ＝ ${rr(bv, 1)}万円` : "（帳簿価額は毎年この額ずつ減る）"]}; },

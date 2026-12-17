@@ -624,7 +624,8 @@ function allTopics(){
   const F = typeof FORMULAS_REF === "undefined" ? [] : FORMULAS_REF;
   const fromF = F.map(f => ({id:f.id, cat:CAT_FIX[f.id] || f.cat, name:f.name, fig:"計算", f}));
   _all = [];
-  CATS.forEach(([c]) => { _all.push(...fromF.filter(x => x.cat === c), ...CB_TABLE.filter(x => x.cat === c)); });
+  const seen = new Set(fromF.map(x => x.id));   // 同じテーマが公式と表の両方にあるときは1つにまとめる
+  CATS.forEach(([c]) => { _all.push(...fromF.filter(x => x.cat === c), ...CB_TABLE.filter(x => x.cat === c && !seen.has(x.id))); });
   return _all;
 }
 window.CB_ALL = allTopics;
