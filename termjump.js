@@ -6,6 +6,16 @@
 (() => {
 if(typeof quiz !== "function" || typeof TERMS === "undefined") return;
 const e = s => (typeof esc === "function" ? esc(String(s ?? "")) : String(s ?? ""));
+/* 総まとめの新しいテーマで出てくる略語（略語ずかんになければ足す） */
+if(typeof GLOSS !== "undefined") Object.entries({
+  "PUE":["Power Usage Effectiveness","データセンターの電力効率（全体の電力 ÷ IT機器の電力）"], "NPS":["Net Promoter Score","顧客推奨度（推奨者の割合 − 批判者の割合）"],
+  "TBW":["TeraBytes Written","SSDに書き込める総量（書込み寿命）"], "Base64":["Base64","3バイトを英数字4文字に置き換える表現の変換（暗号ではない）"],
+  "RFM":["Recency・Frequency・Monetary","最近いつ・何回・いくら買ったかで顧客を分ける分析"], "RACI":["Responsible・Accountable・Consulted・Informed","実行責任・説明責任・相談・報告先を表にしたもの"],
+  "CPA":["Cost Per Acquisition","成約1件あたりの広告費"], "CVR":["ConVersion Rate","成約率（成約数 ÷ クリック数）"], "CTR":["Click Through Rate","クリック率（クリック数 ÷ 表示回数）"],
+  "TTL":["Time To Live","パケットの生存時間。ルータを通るたびに1減り、0で捨てられる"], "SJF":["Shortest Job First","処理時間の短いジョブから実行する方式"], "FCFS":["First Come First Served","到着順に実行する方式"],
+  "MX":["Mail eXchanger","そのドメインのメールを受け取るサーバを示すDNSレコード"], "CNAME":["Canonical NAME","別名から本当の名前を示すDNSレコード"],
+  "VRIO":["Value・Rarity・Imitability・Organization","経営資源の強みを4つの観点で評価する分析"], "PEST":["Politics・Economy・Society・Technology","政治・経済・社会・技術の外部環境の分析"]
+}).forEach(([k, v]) => { if(!GLOSS[k]) GLOSS[k] = v; });
 const plain = h => String(h ?? "").replace(/<span class="abbr">.*?<\/span>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 /* ---------- 用語の索引（用語ずかん＋略語＋なぜ生まれた？辞典） ---------- */
@@ -20,7 +30,7 @@ function build(){
   const add = (name, ref) => { name = String(name).trim(); if(/^[\d.,\s/%−\-+＋×÷]+$/.test(name)) return; if(name && !EXACT.has(name)) EXACT.set(name, ref); if(name && nk(name) && !NK.has(nk(name))) NK.set(nk(name), ref); if(!name || IDX.has(name)) return; if(/^[\x20-\x7E]+$/.test(name) ? name.length < 2 : name.length < 3) return; if(/^[0-9]+$/.test(name)) return; IDX.set(name, ref); };
   const parts = n => [n, ...n.split(/[・（）()／/、]|と(?=[^\s])/)];
   TERMS.forEach(t => parts(t.t).forEach(n => add(n, {kind:"t", t})));
-  TERMS.forEach(t => (t.fig && Array.isArray(t.fig.items) ? t.fig.items : []).forEach(row => { const n = Array.isArray(row) ? row[0] : row; if(typeof n === "string" && n.length <= 24) add(n, {kind:"t", t}); }));
+  TERMS.forEach(t => (t.fig && Array.isArray(t.fig.items) ? t.fig.items : []).forEach(row => { const n = Array.isArray(row) ? row[0] : row; if(typeof n === "string" && n.length <= 24 && !/[.\/:@]/.test(n)) add(n, {kind:"t", t}); }));
   /* 区別グループの用語（フールプルーフ、ホットスタンバイなど）：説明と、同じグループの比較表を出す */
   if(typeof DIFF_GROUPS !== "undefined") DIFF_GROUPS.forEach(g => g.items.forEach(([n, d]) => { const ref = {kind:"d", n, d, g}; add(n, ref); add(n.replace(/（[^）]*）/g, "").trim(), ref); (n.match(/（([^）]+)）/) || [])[1] && add(n.match(/（([^）]+)）/)[1], ref); }));
   if(typeof GLOSS !== "undefined") Object.keys(GLOSS).forEach(k => add(k, TERMS.find(t => t.t === k || t.t.startsWith(k + "（") || t.t.startsWith(k + "(")) ? {kind:"t", t:TERMS.find(t => t.t === k || t.t.startsWith(k + "（") || t.t.startsWith(k + "("))} : {kind:"g", k}));
@@ -144,12 +154,51 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
 
 /* ---------- 4択以外で出る問題（模擬試験など）にも ---------- */
 const app = document.getElementById("app");
+const optsIn = scope => [...scope.querySelectorAll(".opt")].map(b => b.textContent.replace(/^[アイウエ]/, ""));
+/* 問題の上に「用語」ボタン：答える前は問題文・表の用語（答えのヒントになるものは除く）、答えたあとは全部 */
+function termsIn(scope){
+  const seen = new Set(), out = [];
+  scope.querySelectorAll(".tlink, .tj-row .chipbtn").forEach(b => { const n = b.dataset.tj || b.textContent; if(n && !seen.has(n)){ seen.add(n); out.push(n); } });
+  return out;
+}
+function barFor(qEl, scope){
+  let bar = qEl.previousElementSibling;
+  if(!bar || !bar.classList.contains("tj-bar")){
+    bar = document.createElement("div"); bar.className = "tj-bar";
+    bar.innerHTML = `<button type="button" class="tj-open"><span aria-hidden="true">📖</span> 用語 <b class="num"></b></button>`;
+    qEl.before(bar);
+    bar.querySelector(".tj-open").onclick = () => listDialog(termsIn(scope), !!scope.querySelector(".tj-row"));
+  }
+  const n = termsIn(scope).length, nb = bar.querySelector("b"); if(bar.hidden !== !n) bar.hidden = !n; if(nb.textContent !== String(n)) nb.textContent = n;
+}
+function listDialog(names, after){
+  const d = document.createElement("dialog"); d.className = "tj-dlg";
+  d.innerHTML = `<div class="tj-in"><h3>この問題の用語</h3><p class="small muted">${after ? "問題文・選択肢・解説に出てきた用語です。" : "問題文と表に出てくる用語です。答えのヒントになる用語は、答えたあとに増えます。"}タップすると解説が開き、閉じるとこの問題にもどります。</p>
+    <div class="tj-chips tj-list">${names.map(n => `<button type="button" class="chipbtn" data-tj="${e(n)}">${e(n)}</button>`).join("")}</div>
+    <button type="button" class="btn primary wide" data-close>問題にもどる</button></div>`;
+  document.body.appendChild(d);
+  const close = () => { d.close(); d.remove(); };
+  d.querySelector("[data-close]").onclick = close;
+  d.addEventListener("click", ev => { if(ev.target === d) close(); if(ev.target.closest?.("[data-tj]")) setTimeout(close, 0); });
+  d.addEventListener("cancel", ev => { ev.preventDefault(); close(); });
+  try { d.showModal(); } catch(x){ d.setAttribute("open", ""); }
+}
 if(app && typeof MutationObserver !== "undefined"){
+  let busy = false;
   new MutationObserver(() => {
-    app.querySelectorAll(".q:not([data-tj])").forEach(qEl => {
-      const scope = qEl.closest(".panel, .quiz, section") || qEl.parentElement;
-      try{ linkStem(qEl, [...scope.querySelectorAll(".opt")].map(b => b.textContent.replace(/^[アイウエ]/, ""))); }catch(x){}
-    });
+    if(busy) return; busy = true;
+    try{
+      app.querySelectorAll(".q:not([data-tj])").forEach(qEl => {
+        const scope = qEl.closest(".panel, .quiz, section") || qEl.parentElement;
+        try{ linkStem(qEl, optsIn(scope)); }catch(x){}
+      });
+      /* 読み取り問題の表の中の用語にも下線 */
+      app.querySelectorAll(".cb-tablewrap:not([data-tj])").forEach(tb => {
+        const scope = tb.closest(".panel, .quiz, section") || tb.parentElement;
+        try{ linkStem(tb, optsIn(scope)); }catch(x){}
+      });
+      if(!(S.ui && S.ui.cfg && S.ui.cfg.tap === "off")) app.querySelectorAll(".q").forEach(qEl => { const scope = qEl.closest(".panel, .quiz, section") || qEl.parentElement; try{ barFor(qEl, scope); }catch(x){} });
+    } finally { busy = false; }
   }).observe(app, {childList:true, subtree:true});
 }
 /* 模擬試験の結果：間違えた問題ごとに用語を並べる */

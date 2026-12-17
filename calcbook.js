@@ -620,12 +620,13 @@ const CATS = [["basic","基礎理論"],["hw","コンピュータ"],["sys","シ�
 const CAT_FIX = {dbsize:"db"};
 let _all = null;
 function allTopics(){
-  if(_all) return _all;
-  const F = typeof FORMULAS_REF === "undefined" ? [] : FORMULAS_REF;
+  const F = typeof FORMULAS_REF === "undefined" ? [] : FORMULAS_REF, sig = F.length + ":" + CB_TABLE.length;
+  if(_all && _all.sig === sig) return _all;   // あとから読み込まれたテーマも入るように、数が変わったら作り直す
   const fromF = F.map(f => ({id:f.id, cat:CAT_FIX[f.id] || f.cat, name:f.name, fig:"計算", f}));
   _all = [];
   const seen = new Set(fromF.map(x => x.id));   // 同じテーマが公式と表の両方にあるときは1つにまとめる
   CATS.forEach(([c]) => { _all.push(...fromF.filter(x => x.cat === c), ...CB_TABLE.filter(x => x.cat === c && !seen.has(x.id))); });
+  _all.sig = sig;
   return _all;
 }
 window.CB_ALL = allTopics;
