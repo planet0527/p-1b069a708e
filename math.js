@@ -52,7 +52,7 @@ const FIGS = {
 
 /* 項目：[id, タイトル, 要点（[式, 意味]）, 試験で出る場面, 例題 {q, steps, a}, 図のキー] */
 const MZ = [
-  ["pow", "指数（累乗）", [["aⁿ ＝ a を n 回かけた数", "2⁵ ＝ 2×2×2×2×2 ＝ 32"], ["aᵐ × aⁿ ＝ aᵐ⁺ⁿ", "かけ算は指数の足し算：2³×2⁴ ＝ 2⁷"], ["aᵐ ÷ aⁿ ＝ aᵐ⁻ⁿ", "割り算は指数の引き算：2¹⁰÷2³ ＝ 2⁷"], ["(aᵐ)ⁿ ＝ aᵐⁿ", "累乗の累乗は指数のかけ算：(2³)² ＝ 2⁶"], ["a⁰ ＝ 1、a⁻ⁿ ＝ 1 ÷ aⁿ", "2⁰ ＝ 1、2⁻³ ＝ 1/8"], ["2の累乗：2¹⁰ ＝ 1,024 ≒ 10³", "2⁸＝256、2¹⁶＝65,536、2²⁰ ≒ 100万、2³⁰ ≒ 10億"]],
+  ["pow", "指数（累乗）", [["aⁿ ＝ a を n 回かけた数", "2⁵ ＝ 2×2×2×2×2 ＝ 32"], ["aᵐ × aⁿ ＝ aᵐ⁺ⁿ", "かけ算は指数の足し算：2³×2⁴ ＝ 2⁷"], ["aᵐ ÷ aⁿ ＝ aᵐ⁻ⁿ", "割り算は指数の引き算：2¹⁰÷2³ ＝ 2⁷"], ["(aᵐ)ⁿ ＝ aᵐⁿ", "累乗の累乗は指数のかけ算：(2³)² ＝ 2⁶"], ["a⁰ ＝ 1、a⁻ⁿ ＝ 1 ÷ aⁿ", "2⁰ ＝ 1、2⁻³ ＝ 1/8"], ["2の累乗：2¹⁰ ＝ 1,024 ≒ 10³", "2⁸＝256（1バイトで表せる数）、2¹⁶＝65,536、2²⁰ ≒ 100万、2³⁰ ≒ 10億"]],
     "nビットで表せる種類（2ⁿ）、メモリ容量、IPアドレスの台数（2ⁿ−2）、パスワードの組合せ数。", {q:"2¹² ÷ 2⁴ は？", steps:["割り算は指数の引き算","2¹²⁻⁴ ＝ 2⁸"], a:"256"}, "pow"],
   ["log", "対数（log）", [["log₂x ＝ 「2を何乗すると x になるか」", "log₂8 ＝ 3（2³＝8 だから）"], ["aⁿ ＝ x ⇔ logₐx ＝ n", "指数と対数は、同じ関係を逆から見たもの"], ["log₂(x × y) ＝ log₂x ＋ log₂y", "かけ算が足し算になる"], ["log₂(x ÷ y) ＝ log₂x − log₂y", "割り算が引き算になる"], ["log₂(xⁿ) ＝ n × log₂x", "累乗が前に出る"], ["log₂1 ＝ 0、log₂2 ＝ 1", "log₂1024 ＝ 10、log₂100 ≒ 6.6"], ["必要なビット数 ＝ log₂N を切り上げ", "100種類 → log₂100 ≒ 6.6 → 7ビット"]],
     "2分探索の比較回数（log₂N＋1）、計算量（O(log n)、O(n log n)）、必要なビット数、木の高さ。", {q:"1,000件を2分探索する。最大何回の比較で見つかるか（概数）。", steps:["log₂1000 ≒ 10（2¹⁰＝1024）","最大 ≒ log₂N ＋ 1"], a:"約10〜11回"}, "log"],
@@ -78,7 +78,7 @@ const MZ = [
     "損益分岐点、目標利益の売上高、線形計画法（材料の制約）、工数と人数の計算。", {q:"固定費200万円、変動費率0.6、目標利益100万円。必要な売上高 x は？", steps:["x − 0.6x − 200 ＝ 100","0.4x ＝ 300"], a:"750万円"}, "graph"],
   ["logic", "論理と真理値表", [["AND（かつ）", "両方1のときだけ1"], ["OR（または）", "どちらか1なら1"], ["NOT（否定）", "0と1を反対にする"], ["XOR（排他的論理和）", "違うときだけ1"], ["A → B（ならば）", "Aが1でBが0のときだけ0"], ["ド・モルガン", "NOT(A AND B) ＝ NOT A OR NOT B"]],
     "論理回路、ビット演算（マスク）、条件の書き換え、真理値表を読む問題。", {q:"A＝1、B＝0 のとき、(A AND B) OR (NOT B) は？", steps:["A AND B ＝ 0","NOT B ＝ 1","0 OR 1"], a:"1"}, "logic"],
-  ["unit", "単位と指数表記", [["k ＝ 10³、M ＝ 10⁶、G ＝ 10⁹、T ＝ 10¹²", "大きいほう"], ["m ＝ 10⁻³、μ ＝ 10⁻⁶、n ＝ 10⁻⁹、p ＝ 10⁻¹²", "小さいほう（ミリ・マイクロ・ナノ・ピコ）"], ["1バイト ＝ 8ビット", "回線速度はビット/秒、ファイルはバイト"], ["指数どうしの計算", "10⁶ ÷ 10³ ＝ 10³、10⁻³ × 10⁹ ＝ 10⁶"], ["時間 ＝ 量 ÷ 速さ", "まず単位をそろえてから割る"]],
+  ["unit", "単位と指数表記", [["k ＝ 10³、M ＝ 10⁶、G ＝ 10⁹、T ＝ 10¹²", "大きいほう"], ["m ＝ 10⁻³、μ ＝ 10⁻⁶、n ＝ 10⁻⁹、p ＝ 10⁻¹²", "小さいほう（ミリ・マイクロ・ナノ・ピコ）"], ["1バイト ＝ 8ビット", "回線速度はビット/秒、ファイルはバイト"], ["指数どうしの計算", "10⁶ ÷ 10³ ＝ 10³、10⁻³ × 10⁹ ＝ 10⁶"], ["時間 ＝ 量 ÷ 速さ", "まず単位をそろえてから割る"], ["1分 ＝ 60秒", "回転数/分は60で割ると1秒あたり：6,000回転/分 ＝ 100回転/秒"], ["k ＝ 1,000 と Ki ＝ 1,024", "1kB ＝ 1,000B、1KiB ＝ 1,024B。問題文の指定に従う"]],
     "伝送時間、MIPS、クロック周期、アクセス時間、データ量のほぼすべての計算。", {q:"1GHzのクロック周期は？", steps:["周期 ＝ 1 ÷ 周波数","1 ÷ 10⁹ ＝ 10⁻⁹ 秒"], a:"1ナノ秒"}, ""],
   ["order", "計算量（オーダ）", [["O(1)", "データ量に関係なく一定（配列の添字で取り出す）"], ["O(log n)", "2分探索"], ["O(n)", "線形探索"], ["O(n log n)", "クイックソート（平均）、マージソート"], ["O(n²)", "バブルソート・選択ソート・挿入ソート"], ["O(2ⁿ)", "全部の組合せを試す"]],
     "アルゴリズムの比較、データ量が2倍になったときの処理時間（O(n²)なら4倍）。", {q:"O(n²) のアルゴリズムで、データ量が3倍になると処理時間は何倍か。", steps:["n を 3n にする","(3n)² ＝ 9n²"], a:"9倍"}, "order"],
@@ -99,16 +99,18 @@ const jump = (root, id) => { const el = root.querySelector("#mz-" + id); if(!el)
 ROUTES.math = function(){
   const app = document.getElementById("app");
   app.innerHTML = (typeof pageHead === "function" ? pageHead("数学ずかん", "基本情報で使う数学（指数・対数・数列・関数・確率など）を、式・図・例題でまとめました。上の「∑ 数学」ボタンから、問題を解いている途中でも開けます。", "think") : "<h2>数学ずかん</h2>") +
-    toc() + MZ.map((m, i) => card(m, i, false)).join("");
+    toc() + (window.MOVED_GUIDE ? window.MOVED_GUIDE.toolbox() : "") + MZ.map((m, i) => card(m, i, false)).join("");
+  if(window.MOVED_WIRE) window.MOVED_WIRE(app);
   app.querySelectorAll("[data-mz]").forEach(b => b.onclick = () => jump(app, b.dataset.mz));
 };
 
 function openMath(id){
   const d = document.createElement("dialog");
   d.className = "tj-dlg mz-dlg";
-  d.innerHTML = `<div class="tj-in"><div class="row between"><h3>∑ 数学ずかん</h3><button type="button" class="btn" data-close>閉じる</button></div>${toc()}${MZ.map((m, i) => card(m, i, false)).join("")}<button type="button" class="btn primary wide" data-close>閉じて戻る</button></div>`;
+  d.innerHTML = `<div class="tj-in"><div class="row between"><h3>∑ 数学ずかん</h3><button type="button" class="btn" data-close>閉じる</button></div>${toc()}${window.MOVED_GUIDE ? window.MOVED_GUIDE.toolbox() : ""}${MZ.map((m, i) => card(m, i, false)).join("")}<button type="button" class="btn primary wide" data-close>閉じて戻る</button></div>`;
   d.querySelectorAll("[data-close]").forEach(b => b.onclick = () => d.close());
   d.querySelectorAll("[data-mz]").forEach(b => b.onclick = () => jump(d, b.dataset.mz));
+  d.querySelectorAll("[data-go]").forEach(x => x.onclick = () => { d.close(); go(x.dataset.go); });
   d.addEventListener("close", () => d.remove());
   d.addEventListener("click", ev => { if(ev.target === d) d.close(); });
   document.body.appendChild(d);
