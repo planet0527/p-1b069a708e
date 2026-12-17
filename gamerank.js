@@ -56,6 +56,7 @@
     </div>`;
   }
   function goTrace(){
+    if(window.guideGo){ guideGo("処理を1行ずつ追う練習"); return; }
     go("#guide");
     setTimeout(() => {
       const h = [...document.querySelectorAll(".guide h2")].find(x => x.textContent.includes("処理を1行ずつ追う"));

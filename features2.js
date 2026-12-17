@@ -148,6 +148,7 @@ ROUTES.search = function(){
     out.querySelectorAll("[data-why]").forEach(b => b.onclick = () => { if(window.WHY_OPEN) WHY_OPEN(b.dataset.why); else go("#why"); });
     out.querySelectorAll("[data-note]").forEach(b => b.onclick = () => { if(window.LV_OPEN) LV_OPEN("n:" + b.dataset.note); else go("#notes"); });
     out.querySelectorAll("[data-guide]").forEach(b => b.onclick = () => {
+      if(window.guideGo){ guideGo(b.dataset.guide); return; }
       go("#guide");
       setTimeout(() => { const h = [...app.querySelectorAll("section.guide h2")].find(x => x.textContent === b.dataset.guide); h?.scrollIntoView({block:"start"}); }, 80);
     });

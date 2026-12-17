@@ -366,7 +366,7 @@ function trackScreen(route){
 }
 function previousScreen(){ return screenTrail[screenTrail.length-1] || "#home"; }
 function screenName(route){
-  const names = {home:"ホーム",ipguide:"IPアドレスの数え方",sync:"記録をそろえる",calcbasics:"計算のきほん",math:"数学ずかん",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
+  const names = {home:"ホーム",ipguide:"IPアドレスの数え方",sync:"記録をそろえる",calcbasics:"計算のきほん",math:"数学ずかん",guidedeep:"もっと深く理解する",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験","mock-result":"模擬試験の結果",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
   const key = route.slice(1);
   return key.startsWith("lesson-") ? "レッスン" : key.startsWith("calcbook-") ? "計算・読み取りの項目" : names[key] || "ホーム";
 }

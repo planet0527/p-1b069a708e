@@ -276,7 +276,7 @@ window.wireMotions2 = root => root.querySelectorAll("[data-motion2]").forEach(bo
     "探索アルゴリズム":"binary","ソートの種類":"sort","排他制御とデッドロック":"lock","稼働率":"availability","バックアップの種類":"backup","共通鍵暗号と公開鍵暗号":"crypto",
     "デジタル署名":"crypto","論理演算":"logic","サブネットマスクとホスト数":"subnet","クリティカルパス":"path","ARP":"network","DNS":"network"};
   window.openMotion = key => {
-    go("#guide");
+    go(typeof ROUTES !== "undefined" && ROUTES.guidedeep ? "#guidedeep" : "#guide");
     let n = 0;
     const tryOpen = () => {
       const box = document.querySelector(`#app [data-motion2="${key}"], #app [data-motion="${key}"]`);

@@ -9,9 +9,9 @@ if(typeof MENU === "undefined" || typeof ROUTES === "undefined") return;
 /* 学習の段階：理解する → 覚える → 計算を身につける → 解く力をつける → 本番形式で確かめる → 見直す */
 const STAGES = [
   {key:"plan", no:"0", title:"進め方を決める", when:"最初と、迷ったとき", items:["#road","#badges","#guide"]},
-  {key:"understand", no:"1", title:"読んで理解する", when:"初めて学ぶ分野。まず意味と理由をつかむ", items:["#notes","#why"]},
+  {key:"understand", no:"1", title:"読んで理解する", when:"初めて学ぶ分野。まず意味と理由をつかむ", items:["#notes","#why","#guidedeep"]},
   {key:"remember", no:"2", title:"用語を覚える", when:"理解したあと、くり返して定着させる", items:["#terms","#glossary","#cards","#game","#body"]},
-  {key:"calc", no:"3", title:"計算を身につける", when:"計算・表の読み取りは、覚えるより「解ける」ことが大事", items:["#calcbook","#formula","#drill"]},
+  {key:"calc", no:"3", title:"計算を身につける", when:"計算・表の読み取りは、覚えるより「解ける」ことが大事", items:["#calcbook","#formula","#drill","#calcbasics","#math"]},
   {key:"solve", no:"4", title:"問題を解く力をつける", when:"覚えた知識を、本番の問い方で使えるようにする", items:["#practice","#patterns","#play"]},
   {key:"check", no:"5", title:"本番形式で確かめる", when:"ひととおり終えたら、時間を計って実力を確かめる", items:["#test","#mock"]},
   {key:"review", no:"6", title:"見直す", when:"毎日。間違えた・自信のないところだけをくり返す", items:["#notebook","#marks"]}
@@ -29,6 +29,9 @@ const ROLE = {
   "#game":"どの分類かを、速く仕分けて覚える",
   "#body":"積む・つなぐ・表を作るなど、手を動かして覚える",
   "#calcbook":"まずここ。公式→例題→自分で解くを1つずつ",
+  "#guidedeep":"図を動かしたり例で確かめたりして、仕組みを理解する",
+  "#calcbasics":"計算問題の解き方のコツと、ミスしやすい計算の基本",
+  "#math":"指数・対数・数列・関数など、基本情報で使う数学",
   "#formula":"式を忘れたときに引く（公式の辞書）",
   "#drill":"身につけた計算を、速く・たくさん解く",
   "#practice":"分野と答え方を選んで、数をこなす",
