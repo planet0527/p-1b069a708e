@@ -141,6 +141,7 @@ if(typeof FORMULAS_REF !== "undefined" && !FORMULAS_REF.some(f => f.id === "para
 }
 const FM_FIG = {avail:{type:"avail", mtbf:380, mttr:20}, parallel:{type:"parallel", a:0.95, b:0.92}, serial:{type:"parallel", a:0.95, b:0.92, serial:1},
   parallelmt:{type:"parallelmt", a:[380, 20], b:[460, 40]}, ntp:{type:"ntp", t:[100, 200, 400, 900]}};
+if(typeof FIG !== "undefined"){ ["ntp", "parallelmt"].forEach(k => { if(!FIG[k]){ try{ FIG[k] = figFor(FM_FIG[k]); delete FM_FIG[k]; }catch(e){} } }); }
 if(typeof ROUTES !== "undefined" && ROUTES.formula){
   const bf = ROUTES.formula;
   ROUTES.formula = function(){
