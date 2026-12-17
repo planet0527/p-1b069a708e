@@ -44,6 +44,7 @@
       T("mock", "模擬試験", "練習する", goH("#mock"), "60問・90分の本番形式", "模試 本番"),
       T("formula", "公式ずかん", "練習する", goH("#formula"), "計算の公式を、覚え方の区分・使う場面・例題つきで", "公式 計算 式"),
       T("sync", "パソコンとスマホで記録をそろえる", "記録・設定", goH("#sync"), "引き継ぎリンク・QRコードで別の端末に記録を移す・合わせる", "同期 引き継ぎ 機種変更 パソコン スマホ バックアップ 移す QR"),
+      T("math", "数学ずかん（指数・対数・数列・関数・確率）", "練習する", goH("#math"), "基本情報で使う数学を式・図・例題で。上の「∑ 数学」ボタンからいつでも開ける", "数学 対数 log 指数 累乗 数列 等差 等比 シグマ 関数 合成関数 漸化式 再帰 mod 余り 切り上げ 確率 集合 ベン図 分散 標準偏差 方程式 論理 計算量"),
       T("calcbasics", "計算のきほん（小数・％・単位）", "練習する", goH("#calcbasics"), "ミスしやすい計算を小中学校の算数から。別の解き方もまとめて", "計算 小数 パーセント 単位 ビット バイト 2の累乗 分数 移項 別解 ミス"),
       T("ipguide", "IPアドレスの数え方（基礎から）", "練習する", goH("#ipguide"), "/24・サブネットマスク・つなげる台数を0から", "IP IPアドレス サブネット サブネットマスク ホスト 台数 CIDR ネットワーク"),
       T("calcbook", "計算・読み取り 総まとめ", "練習する", goH("#calcbook"), "表・図の読み取りと計算を、公式→例題→自分で解くの順で", "計算 表 読み取り 例題 まとめ"),
@@ -116,7 +117,7 @@
   }
 
   /* 最近開いた画面 */
-  const NAMES = {calcbasics:"計算のきほん",sync:"記録をそろえる",ipguide:"IPアドレスの数え方",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
+  const NAMES = {calcbasics:"計算のきほん",math:"数学ずかん",sync:"記録をそろえる",ipguide:"IPアドレスの数え方",lessons:"レッスン一覧",drill:"計算ドリル",game:"仕分けゲーム",review:"復習ボックス",test:"ボス戦",terms:"用語ずかん",glossary:"略語ずかん",guide:"攻略ガイド",practice:"問題演習",notebook:"間違いノート",cards:"単語カード",listen:"聞き流し",mock:"模擬試験",search:"検索",weaksheet:"苦手まとめシート",body:"つくって覚える",notes:"要点まとめノート",why:"なぜ生まれた？辞典",marks:"理解度リスト",play:"いろいろな解き方",formula:"公式ずかん",road:"学習ロードマップ",patterns:"よく出る問題形式",calcbook:"計算・読み取り 総まとめ",badges:"称号とバッジ"};
   function track(){
     const h = (location.hash || "#home").slice(1);
     let name = NAMES[h];
