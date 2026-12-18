@@ -10,6 +10,7 @@
    - 出てきた用語をすぐ調べられる（じっくり・今日の20問はプレイ中も、全モードで結果画面から）
    - 問題演習の「〜はどれか」で選択肢が短い用語の問題からも出題（相手は本物の選択肢）
    - 問題演習の「選択肢ごとの説明」、用語ずかんの「覚え方」「具体例」からも出題
+   - 逆引き（用語を見て説明を選ぶ）も出題。長い選択肢は小さめの文字で表示
    - 2択と4択を選べる（4択は同じ分野の用語から、ほかに2つまぎらわしい選択肢を足す。ベストは別々に記録） */
 (function(){
   const PAIR_SEC = ["db","db","sys","sys","dev","mgmt","sysst","sysst","sysst","basic","nw","nw","sec","db","hw","sys","st","dev","sec","st","sys","nw"];
@@ -31,7 +32,7 @@
   function makeItem(x, rnd = Math.random){
     if(x.src !== "group") return x;
     const o = x.others[Math.floor(rnd() * x.others.length)];
-    return rnd() < .5 ? {d:x.d, a:x.t, b:o, c:0, sec:x.sec, label:x.label} : {d:x.d, a:o, b:x.t, c:1, sec:x.sec, label:x.label};
+    return rnd() < .5 ? {d:x.d, a:x.t, b:o, c:0, sec:x.sec, label:x.label, term:x.term} : {d:x.d, a:o, b:x.t, c:1, sec:x.sec, label:x.label, term:x.term};
   }
   /* 用語ずかん・略語ずかんの説明からも出題する（同じ分野のほかの用語が相手） */
   const SEC_OF = {ai:"sysst", law:"st"};
@@ -112,7 +113,17 @@
     });
     return out;
   })();
-  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS, ...OPT_ITEMS, ...MEMO_ITEMS];
+  /* 逆引き：用語を見て、正しい説明を選ぶ（説明は1文目だけ、同じ分野のほかの用語の説明が相手） */
+  const REV_ITEMS = (() => {
+    if(typeof TERMS === "undefined") return [];
+    const short = t => { if(!t || !t.d) return ""; let d = t.d.split("。")[0]; if(t.t.length >= 2) d = d.split(t.t).join("○○"); return d.length >= 10 && d.length <= 44 ? d : ""; };
+    const byC = {}; TERMS.forEach(t => { const d = short(t); if(d) (byC[t.c] ||= []).push(d); });
+    return TERMS.filter(t => short(t) && (byC[t.c] || []).length >= 5).map(t => ({d:`「${t.t}」の説明はどれ？`, t:short(t), term:t.t, sec:SEC_OF[t.c] || t.c, label:"逆引き（用語 → 説明）", others:byC[t.c].filter(x => x !== short(t)), src:"group"}));
+  })();
+  /* 間違えたときに、正解の用語のひとこと説明を出すための辞書 */
+  const SHORT = {}; (typeof TERMS !== "undefined" ? TERMS : []).forEach(t => { if(t && t.t && t.d) SHORT[t.t] ||= t.d.split("。")[0]; });
+  Object.entries(DEF).forEach(([k, v]) => { SHORT[k] ||= v; });
+  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS, ...OPT_ITEMS, ...MEMO_ITEMS, ...REV_ITEMS];
   window.SORT_POOL_SIZE = () => POOL.length;
   /* 4択用：分野ごとの用語の名前（ほかの選択肢の候補） */
   const NAMES_BY = {}, ALL_NAMES = new Set();
@@ -182,7 +193,7 @@
     const box = document.createElement("div");
     box.className = "g2-setup";
     box.innerHTML = `
-      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length + TERM_ITEMS2.length}・略語 ${GLOSS_ITEMS.length}・問題演習から ${Q_ITEMS.length + OPT_ITEMS.length}・覚え方と具体例 ${MEMO_ITEMS.length}）。</p>
+      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length + TERM_ITEMS2.length}・略語 ${GLOSS_ITEMS.length}・問題演習から ${Q_ITEMS.length + OPT_ITEMS.length}・覚え方と具体例 ${MEMO_ITEMS.length}・逆引き ${REV_ITEMS.length}）。</p>
       <p class="small muted g2-rule">60秒勝負の点数：正解 10点 ＋ コンボボーナス（最大 +20）＋ スピードボーナス（1.5秒以内 +5、3秒以内 +2）。ミスは −5点。</p>
       <div class="g2-modes">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="g2-mode${c.mode === k ? " on" : ""}" data-mode="${k}">
         <span class="g2-ic">${m.icon}</span><b>${m.name}</b><small>${m.sub}</small>
@@ -244,10 +255,12 @@
         GM.opts = L; GM.ri = L.indexOf(right);
       } else { GM.opts = [it.a, it.b]; GM.ri = it.c; }
       const BT = ["#gA","#gB","#gC","#gD"].slice(0, GM.opts.length);
+      $("#gA").parentElement.classList.toggle("glong", GM.opts.some(t => String(t).length > 16));
       BT.forEach((id, i) => { const b = $(id); if(b){ b.innerHTML = lab(GM.opts[i]); b.disabled = false; b.classList.remove("g4-ok","g4-ng"); } });
       GM.shownAt = Date.now();
-      GM.opts.forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
-      const lk = $("#gLook"); if(lk) lk.innerHTML = `📖 調べる：${GM.opts.map(t => `<button type="button" class="chipbtn" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}`;
+      const look = it.term ? [it.term] : GM.opts;
+      look.forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
+      const lk = $("#gLook"); if(lk) lk.innerHTML = `📖 調べる：${look.map(t => `<button type="button" class="chipbtn" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}`;
       const s = it.sec && secOf(it.sec);
       $("#gTag").textContent = [s && s.title, it.label].filter(Boolean).join("・");
       $("#gExp").innerHTML = "";
@@ -302,7 +315,7 @@
       }
       const q = $("#gQ");
       q.className = "game-q " + (ok ? "ok" : "ng");
-      if(!ok) q.innerHTML = `${esc(it.d)}<span class="g2-right">正解は「${esc(right)}」</span>`;
+      if(!ok){ const sd = !it.term && SHORT[right] && SHORT[right] !== it.d ? SHORT[right] : ""; q.innerHTML = `${esc(it.d)}<span class="g2-right">正解は「${esc(right)}」</span>${sd && (timed || mode === "sudden") ? `<span class="g2-def">${esc(sd.length > 60 ? sd.slice(0, 60) + "…" : sd)}</span>` : ""}`; }
       $("#gPts").textContent = mode === "time" ? GM.pts : GM.ok;
       const cb = $("#gCombo"); cb.textContent = `コンボ ${GM.combo}`; cb.classList.toggle("hot", GM.combo >= 5);
       if(ok && GM.combo % 5 === 0) burst(cb, 10);
@@ -312,12 +325,12 @@
       if(!ok && mode === "sudden"){ setTimeout(finish, 1400); return; }
       if(!ok && (mode === "slow" || mode === "daily")){
         $("#gExp").innerHTML = `<div class="g2-exp">${DEF[wrong] ? `<p><b>${esc(wrong)}</b>：${esc(DEF[wrong])}</p>` : ""}${DEF[right] && DEF[right] !== it.d ? `<p><b>${esc(right)}</b>：${esc(DEF[right])}</p>` : ""}
-          <p class="small">📖 くわしく：<button type="button" class="chipbtn" data-tj="${esc(right)}">${esc(right)}</button><button type="button" class="chipbtn" data-tj="${esc(wrong)}">${esc(wrong)}</button></p>
+          <p class="small">📖 くわしく：${(it.term ? [it.term] : [right, wrong]).map(t => `<button type="button" class="chipbtn" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}</p>
           <button type="button" class="btn primary wide" id="gNext">次へ</button></div>`;
         $("#gNext").onclick = next; $("#gNext").focus();
         return;
       }
-      setTimeout(next, ok ? (ch4 ? 260 : 180) : (ch4 ? 1200 : 900));
+      setTimeout(next, ok ? (ch4 ? 260 : 180) : (ch4 ? 1500 : 1200));
     };
     $("#gA").onclick = () => answer(0);
     $("#gB").onclick = () => answer(1);
@@ -371,7 +384,7 @@
         <span class="big">${big}</span>
         <p class="num small">${MODES[GM.mode].name}（${GM.ch === 4 ? "4択" : "2択"}）　最大コンボ ${GM.max}</p>
         <p class="xp-pop">+${GM.ok*2} XP</p></div>
-        ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → <button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button></div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
+        ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → ${m.term ? `<b>${esc(m.c ? m.b : m.a)}</b> <button type="button" class="chipbtn" data-tj="${esc(m.term)}">📖 ${esc(m.term)}</button>` : `<button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button>`}</div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn primary wide"; b.textContent = "もう1回";
       b.onclick = () => { GM = {state:"ready"}; gameStart(p); };

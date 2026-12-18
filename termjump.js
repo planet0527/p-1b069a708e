@@ -125,6 +125,31 @@ function linkStem(qEl, optsTexts){
     if(changed){ frag.append(text.slice(last)); node.replaceWith(frag); }
   });
 }
+/* ---------- 読む画面の文にも下線（レッスン・要点ノート・総まとめ・公式・ガイド・解説など、どの画面でも） ----------
+   1つの段落で同じ用語は1回、多くても8個まで。まだ答えていない問題のまわりと、問題文・選択肢・表の問題には付けない。 */
+const READ_SEL = "p, li, dd, td, th, .fm-expr, .fb, .exp, .g2-exp, .missed > div, .cb-step, .tj-k";
+const READ_SKIP = ".q, .opts, .opt, button, a, input, select, textarea, label, .tj-row, .tj-bar, .tj-dlg, .pagehead, header, nav, .game-q, .game-btns, .g2-setup, .cb-tablewrap, .tlink, .abbr, .no-tj, .bottomnav, .tabbar, summary, h1, h2, h3, h4";
+function linkRead(el, selfName){
+  if(!el || el.dataset.tjr) return; el.dataset.tjr = "1";
+  build();
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {acceptNode:n => !n.nodeValue.trim() || n.parentElement.closest(READ_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  const used = new Set([...el.querySelectorAll(".tlink")].map(b => { const r = IDX.get(b.dataset.tj || b.textContent); return r ? refKey(r) : ""; }));
+  let cnt = used.size;
+  for(const node of nodes){
+    if(cnt >= 8) break;
+    const text = node.nodeValue; RE.lastIndex = 0; let m, last = 0, changed = false; const frag = document.createDocumentFragment();
+    while((m = RE.exec(text)) && cnt < 8){
+      const r = IDX.get(m[0]); if(!r || used.has(refKey(r)) || (selfName && (refName(r) === selfName || m[0] === selfName))) continue;
+      used.add(refKey(r)); changed = true; cnt++;
+      frag.append(text.slice(last, m.index));
+      const b = document.createElement("button"); b.type = "button"; b.className = "tlink"; b.textContent = m[0]; b.dataset.tj = m[0];
+      frag.append(b); last = m.index + m[0].length;
+    }
+    if(changed){ frag.append(text.slice(last)); node.replaceWith(frag); }
+  }
+}
+window.TERM_LINK = linkRead;
 /* 答えた後に並べる「この問題の用語」 */
 function chipsHTML(texts, right, opts){
   const found = findAll(texts.join("\n"), opts);
@@ -199,7 +224,24 @@ if(app && typeof MutationObserver !== "undefined"){
       });
       if(!(S.ui && S.ui.cfg && S.ui.cfg.tap === "off")) app.querySelectorAll(".q").forEach(qEl => { const scope = qEl.closest(".panel, .quiz, section") || qEl.parentElement; try{ barFor(qEl, scope); }catch(x){} });
     } finally { busy = false; }
+    scheduleRead();
   }).observe(app, {childList:true, subtree:true});
+  /* 読む画面の文：少しずつ（画面が固まらないように）処理する */
+  let readT = null;
+  let BOXES = [];
+  const unanswered = el => BOXES.some(bx => bx.contains(el));
+  function scheduleRead(){
+    if(readT || (S.ui && S.ui.cfg && S.ui.cfg.tap === "off")) return;
+    readT = setTimeout(function step(){
+      readT = null;
+      BOXES = [...new Set([...app.querySelectorAll(".opt:not(:disabled), .game-btns button:not(:disabled)")].map(o => (o.closest(".opts, .game-btns") || o).parentElement))];
+      const hTitle = (app.querySelector(".pagehead h1, .pagehead h2")?.textContent || "").trim();
+      const L = [...app.querySelectorAll(READ_SEL)].filter(el => !el.dataset.tjr && !el.closest(READ_SKIP) && !el.querySelector(READ_SEL) && !unanswered(el)).slice(0, 60);
+      L.forEach(el => { try{ const self = (el.closest("[data-term], .tcard, .term-card, .mz-card, .cb-topic")?.querySelector("h3, b")?.textContent || hTitle).trim(); linkRead(el, self); }catch(x){} });
+      if(L.length === 60) readT = setTimeout(step, 30);
+    }, 60);
+  }
+  scheduleRead();
 }
 /* 模擬試験の結果：間違えた問題ごとに用語を並べる */
 if(typeof ROUTES !== "undefined"){
