@@ -413,7 +413,7 @@
       GM.shownAt = Date.now();
       const look = it.term ? [it.term] : GM.opts;
       look.forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
-      const lk = $("#gLook"); if(lk) lk.innerHTML = `📖 調べる：${look.map(t => `<button type="button" class="chipbtn" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}`;
+      const lk = $("#gLook"); if(lk){ const cs = look.map(t => chipT(t)).join(""); lk.innerHTML = cs ? `📖 調べる：${cs}` : ""; }
       const s = it.sec && secOf(it.sec);
       $("#gTag").textContent = [s && s.title, it.label].filter(Boolean).join("・");
       $("#gExp").innerHTML = "";
@@ -478,7 +478,7 @@
       if(!ok && mode === "sudden"){ setTimeout(finish, 1400); return; }
       if(!ok && (mode === "slow" || mode === "daily")){
         $("#gExp").innerHTML = `<div class="g2-exp">${DEF[wrong] ? `<p><b>${esc(wrong)}</b>：${esc(DEF[wrong])}</p>` : ""}${DEF[right] && DEF[right] !== it.d ? `<p><b>${esc(right)}</b>：${esc(DEF[right])}</p>` : ""}
-          <p class="small">📖 くわしく：${(it.term ? [it.term] : [right, wrong]).map(t => `<button type="button" class="chipbtn" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}</p>
+          ${(() => { const cs = (it.term ? [it.term] : [right, wrong]).map(t => chipT(t)).join(""); return cs ? `<p class="small">📖 くわしく：${cs}</p>` : ""; })()}
           <button type="button" class="btn primary wide" id="gNext">次へ</button></div>`;
         $("#gNext").onclick = next; $("#gNext").focus();
         return;
@@ -510,6 +510,10 @@
       }, 100);
     }
   };
+  /* 調べるボタン：解説が開ける言葉だけ出す */
+  const canLook = t => !t ? false : (typeof window.TERM_HAS === "function" ? window.TERM_HAS(t) : true);
+  const chipT = (t, cls = "") => canLook(t) ? `<button type="button" class="chipbtn${cls}" data-tj="${esc(t)}">${esc(t)}</button>` : "";
+  window.SORT_CHIP = chipT;
   function popPts(txt, master, minus){
     const q = $("#gQ"); if(!q) return;
     const el = document.createElement("span");
@@ -537,7 +541,7 @@
         <span class="big">${big}</span>
         <p class="num small">${MODES[GM.mode].name}（${GM.ch === 4 ? "4択" : "2択"}）　最大コンボ ${GM.max}</p>
         <p class="xp-pop">+${GM.ok*2} XP</p></div>
-        ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → ${m.term ? `<b>${esc(m.c ? m.b : m.a)}</b> <button type="button" class="chipbtn" data-tj="${esc(m.term)}">📖 ${esc(m.term)}</button>` : `<button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button>`}</div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
+        ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → ${m.term ? `<b>${esc(m.c ? m.b : m.a)}</b> <button type="button" class="chipbtn" data-tj="${esc(m.term)}">📖 ${esc(m.term)}</button>` : (typeof window.TERM_HAS !== "function" || window.TERM_HAS(m.c ? m.b : m.a) ? `<button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button>` : `<b>${esc(m.c ? m.b : m.a)}</b>`)}</div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn primary wide"; b.textContent = "もう1回";
       b.onclick = () => { GM = {state:"ready"}; gameStart(p); };
@@ -550,7 +554,7 @@
     extra.className = "g2-after";
     const per = GM.n ? (GM.sec2 / GM.n).toFixed(1) : 0;
     const bd = GM.bd, sb = GM.mode === "time" && bd && GM.n ? `<div class="g2-bd num"><b>点数の内訳</b><span>正解 ${bd.base}</span><span>コンボ +${bd.combo}</span><span>スピード +${bd.speed}</span><span>ミス −${bd.minus}</span><span>＝ ${GM.pts}点</span></div>` : "";
-    const missT = new Set(GM.missed.flatMap(m => [m.a, m.b])), seen = (GM.seen || []).slice().sort((x, y) => (missT.has(y) ? 1 : 0) - (missT.has(x) ? 1 : 0));
+    const missT = new Set(GM.missed.flatMap(m => [m.a, m.b, m.term])), seen = (GM.seen || []).filter(canLook).sort((x, y) => (missT.has(y) ? 1 : 0) - (missT.has(x) ? 1 : 0));
     const look = seen.length ? `<details class="g2-seen"${GM.missed.length ? " open" : ""}><summary>このゲームで出た用語を調べる（${seen.length}語）</summary><p class="small muted">タップすると解説が開きます。${missT.size ? "赤い枠は、間違えた問題の用語です。" : ""}</p><div class="tj-chips">${seen.map(t => `<button type="button" class="chipbtn${missT.has(t) ? " g2-miss" : ""}" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}</div></details>` : "";
     if(sb){ const d = document.createElement("div"); d.innerHTML = sb; const h = p.firstElementChild; h ? h.after(d.firstElementChild) : p.prepend(d.firstElementChild); }
     if(GM.mode === "time" && GM.ch === 4){ const ph = p.querySelector(".phase"); if(ph) ph.textContent += "（4択）"; }

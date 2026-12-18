@@ -93,13 +93,44 @@ function open(ref){
   d.querySelector("[data-gloss]")?.addEventListener("click", () => { close(); go("#glossary"); });
   try { d.showModal(); } catch(x){ d.setAttribute("open", ""); }
 }
+/* ---------- 用語ずかんにない言葉の解説（仕分けゲームなどの「調べる」用） ----------
+   用語ずかん・略語ずかん・まぎらわしい用語の組・なぜ生まれた？辞典 で見つからないときに、次の順で説明を探す：
+   ① 問題演習の「選択肢ごとの説明」 ② 公式ずかん（式と、なぜそうなるか） ③ 要点まとめノート ④ その言葉が答えになる問題演習の問題文 */
+let XTRA = null;
+function buildExtra(){
+  if(XTRA) return XTRA; XTRA = new Map();
+  const put = (n, v) => { n = String(n || "").trim(); if(n && !XTRA.has(n)) XTRA.set(n, v); };
+  try{ Object.entries(window.TERM_EXTRA_DEF || {}).forEach(([k, v]) => put(k, {h:"用語の解説", d:v})); }catch(e){}
+  try{ if(typeof WHY !== "undefined") Object.values(WHY).forEach(o => Object.entries(o || {}).forEach(([k, v]) => { if(typeof v === "string" && k.length <= 30 && !/考えたとき|と混同|取り違|正しい式|誤り/.test(v)) put(k, {h:"選択肢の説明（問題演習より）", d:v}); })); }catch(e){}
+  try{ (typeof FORMULAS_REF !== "undefined" ? FORMULAS_REF : []).forEach(f => put(f.name, {h:"公式ずかん", d:`${String(f.expr || "").replace(/<[^>]+>/g, "")}${f.why ? "\n" + f.why : ""}`, go:"#formula"})); }catch(e){}
+  try{ (window.NOTE_DATA || []).forEach(n => n.pts.forEach(([h, t]) => put(h, {h:`要点まとめノート（${n.title}）`, d:t, go:"#notes"}))); }catch(e){}
+  try{ if(typeof QBANK !== "undefined") QBANK.forEach(q => { if(q && q.opts && typeof q.a === "number" && q.q && q.q.length <= 140 && !/^【/.test(q.q)) put(q.opts[q.a], {h:"この言葉が答えになる問題（問題演習より）", d:q.q + (q.exp ? "\n" + plain(q.exp).slice(0, 160) : "")}); }); }catch(e){}
+  return XTRA;
+}
+const resolve = name => { build(); return IDX.get(name) || EXACT.get(name) || NK.get(nk(name)) || null; };
+window.TERM_HAS = name => !!resolve(name) || buildExtra().has(String(name || "").trim());
+function openExtra(name){
+  const x = buildExtra().get(String(name).trim()); if(!x) return false;
+  const d = document.createElement("dialog"); d.className = "tj-dlg";
+  d.innerHTML = `<div class="tj-in"><h3>${e(name)}</h3><p class="small muted">${e(x.h)}</p>${String(x.d).split("\n").map(t => `<p class="tj-d">${e(t)}</p>`).join("")}
+    <div class="row tj-acts">${x.go ? `<button type="button" class="btn" data-xgo>${x.go === "#formula" ? "公式ずかんで開く" : "要点まとめノートで開く"}</button>` : ""}</div>
+    <button type="button" class="btn primary wide" data-close>もどる</button></div>`;
+  document.body.appendChild(d);
+  const close = () => { d.close(); d.remove(); };
+  d.querySelector("[data-close]").onclick = close;
+  d.addEventListener("click", ev => { if(ev.target === d) close(); });
+  d.addEventListener("cancel", ev => { ev.preventDefault(); close(); });
+  d.querySelector("[data-xgo]")?.addEventListener("click", () => { close(); go(x.go); });
+  try { d.showModal(); } catch(err){ d.setAttribute("open", ""); }
+  return true;
+}
 window.TERM_PEEK = name => { build(); const r = IDX.get(name) || (TERMS.find(t => t.t === name) ? {kind:"t", t:TERMS.find(t => t.t === name)} : null); if(r) open(r); };
 
 /* 「くわしく」から開く（beginner.js の小さな説明にも付ける） */
 document.addEventListener("click", ev => {
   const b = ev.target.closest?.("[data-tj]"); if(!b) return;
   ev.preventDefault(); ev.stopPropagation();
-  build(); const r = IDX.get(b.dataset.tj) || EXACT.get(b.dataset.tj) || NK.get(nk(b.dataset.tj)); if(r) open(r);
+  const r = resolve(b.dataset.tj); if(r) open(r); else openExtra(b.dataset.tj);
 }, true);
 
 /* ---------- 問題文の用語に下線を付ける（どの画面の問題にも使う） ----------
