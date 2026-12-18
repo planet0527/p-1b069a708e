@@ -24,6 +24,10 @@
   const GROUP_ITEMS = (typeof DIFF_GROUPS !== "undefined" ? DIFF_GROUPS : []).flatMap(g =>
     g.items.filter(([t, d]) => !g.items.some(([u]) => d.includes(u)))
       .map(([t, d]) => ({d, t, sec:g.sec, label:g.label, others:g.items.map(x => x[0]).filter(u => u !== t), src:"group"})));
+  /* 説明の中に同じグループの用語が出てくるものは、その用語を相手にしないで使う（答えそのものが出るものは除く） */
+  const GROUP_ITEMS2 = (typeof DIFF_GROUPS !== "undefined" ? DIFF_GROUPS : []).flatMap(g =>
+    g.items.filter(([t, d]) => g.items.some(([u]) => d.includes(u)) && !d.includes(t.replace(/（[^）]*）/g, "")))
+      .map(([t, d]) => ({d, t, sec:g.sec, label:g.label, others:g.items.map(x => x[0]).filter(u => u !== t && !d.includes(u.replace(/（[^）]*）/g, ""))), src:"group"})).filter(x => x.others.length >= 1));
   function rngOf(str){
     let h = 1779033703;
     for(const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19;
@@ -69,7 +73,7 @@
     const seen = new Set([...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS].map(x => x.d)), out = [];
     QBANK.forEach(q => {
       if(!q || !q.opts || q.opts.length < 3 || typeof q.a !== "number" || !q.q) return;
-      if(q.q.length < 14 || q.q.length > 90 || /^【/.test(q.q) || /[0-9０-９]{2,}|計算|いくら|何[個回台%％人日件秒]|どれだけ|値は|正しい組合せ|適切でない|誤っている|でないもの|図|表の|次の/.test(q.q)) return;
+      if(q.q.length < 14 || q.q.length > 130 || /^【/.test(q.q) || /[0-9０-９]{2,}|計算|いくら|何[個回台%％人日件秒]|どれだけ|値は|正しい組合せ|適切でない|誤っている|でないもの|図|表の|次の/.test(q.q)) return;
       const ans = q.opts[q.a];
       if(!q.opts.every(o => typeof o === "string" && o.length >= 1 && o.length <= 14 && !/^[0-9.,\s%％]+$/.test(o))) return;
       if(q.q.includes(ans) || new Set(q.opts).size !== q.opts.length || seen.has(q.q)) return;
@@ -123,17 +127,96 @@
   /* 間違えたときに、正解の用語のひとこと説明を出すための辞書 */
   const SHORT = {}; (typeof TERMS !== "undefined" ? TERMS : []).forEach(t => { if(t && t.t && t.d) SHORT[t.t] ||= t.d.split("。")[0]; });
   Object.entries(DEF).forEach(([k, v]) => { SHORT[k] ||= v; });
-  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS, ...OPT_ITEMS, ...MEMO_ITEMS, ...REV_ITEMS];
+  const POOL = [...BASE, ...GROUP_ITEMS, ...GROUP_ITEMS2, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS, ...OPT_ITEMS, ...MEMO_ITEMS, ...REV_ITEMS];
   window.SORT_POOL_SIZE = () => POOL.length;
-  /* 4択用：分野ごとの用語の名前（ほかの選択肢の候補） */
+  window.SORT_POOL_DUMP = () => { ensureLate(); return POOL.slice(); };
+  /* あとから読み込まれる教材（要点まとめノート・公式ずかん）からも出題し、全部の問題を点検してから使う。
+     教材の数が変わったら作り直す（読み込みの途中で呼ばれても、あとで正しくそろう） */
+  const ORIG = POOL.slice();
+  let LATE = null, LSIG = "";
+  const core = t => String(t || "").replace(/（[^）]*）|\([^)]*\)/g, "").trim();
+  const toks = t => [...new Set([core(t), ...String(t || "").split(/[と・（）()、,，／/\s]+/)].map(x => x.trim()).filter(x => x.length >= 2))];
+  const GEN = new Set(["用語ずかん","略語","問題演習","選択肢の説明","覚え方","具体例","要点まとめノート","公式（場面 → 公式）"]);
+  const isTerm = t => { try{ return typeof window.TERM_FIND === "function" && window.TERM_FIND("", [t]).length > 0; }catch(e){ return false; } };
+  const refOf = t => { try{ const r = typeof window.TERM_FIND === "function" ? window.TERM_FIND("", [t]) : []; return r.length ? JSON.stringify([r[0].r.kind, r[0].r.t ? r[0].r.t.t : (r[0].r.n || r[0].r.k)]) : ""; }catch(e){ return ""; } };
+  /* 相手の用語として妥当か：答えと同じものを指す・名前が重なる・説明文に出てくる、ものは使わない */
+  function okOther(x, o){
+    if(!o || o === x.t) return false;
+    const co = core(o); if(co.length >= 2 && x.d.includes(co)) return false;
+    if(x.term) return true;   // 逆引き（相手は説明文）
+    const ct = core(x.t);
+    if(co === ct) return false;
+    if(GEN.has(x.label)){
+      if((co.length >= 2 && ct.includes(co)) || (ct.length >= 2 && co.includes(ct))) return false;
+      const A = toks(x.t), B = toks(o); if(A.some(a => B.includes(a))) return false;
+      const ra = refOf(x.t); if(ra && ra === refOf(o)) return false;
+    }
+    return true;
+  }
+  /* 問題そのものが妥当か（答えが文中に出ていないか、文脈がないと分からない文でないか） */
+  function fixItem(x){
+    if(x.src !== "group") return x;
+    let d = String(x.d || "");
+    if(x.term){   // 逆引き：正解の説明に用語名が入っていたら「○○」にする
+      let t = x.t; toks(x.term).sort((a, b) => b.length - a.length).forEach(k => { t = t.split(k).join("○○"); });
+      if((t.match(/○○/g) || []).length > 2) return null;
+      return {...x, t, others:(x.others || []).filter(o => o !== t)};
+    }
+    if(GEN.has(x.label) && !x.term){
+      const T = toks(x.t).sort((a, b) => b.length - a.length);
+      if(T.some(k => d.includes(k))){
+        if(x.label === "問題演習") return null;          // 問題文に答えが入っている → 使わない
+        T.forEach(k => { d = d.split(k).join("○○"); });
+      }
+      if((d.match(/○○/g) || []).length > 2) return null;
+      if(d.replace(/○○|【[^】]*】|[「」。、\s]/g, "").length < (/○○/.test(d) ? 16 : 10)) return null;
+    }
+    if(x.label === "選択肢の説明"){
+      if(!isTerm(x.t) || /どちら|両方|この|その|それ|ここ|設問|問題文|原則として|だけ$|ない。$/.test(d)) return null;
+    }
+    if(x.label === "要点まとめノート" && !isTerm(x.t)) return null;
+    const others = (x.others || []).filter(o => okOther({...x, d}, o));
+    if(others.length < (x.label === "問題演習" || x.label === "選択肢の説明" ? 1 : 3)) return null;
+    return {...x, d, others};
+  }
+  function ensureLate(){
+    const sig = [(window.NOTE_DATA || []).reduce((a, n) => a + n.pts.length, 0), typeof FORMULAS_REF !== "undefined" ? FORMULAS_REF.length : 0, typeof window.TERM_FIND === "function" ? 1 : 0].join(":");
+    if(LATE && sig === LSIG) return LATE;
+    LSIG = sig; LATE = {note:0, cb:0, when:0, dropped:0};
+    const late = [];
+    try{
+      (window.NOTE_DATA || []).forEach(n => { const hs = n.pts.map(p => p[0]); n.pts.forEach(([h, t]) => late.push({d:t, t:h, sec:n.sec, label:"要点まとめノート", others:hs.filter(x => x !== h), src:"group", _k:"note"})); });
+    }catch(e){}
+    try{
+      const F = typeof FORMULAS_REF !== "undefined" ? FORMULAS_REF : [], byC2 = {};
+      F.forEach(f => (byC2[f.cat] ||= []).push(f.name));
+      F.forEach(f => { const w = String(f.when || "").replace(/<[^>]+>/g, ""); if(w.length < 12 || w.length > 120 || f.name.length > 26) return;
+        late.push({d:"【使う場面】" + w, t:f.name, sec:f.cat, label:"公式（場面 → 公式）", others:(byC2[f.cat] || []).filter(x => x !== f.name && x.length <= 26), src:"group", _k:"when"}); });
+    }catch(e){}
+    POOL.length = 0;
+    const seen = new Set();
+    [...ORIG, ...late].forEach(x => {
+      const y = fixItem(x);
+      if(!y || !y.d || seen.has(y.d)){ LATE.dropped++; return; }
+      seen.add(y.d); POOL.push(y); if(y._k) LATE[y._k]++;
+    });
+    NAMES_BY_RESET();
+    return LATE;
+  }
+  /* 4択用：分野ごとの用語の名前（ほかの選択肢の候補。逆引きの説明文は入れない） */
   const NAMES_BY = {}, ALL_NAMES = new Set();
-  POOL.forEach(x => [x.a, x.b, x.t, ...(x.others || [])].forEach(t => { if(!t) return; ALL_NAMES.add(t); (NAMES_BY[x.sec || "_"] ||= new Set()).add(t); }));
+  function NAMES_BY_RESET(){
+    Object.keys(NAMES_BY).forEach(k => delete NAMES_BY[k]); ALL_NAMES.clear();
+    POOL.forEach(x => { if(x.term || x.label === "公式（場面 → 公式）" || x.label === "要点まとめノート") return; [x.a, x.b, x.t, ...(x.others || [])].forEach(t => { if(!t || t.length > 26) return; ALL_NAMES.add(t); (NAMES_BY[x.sec || "_"] ||= new Set()).add(t); }); });
+  }
+  NAMES_BY_RESET();
   function extraOpts(raw, it, k){
     const right = it.c ? it.b : it.a, wrong = it.c ? it.a : it.b, used = new Set([right, wrong]);
-    const ok = t => t && !used.has(t) && !it.d.includes(t) && t.length <= 24;
+    const xx = {d:it.d, t:right, label:raw.label, term:raw.term};
+    const ok = t => t && !used.has(t) && !it.d.includes(t) && (raw.term ? true : t.length <= 26) && (raw.src !== "group" || okOther(xx, t));
     const pickFrom = L => { L = L.filter(ok); for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
     const out = [];
-    for(const L of [raw.others || [], [...(NAMES_BY[it.sec || "_"] || [])], [...ALL_NAMES]]){
+    for(const L of (raw.term ? [raw.others || []] : [raw.others || [], [...(NAMES_BY[it.sec || "_"] || [])], [...ALL_NAMES]])){
       for(const t of pickFrom(L)){ if(out.length >= k) break; if(!used.has(t)){ out.push(t); used.add(t); } }
       if(out.length >= k) break;
     }
@@ -151,6 +234,7 @@
   const isMastered = d => (mas()[d] || 0) >= MASTER;
   const dailyRec = () => { S.ui ||= {}; return (S.ui.gdaily ||= {}); };
   function dailyDeck(){
+    ensureLate();
     const rnd = rngOf("daily-" + today());
     const a = POOL.slice();
     for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -180,6 +264,7 @@
   /* ---------- スタート画面：モードと分野を選ぶ ---------- */
   const origRender = renderGame;
   renderGame = function(){
+    ensureLate();
     origRender();
     const sub = app.querySelector(".pagehead p");
     if(sub && /1分間/.test(sub.textContent)) sub.textContent = "説明を見て、どっちの用語かをどんどん仕分けよう。連続正解でコンボボーナス！";
@@ -193,7 +278,7 @@
     const box = document.createElement("div");
     box.className = "g2-setup";
     box.innerHTML = `
-      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length + TERM_ITEMS2.length}・略語 ${GLOSS_ITEMS.length}・問題演習から ${Q_ITEMS.length + OPT_ITEMS.length}・覚え方と具体例 ${MEMO_ITEMS.length}・逆引き ${REV_ITEMS.length}）。</p>
+      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（${(() => { const c = {}; POOL.forEach(x => { const k = x.src !== "group" || !GEN.has(x.label) && !x.term ? "まぎらわしい用語の組" : x.term ? "逆引き" : x.label === "選択肢の説明" ? "問題演習" : x.label === "具体例" ? "覚え方と具体例" : x.label === "覚え方" ? "覚え方と具体例" : x.label === "公式（場面 → 公式）" ? "公式" : x.label === "要点まとめノート" ? "要点ノート" : x.label; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${k} ${v}`).join("・"); })()}）。答えが文中に出ている問題、相手の選択肢も正解になりうる問題、文脈がないと分からない問題は、自動で点検して除いています。</p>
       <p class="small muted g2-rule">60秒勝負の点数：正解 10点 ＋ コンボボーナス（最大 +20）＋ スピードボーナス（1.5秒以内 +5、3秒以内 +2）。ミスは −5点。</p>
       <div class="g2-modes">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="g2-mode${c.mode === k ? " on" : ""}" data-mode="${k}">
         <span class="g2-ic">${m.icon}</span><b>${m.name}</b><small>${m.sub}</small>
@@ -226,6 +311,7 @@
   /* ---------- 本体 ---------- */
   let keyH = null;
   gameStart = function(p, only){
+    ensureLate();
     const c = cfg(), mode = only ? "slow" : c.mode;
     if(mode === "daily") only = dailyDeck();
     const timed = mode === "time";
@@ -244,7 +330,8 @@
       ${timed || mode === "sudden" ? "" : `<div class="g2-look small" id="gLook"></div>`}
       <div id="gExp"></div>
       ${timed ? "" : `<button type="button" class="btn wide" id="gQuit">やめて結果を見る</button>`}`;
-    const lab = t => (typeof GLOSS !== "undefined" && GLOSS[t]) ? `${esc(t)}<small class="gfull">${esc(GLOSS[t][0])}</small>` : esc(t);
+    const lab = t => { if(typeof GLOSS !== "undefined" && GLOSS[t]) return `${esc(t)}<small class="gfull">${esc(GLOSS[t][0])}</small>`;
+      const m = String(t).match(/^(.+?)（(.+)）$/); return m && t.length > 14 ? `${esc(m[1])}<small class="gfull">（${esc(m[2])}）</small>` : esc(t); };
     const show = () => {
       if(GM.k >= GM.deck.length){ GM.deck = buildDeck(GM.sec, only); GM.k = 0; }
       const raw = GM.deck[GM.k], it = GM.cur = makeItem(raw);
