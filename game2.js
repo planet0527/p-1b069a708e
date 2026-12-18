@@ -273,7 +273,12 @@
     /* 補う選択肢は「名前の終わり方が同じ」か「話題がかなり近い」ものだけ。見つからなければ3択にする（目立つ仲間外れを出さない） */
     const close = o => { if(sameTail(right, o)) return true; const od = DESC(o); return !!od && simMax(od, it.d) >= 0.2; };
     const near = L => L.filter(o => ok(o) && close(o)).map(o => [likeScore(o, right, it.d), o]).sort((p, q) => q[0] - p[0]).slice(0, 6).map(z => z[1]);
-    for(const F of (raw.term ? [() => raw.others || []] : [() => raw.others || [], () => near([...(NAMES_BY[it.sec || "_"] || [])]), () => near([...ALL_NAMES])])){
+    /* 手書きの「まぎらわしい用語の組」は、同じ組の用語だけで出す（組の外から足すと、そちらも正解に見えることがあるため。足りなければ3択・2択）。
+       2択用の組は、名前の終わり方が同じ用語だけを足す */
+    const curated = raw.src === "group" && !GEN.has(raw.label) && !raw.term;
+    const strictNear = L => L.filter(o => ok(o) && sameTail(right, o)).map(o => [likeScore(o, right, it.d), o]).sort((p, q) => q[0] - p[0]).slice(0, 6).map(z => z[1]);
+    const lists = raw.term || curated ? [() => raw.others || []] : raw.src !== "group" ? [() => strictNear([...(NAMES_BY[it.sec || "_"] || [])])] : [() => raw.others || [], () => near([...(NAMES_BY[it.sec || "_"] || [])]), () => near([...ALL_NAMES])];
+    for(const F of lists){
       if(out.length >= k) break;
       const L = F();
       for(const t of pickFrom(L)){ if(out.length >= k) break; if(!used.has(t)){ out.push(t); used.add(t); } }
