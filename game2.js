@@ -9,6 +9,7 @@
    - 60秒勝負：すばやく答えるとスピードボーナス、ミスは −5点（当てずっぽうの連打で点が伸びないように）。結果に点数の内訳
    - 出てきた用語をすぐ調べられる（じっくり・今日の20問はプレイ中も、全モードで結果画面から）
    - 問題演習の「〜はどれか」で選択肢が短い用語の問題からも出題（相手は本物の選択肢）
+   - 問題演習の「選択肢ごとの説明」、用語ずかんの「覚え方」「具体例」からも出題
    - 2択と4択を選べる（4択は同じ分野の用語から、ほかに2つまぎらわしい選択肢を足す。ベストは別々に記録） */
 (function(){
   const PAIR_SEC = ["db","db","sys","sys","dev","mgmt","sysst","sysst","sysst","basic","nw","nw","sec","db","hw","sys","st","dev","sec","st","sys","nw"];
@@ -76,7 +77,42 @@
     });
     return out.filter(x => x.others.length >= 1);
   })();
-  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS];
+  /* 問題演習の「選択肢ごとの説明」から：その説明 → 選択肢の用語（相手は同じ問題のほかの選択肢） */
+  const leaks = (d, t) => t.split(/[と・（）()、,，\s]+/).some(x => x.length >= 2 && d.includes(x));
+  const SEEN0 = new Set([...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS].map(x => x.d));
+  const OPT_ITEMS = (() => {
+    if(typeof WHY === "undefined") return [];
+    const out = [], secOfQ = {}; (typeof QBANK !== "undefined" ? QBANK : []).forEach(q => { if(q && q.id) secOfQ[q.id] = q.sec; });
+    Object.entries(WHY).forEach(([qid, o]) => {
+      const ks = Object.keys(o || {}).filter(k => k.length <= 14 && !/[0-9０-９]/.test(k)); if(ks.length < 2) return;
+      ks.forEach(k => { let d = o[k];
+        if(typeof d !== "string" || d.length < 10 || d.length > 100 || /考えたとき|と混同|と取り違|ではない|でない|正しい|誤り|まちが|間違|逆に|この選択肢|ひっかけ|設問/.test(d)) return;
+        if(k.length >= 2) d = d.split(k).join("○○");
+        if(SEEN0.has(d) || leaks(d, k)) return; SEEN0.add(d);
+        out.push({d, t:k, sec:secOfQ[qid] || null, label:"選択肢の説明", others:ks.filter(x => x !== k && !d.includes(x)), src:"group"});
+      });
+    });
+    return out.filter(x => x.others.length >= 1);
+  })();
+  /* 用語ずかんの「覚え方」と「具体例」から */
+  const MEMO_ITEMS = (() => {
+    if(typeof TERMS === "undefined") return [];
+    const byC = {}; TERMS.forEach(t => { if(t && t.t) (byC[t.c] ||= []).push(t.t); });
+    const out = [];
+    TERMS.forEach(t => {
+      if(!t || !t.t) return;
+      [["覚え方", t.k], ["具体例", t.ex]].forEach(([lab, v]) => {
+        if(typeof v !== "string" || v.length < 8) return;
+        let d = v.length > 100 ? v.split("。")[0] + "。" : v; if(t.t.length >= 2) d = d.split(t.t).join("○○");
+        d = `【${lab}】${d}`;
+        if(d.length > 112 || d.length < 16 || SEEN0.has(d) || leaks(d, t.t)) return; SEEN0.add(d);
+        const others = (byC[t.c] || []).filter(u => u !== t.t && !d.includes(u)); if(others.length < 3) return;
+        out.push({d, t:t.t, sec:SEC_OF[t.c] || t.c, label:lab, others, src:"group"});
+      });
+    });
+    return out;
+  })();
+  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS, ...OPT_ITEMS, ...MEMO_ITEMS];
   window.SORT_POOL_SIZE = () => POOL.length;
   /* 4択用：分野ごとの用語の名前（ほかの選択肢の候補） */
   const NAMES_BY = {}, ALL_NAMES = new Set();
@@ -146,7 +182,7 @@
     const box = document.createElement("div");
     box.className = "g2-setup";
     box.innerHTML = `
-      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length + TERM_ITEMS2.length}・略語 ${GLOSS_ITEMS.length}・問題演習から ${Q_ITEMS.length}）。</p>
+      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length + TERM_ITEMS2.length}・略語 ${GLOSS_ITEMS.length}・問題演習から ${Q_ITEMS.length + OPT_ITEMS.length}・覚え方と具体例 ${MEMO_ITEMS.length}）。</p>
       <p class="small muted g2-rule">60秒勝負の点数：正解 10点 ＋ コンボボーナス（最大 +20）＋ スピードボーナス（1.5秒以内 +5、3秒以内 +2）。ミスは −5点。</p>
       <div class="g2-modes">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="g2-mode${c.mode === k ? " on" : ""}" data-mode="${k}">
         <span class="g2-ic">${m.icon}</span><b>${m.name}</b><small>${m.sub}</small>
