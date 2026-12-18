@@ -140,6 +140,8 @@
   const isTerm = t => { try{ return typeof window.TERM_FIND === "function" && window.TERM_FIND("", [t]).length > 0; }catch(e){ return false; } };
   const refOf = t => { try{ const r = typeof window.TERM_FIND === "function" ? window.TERM_FIND("", [t]) : []; return r.length ? JSON.stringify([r[0].r.kind, r[0].r.t ? r[0].r.t.t : (r[0].r.n || r[0].r.k)]) : ""; }catch(e){ return ""; } };
   /* 相手の用語として妥当か：答えと同じものを指す・名前が重なる・説明文に出てくる、ものは使わない */
+  const bg = t => { t = String(t).replace(/[\s「」『』（）()、。・,，.:：／/○]/g, ""); const S = new Set(); for(let i = 0; i < t.length - 1; i++) S.add(t.slice(i, i + 2)); return S; };
+  const sim = (a, b) => { const A = bg(a), B = bg(b); if(!A.size || !B.size) return 0; let n = 0; A.forEach(x => { if(B.has(x)) n++; }); return n / Math.min(A.size, B.size); };
   function okOther(x, o){
     if(!o || o === x.t) return false;
     const co = core(o); if(co.length >= 2 && x.d.includes(co)) return false;
@@ -150,16 +152,22 @@
       if((co.length >= 2 && ct.includes(co)) || (ct.length >= 2 && co.includes(ct))) return false;
       const A = toks(x.t), B = toks(o); if(A.some(a => B.includes(a))) return false;
       const ra = refOf(x.t); if(ra && ra === refOf(o)) return false;
+      /* 相手の用語の説明が、問題の説明とよく似ている（どちらも正解に見える）ときは使わない */
+      const od = SHORT[o]; if(od && sim(od, x.d) >= 0.34) return false;
     }
     return true;
   }
   /* 問題そのものが妥当か（答えが文中に出ていないか、文脈がないと分からない文でないか） */
+  /* 「AとB」のように2つの用語をまとめた項目名か */
+  const twoIn1 = t => /^[^（(]+と[^（(]+$/.test(core(t)) && core(t).split("と").every(x => x.length >= 2);
   function fixItem(x){
     if(x.src !== "group") return x;
     let d = String(x.d || "");
+    /* 2つの用語をまとめた項目で、片方を「○○」にした説明は、どちらの説明か分かりにくいので使わない */
+    if((x.term && twoIn1(x.term) && /○○/.test(x.t)) || (!x.term && GEN.has(x.label) && twoIn1(x.t) && (/○○/.test(d) || toks(x.t).some(k => d.includes(k))))) return null;
     if(x.term){   // 逆引き：正解の説明に用語名が入っていたら「○○」にする
       let t = x.t; toks(x.term).sort((a, b) => b.length - a.length).forEach(k => { t = t.split(k).join("○○"); });
-      if((t.match(/○○/g) || []).length > 2) return null;
+      if((t.match(/○○/g) || []).length > 1) return null;   // 2つの用語をまとめた項目は、どちらの説明か分からなくなるので使わない
       return {...x, t, others:(x.others || []).filter(o => o !== t)};
     }
     if(GEN.has(x.label) && !x.term){
@@ -168,15 +176,16 @@
         if(x.label === "問題演習") return null;          // 問題文に答えが入っている → 使わない
         T.forEach(k => { d = d.split(k).join("○○"); });
       }
-      if((d.match(/○○/g) || []).length > 2) return null;
+      if((d.match(/○○/g) || []).length > 1) return null;   // 「○○は…、○○は…」のように、どれを指すか分からないものは使わない
       if(d.replace(/○○|【[^】]*】|[「」。、\s]/g, "").length < (/○○/.test(d) ? 16 : 10)) return null;
     }
     if(x.label === "選択肢の説明"){
       if(!isTerm(x.t) || /どちら|両方|この|その|それ|ここ|設問|問題文|原則として|だけ$|ない。$/.test(d)) return null;
     }
     if(x.label === "要点まとめノート" && !isTerm(x.t)) return null;
+    if(x.label === "問題演習" && /^[0-9０-９]/.test(x.t)) return null;   // 答えが数（20年など）の問題は、用語の仕分けに合わないので使わない
     const others = (x.others || []).filter(o => okOther({...x, d}, o));
-    if(others.length < (x.label === "問題演習" || x.label === "選択肢の説明" ? 1 : 3)) return null;
+    if(others.length < (!GEN.has(x.label) || x.label === "問題演習" || x.label === "選択肢の説明" ? 1 : 3)) return null;
     return {...x, d, others};
   }
   function ensureLate(){
