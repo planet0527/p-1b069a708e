@@ -957,7 +957,7 @@ function gameEnd(p){
     <span class="big">${GM.pts}<span style="font-size:18px">点</span></span>
     <p class="num">${GM.n}問中 ${GM.ok}問正解　最大コンボ ${GM.max}</p>
     <p class="xp-pop">+${GM.ok*2} XP</p></div>
-    ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → <b>${esc(m.c ? m.b : m.a)}</b></div>`).join("")}</div></div>` : "<p>ノーミス！ 完ぺきです。</p>"}`;
+    ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → <button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button></div>`).join("")}</div></div>` : "<p>ノーミス！ 完ぺきです。</p>"}`;
   const b = document.createElement("button");
   b.type = "button"; b.className = "btn primary wide"; b.textContent = "もう1回";
   b.onclick = () => { GM = {state:"ready"}; gameStart(p); };

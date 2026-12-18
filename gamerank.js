@@ -3,10 +3,10 @@
    - 直近の結果を記録し、高ランクを続けて取れたら「科目Bにも挑戦しよう」と声をかける */
 (function(){
   const RANKS = [
-    {r:"SS", pts:600, acc:95, color:"#d4a017", msg:"文句なしのトップクラス。用語の区別は完全に身についています。"},
-    {r:"S",  pts:450, acc:90, color:"#e0662b", msg:"速くて正確。本番でも迷わず選べるレベルです。"},
-    {r:"A",  pts:300, acc:85, color:"#7a55e0", msg:"かなり区別できています。コンボをつなげばSに届きます。"},
-    {r:"B",  pts:150, acc:75, color:"#2b7de0", msg:"基礎はできています。間違えた説明を覚え直してAを狙おう。"},
+    {r:"SS", pts:650, acc:95, color:"#d4a017", msg:"文句なしのトップクラス。用語の区別は完全に身についています。"},
+    {r:"S",  pts:500, acc:90, color:"#e0662b", msg:"速くて正確。本番でも迷わず選べるレベルです。"},
+    {r:"A",  pts:330, acc:85, color:"#7a55e0", msg:"かなり区別できています。コンボをつなげばSに届きます。"},
+    {r:"B",  pts:160, acc:75, color:"#2b7de0", msg:"基礎はできています。間違えた説明を覚え直してAを狙おう。"},
     {r:"C",  pts:0,   acc:0,  color:"#7b8794", msg:"まずは慣れるところから。何回か遊ぶと点数はぐんと伸びます。"}
   ];
   const STREAK = 3;          // 何回続けたら科目Bをすすめるか
@@ -42,7 +42,7 @@
     return `<details class="grank-table"><summary>ランクの基準を見る</summary><table>
       <tr><th>ランク</th><th>点数</th><th>正答率</th></tr>
       ${RANKS.map(x => `<tr><td>${badge(x.r)}</td><td class="num">${x.pts ? x.pts+"点以上" : "—"}</td><td class="num">${x.acc ? x.acc+"%以上" : "—"}</td></tr>`).join("")}
-    </table><p class="small muted">点数と正答率の両方を満たすとそのランク。連打より、正確さとコンボが大事です。</p></details>`;
+    </table><p class="small muted">点数と正答率の両方を満たすとそのランク。ミスは −5点なので、当てずっぽうの連打より、正確さ・コンボ・すばやさが大事です（2026年12月に、スピードボーナスとミス減点を入れたのに合わせて基準を少し上げました）。</p></details>`;
   }
 
   function bCardHTML(){

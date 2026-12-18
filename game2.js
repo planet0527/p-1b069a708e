@@ -3,7 +3,11 @@
    - 分野をしぼれる
    - モード：タイムアタック（60秒・ランク対象）／サドンデス（1ミスで終了）／じっくり（時間なし・間違えたら解説）
    - 間違えた説明は覚えておき、次から多めに出す。終わったら「間違えたものだけ」でやり直せる
-   - キーボード：← / → または 1 / 2 */
+   - キーボード：← / → または 1 / 2
+   2026-12 改良：
+   - 用語ずかん（約640語）と略語ずかんの説明からも出題（同じ分野の別の用語を相手にした2択）
+   - 60秒勝負：すばやく答えるとスピードボーナス、ミスは −5点（当てずっぽうの連打で点が伸びないように）。結果に点数の内訳
+   - 出てきた用語をすぐ調べられる（じっくり・今日の20問はプレイ中も、全モードで結果画面から） */
 (function(){
   const PAIR_SEC = ["db","db","sys","sys","dev","mgmt","sysst","sysst","sysst","basic","nw","nw","sec","db","hw","sys","st","dev","sec","st","sys","nw"];
   const BASE = PAIRS.flatMap(([a,b,list], i) => list.map(([d,c]) => ({d, a, b, c, sec:PAIR_SEC[i] || null, src:"pair"})));
@@ -26,7 +30,26 @@
     const o = x.others[Math.floor(rnd() * x.others.length)];
     return rnd() < .5 ? {d:x.d, a:x.t, b:o, c:0, sec:x.sec, label:x.label} : {d:x.d, a:o, b:x.t, c:1, sec:x.sec, label:x.label};
   }
-  const POOL = [...BASE, ...GROUP_ITEMS];
+  /* 用語ずかん・略語ずかんの説明からも出題する（同じ分野のほかの用語が相手） */
+  const SEC_OF = {ai:"sysst", law:"st"};
+  const TERM_ITEMS = (() => {
+    if(typeof TERMS === "undefined") return [];
+    const byC = {};
+    TERMS.forEach(t => { if(t && t.t && t.d) (byC[t.c] ||= []).push(t.t); });
+    const seen = new Set([...BASE, ...GROUP_ITEMS].map(x => x.d));
+    return TERMS.filter(t => t && t.t && t.d && t.d.length >= 12 && t.d.length <= 95 && !t.d.includes(t.t) && (byC[t.c] || []).length >= 4)
+      .filter(t => !seen.has(t.d) && (seen.add(t.d), true))
+      .map(t => ({d:t.d, t:t.t, sec:SEC_OF[t.c] || t.c, label:"用語ずかん", others:byC[t.c].filter(u => u !== t.t && !t.d.includes(u)), src:"group"}))
+      .filter(x => x.others.length >= 3);
+  })();
+  const GLOSS_ITEMS = (() => {
+    if(typeof GLOSS === "undefined") return [];
+    const keys = Object.keys(GLOSS).filter(k => /^[A-Za-z0-9\-\/.&]{2,10}$/.test(k));
+    return keys.filter(k => { const m = GLOSS[k][1] || ""; return m.length >= 8 && m.length <= 70 && !m.includes(k); })
+      .map(k => ({d:GLOSS[k][1], t:k, sec:null, label:"略語", others:keys.filter(u => u !== k && !(GLOSS[k][1] || "").includes(u)), src:"group"}));
+  })();
+  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...GLOSS_ITEMS];
+  window.SORT_POOL_SIZE = () => POOL.length;
 
   const MODES = {
     time:   {name:"60秒勝負", sub:"何点取れるか。ランクが付きます", icon:"⏱"},
@@ -78,7 +101,8 @@
     const box = document.createElement("div");
     box.className = "g2-setup";
     box.innerHTML = `
-      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます。</p>
+      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length}・略語 ${GLOSS_ITEMS.length}）。</p>
+      <p class="small muted g2-rule">60秒勝負の点数：正解 10点 ＋ コンボボーナス（最大 +20）＋ スピードボーナス（1.5秒以内 +5、3秒以内 +2）。ミスは −5点。</p>
       <div class="g2-modes">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="g2-mode${c.mode === k ? " on" : ""}" data-mode="${k}">
         <span class="g2-ic">${m.icon}</span><b>${m.name}</b><small>${m.sub}</small>
         <small class="g2-best num">${k === "time" ? `ベスト ${S.best.game}点` : k === "sudden" ? `ベスト ${bs.sudden}問連続` : k === "daily" ? (dailyRec()[today()] != null ? `今日 ${dailyRec()[today()]}/20 済` : (dailyStreak() ? `${dailyStreak()}日連続中` : "まだ挑戦していない")) : bs.slow ? `ベスト ${bs.slow}/20` : ""}</small></button>`).join("")}</div>
@@ -113,7 +137,7 @@
     const timed = mode === "time";
     const limit = mode === "slow" || mode === "daily" ? Math.min(20, (only || poolFor(c.sec)).length) : Infinity;
     GM = {state:"play", mode, sec:c.sec, retry:!!only && mode !== "daily", newMas:0, firstDaily: mode === "daily" && dailyRec()[today()] == null, pts:0, ok:0, n:0, combo:0, max:0, missed:[], deck: mode === "daily" ? only : buildDeck(c.sec, only), k:0,
-          end: timed ? Date.now() + GAME_SEC*1000 : 0, t0:Date.now(), limit, lock:false, cur:null};
+          end: timed ? Date.now() + GAME_SEC*1000 : 0, t0:Date.now(), limit, lock:false, cur:null, bd:{base:0, combo:0, speed:0, minus:0}, seen:[], shownAt:0};
     p.style.textAlign = "";
     p.innerHTML = `
       <div class="row between"><span class="num">${timed ? `<b id="gTime">${GAME_SEC}</b>秒` : mode === "sudden" ? `<b id="gTime">0</b>問連続` : `<b id="gTime">1</b> / ${limit}`}</span>
@@ -122,6 +146,7 @@
       <div class="g2-tag small muted" id="gTag"></div>
       <div class="game-q" id="gQ"></div>
       <div class="game-btns"><button type="button" id="gA"></button><button type="button" id="gB"></button></div>
+      ${timed || mode === "sudden" ? "" : `<div class="g2-look small" id="gLook"></div>`}
       <div id="gExp"></div>
       ${timed ? "" : `<button type="button" class="btn wide" id="gQuit">やめて結果を見る</button>`}`;
     const lab = t => (typeof GLOSS !== "undefined" && GLOSS[t]) ? `${esc(t)}<small class="gfull">${esc(GLOSS[t][0])}</small>` : esc(t);
@@ -131,6 +156,9 @@
       const q = $("#gQ"); q.textContent = it.d; q.className = "game-q";
       $("#gA").innerHTML = lab(it.a); $("#gB").innerHTML = lab(it.b);
       $("#gA").disabled = $("#gB").disabled = false;
+      GM.shownAt = Date.now();
+      [it.a, it.b].forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
+      const lk = $("#gLook"); if(lk) lk.innerHTML = `📖 調べる：<button type="button" class="chipbtn" data-tj="${esc(it.a)}">${esc(it.a)}</button><button type="button" class="chipbtn" data-tj="${esc(it.b)}">${esc(it.b)}</button>`;
       const s = it.sec && secOf(it.sec);
       $("#gTag").textContent = [s && s.title, it.label].filter(Boolean).join("・");
       $("#gExp").innerHTML = "";
@@ -167,14 +195,17 @@
       const right = it.c ? it.b : it.a, wrong = it.c ? it.a : it.b;
       if(ok){
         GM.ok++; GM.combo++; GM.max = Math.max(GM.max, GM.combo);
-        GM.pts += mode === "time" ? 10 + Math.min(GM.combo-1, 10)*2 : 1;
+        const cbn = Math.min(GM.combo-1, 10)*2, dt = Date.now() - GM.shownAt, spd = dt <= 1500 ? 5 : dt <= 3000 ? 2 : 0;
+        if(mode === "time"){ GM.pts += 10 + cbn + spd; GM.bd.base += 10; GM.bd.combo += cbn; GM.bd.speed += spd; } else GM.pts += 1;
+        GM.lastGain = 10 + cbn + spd;
         if(m[it.d]){ m[it.d]--; if(m[it.d] <= 0) delete m[it.d]; }
         const ms = mas(), was = isMastered(it.d);
         ms[it.d] = Math.min((ms[it.d] || 0) + 1, 9);
         if(!was && isMastered(it.d)) GM.newMas++;
-        popPts(mode === "time" ? `+${10 + Math.min(GM.combo-1, 10)*2}` : "+1", !was && isMastered(it.d));
+        popPts(mode === "time" ? `+${GM.lastGain}` : "+1", !was && isMastered(it.d));
       } else {
         GM.combo = 0; GM.missed.push(it); m[it.d] = (m[it.d] || 0) + 1;
+        if(mode === "time"){ const mi = Math.min(5, GM.pts); GM.pts -= mi; GM.bd.minus += mi; popPts(mi ? `−${mi}` : "±0", false, true); }
         mas()[it.d] = 0;
         try{ if(S.ui?.cfg?.motion !== "off" && navigator.vibrate) navigator.vibrate(120); }catch(e){}
       }
@@ -190,6 +221,7 @@
       if(!ok && mode === "sudden"){ setTimeout(finish, 1400); return; }
       if(!ok && (mode === "slow" || mode === "daily")){
         $("#gExp").innerHTML = `<div class="g2-exp">${DEF[wrong] ? `<p><b>${esc(wrong)}</b>：${esc(DEF[wrong])}</p>` : ""}${DEF[right] && DEF[right] !== it.d ? `<p><b>${esc(right)}</b>：${esc(DEF[right])}</p>` : ""}
+          <p class="small">📖 くわしく：<button type="button" class="chipbtn" data-tj="${esc(right)}">${esc(right)}</button><button type="button" class="chipbtn" data-tj="${esc(wrong)}">${esc(wrong)}</button></p>
           <button type="button" class="btn primary wide" id="gNext">次へ</button></div>`;
         $("#gNext").onclick = next; $("#gNext").focus();
         return;
@@ -219,10 +251,10 @@
       }, 100);
     }
   };
-  function popPts(txt, master){
+  function popPts(txt, master, minus){
     const q = $("#gQ"); if(!q) return;
     const el = document.createElement("span");
-    el.className = "g2-pop" + (master ? " mas" : "");
+    el.className = "g2-pop" + (master ? " mas" : "") + (minus ? " minus" : "");
     el.textContent = master ? `${txt} マスター！` : txt;
     q.appendChild(el);
     setTimeout(() => el.remove(), 700);
@@ -246,7 +278,7 @@
         <span class="big">${big}</span>
         <p class="num small">${MODES[GM.mode].name}　最大コンボ ${GM.max}</p>
         <p class="xp-pop">+${GM.ok*2} XP</p></div>
-        ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → <b>${esc(m.c ? m.b : m.a)}</b></div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
+        ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → <button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button></div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
       const b = document.createElement("button");
       b.type = "button"; b.className = "btn primary wide"; b.textContent = "もう1回";
       b.onclick = () => { GM = {state:"ready"}; gameStart(p); };
@@ -258,7 +290,11 @@
     const extra = document.createElement("div");
     extra.className = "g2-after";
     const per = GM.n ? (GM.sec2 / GM.n).toFixed(1) : 0;
-    extra.innerHTML = `${GM.newMas ? `<p class="g2-newmas">⭐ 新しく<b>${GM.newMas}</b>個マスターしました（合計 ${POOL.filter(x => isMastered(x.d)).length} / ${POOL.length}）</p>` : ""}${GM.n ? `<p class="small muted num">1問あたり 約${per}秒${GM.mode === "time" ? "（2秒を切るとSランクが見えてきます）" : ""}</p>` : ""}`;
+    const bd = GM.bd, sb = GM.mode === "time" && bd && GM.n ? `<div class="g2-bd num"><b>点数の内訳</b><span>正解 ${bd.base}</span><span>コンボ +${bd.combo}</span><span>スピード +${bd.speed}</span><span>ミス −${bd.minus}</span><span>＝ ${GM.pts}点</span></div>` : "";
+    const missT = new Set(GM.missed.flatMap(m => [m.a, m.b])), seen = (GM.seen || []).slice().sort((x, y) => (missT.has(y) ? 1 : 0) - (missT.has(x) ? 1 : 0));
+    const look = seen.length ? `<details class="g2-seen"${GM.missed.length ? " open" : ""}><summary>このゲームで出た用語を調べる（${seen.length}語）</summary><p class="small muted">タップすると解説が開きます。${missT.size ? "赤い枠は、間違えた問題の用語です。" : ""}</p><div class="tj-chips">${seen.map(t => `<button type="button" class="chipbtn${missT.has(t) ? " g2-miss" : ""}" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}</div></details>` : "";
+    if(sb){ const d = document.createElement("div"); d.innerHTML = sb; const h = p.firstElementChild; h ? h.after(d.firstElementChild) : p.prepend(d.firstElementChild); }
+    extra.innerHTML = look + `${GM.newMas ? `<p class="g2-newmas">⭐ 新しく<b>${GM.newMas}</b>個マスターしました（合計 ${POOL.filter(x => isMastered(x.d)).length} / ${POOL.length}）</p>` : ""}${GM.n ? `<p class="small muted num">1問あたり 約${per}秒${GM.mode === "time" ? "（2秒を切るとSランクが見えてきます）" : ""}</p>` : ""}`;
     if(missedSrc.length){
       const r = document.createElement("button");
       r.type = "button"; r.className = "btn wide"; r.textContent = `間違えた${missedSrc.length}問だけ、じっくりやり直す`;
