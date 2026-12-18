@@ -142,6 +142,8 @@
   /* 相手の用語として妥当か：答えと同じものを指す・名前が重なる・説明文に出てくる、ものは使わない */
   const bg = t => { t = String(t).replace(/[\s「」『』（）()、。・,，.:：／/○]/g, ""); const S = new Set(); for(let i = 0; i < t.length - 1; i++) S.add(t.slice(i, i + 2)); return S; };
   const sim = (a, b) => { const A = bg(a), B = bg(b); if(!A.size || !B.size) return 0; let n = 0; A.forEach(x => { if(B.has(x)) n++; }); return n / Math.min(A.size, B.size); };
+  const STOPB = new Set(["する","した","して","ます","こと","もの","ない","ため","よう","れる","られ","てい","いる","ある","など","の値","的な"]);
+  const bg2 = t => { t = String(t).replace(/[\s「」『』（）()、。・,，.:：／/○【】=＝\-−→]/g, ""); const S = new Set(); for(let i = 0; i < t.length - 1; i++){ const k = t.slice(i, i + 2); if(!STOPB.has(k)) S.add(k); } return S; };
   function okOther(x, o){
     if(!o || o === x.t) return false;
     const co = core(o); if(co.length >= 2 && x.d.includes(co)) return false;
@@ -184,7 +186,14 @@
     }
     if(x.label === "要点まとめノート" && !isTerm(x.t)) return null;
     if(x.label === "問題演習" && /^[0-9０-９]/.test(x.t)) return null;   // 答えが数（20年など）の問題は、用語の仕分けに合わないので使わない
-    const others = (x.others || []).filter(o => okOther({...x, d}, o));
+    const others0 = (x.others || []).filter(o => okOther({...x, d}, o));
+    /* 答えの用語と同じ言葉（2文字以上）が説明に入っていて、ほかの選択肢には入っていない → 見ただけで分かるので、
+       そういう相手は外し、残らなければ問題ごと使わない（教材から作った問題のみ。手書きの組は文を直してある） */
+    let others = others0;
+    if(GEN.has(x.label)){
+      const a = bg2(core(x.t)), dd = bg2(d), hit = [...a].some(k => dd.has(k));
+      if(hit){ others = others0.filter(o => [...bg2(core(o))].some(k => dd.has(k))); if(!others.length) return null; }
+    }
     if(others.length < (!GEN.has(x.label) || x.label === "問題演習" || x.label === "選択肢の説明" ? 1 : 3)) return null;
     return {...x, d, others};
   }
