@@ -144,6 +144,26 @@
   const sim = (a, b) => { const A = bg(a), B = bg(b); if(!A.size || !B.size) return 0; let n = 0; A.forEach(x => { if(B.has(x)) n++; }); return n / Math.min(A.size, B.size); };
   const STOPB = new Set(["する","した","して","ます","こと","もの","ない","ため","よう","れる","られ","てい","いる","ある","など","の値","的な"]);
   const bg2 = t => { t = String(t).replace(/[\s「」『』（）()、。・,，.:：／/○【】=＝\-−→]/g, ""); const S = new Set(); for(let i = 0; i < t.length - 1; i++){ const k = t.slice(i, i + 2); if(!STOPB.has(k)) S.add(k); } return S; };
+  /* 選択肢どうしを「似たもの」にそろえる：選択肢を見ただけで仲間外れが分かる（分野違い・形が違う）問題にしないため。
+     ・名前の終わり方が同じ（〜法、〜方式、〜攻撃、〜管理、〜図など）ほど高い
+     ・その用語の説明が、問題の説明と話題が近いほど高い
+     ・名前の長さが近いほど高い */
+  const DESC = o => SHORT[o] || (typeof GLOSS !== "undefined" && GLOSS[o] ? GLOSS[o][1] : "") || "";
+  /* 名前の終わり方が同じか（漢字なら最後の2文字「〜方式」「〜攻撃」、カタカナなら最後の3文字「〜ソート」。英字は見ない） */
+  const sameTail = (a, b) => { a = core(a); b = core(b); const ch = a.slice(-1);
+    if(/[A-Za-z0-9）)]/.test(ch)) return false;
+    if(/[\u30A0-\u30FF]/.test(ch)) return a.length >= 4 && b.length >= 4 && a.slice(-3) === b.slice(-3);
+    return a.length >= 3 && b.length >= 3 && a.slice(-2) === b.slice(-2); };
+  const simMax = (a, b) => { const A = bg(a), B = bg(b); if(!A.size || !B.size) return 0; let n = 0; A.forEach(x => { if(B.has(x)) n++; }); return n / Math.max(A.size, B.size); };
+  function likeScore(o, t, d){
+    const a = core(t), b = core(o); let s = 0;
+    if(sameTail(a, b)) s += 1.5;
+    const isAcr = x => /^[A-Za-z0-9\-\/&.]+$/.test(x); if(isAcr(a) === isAcr(b)) s += 0.6;
+    const od = DESC(o); s += od ? 3 * sim(od, d) : -0.3;
+    s -= Math.abs(a.length - b.length) / 25;
+    return s + Math.random() * 0.15;
+  }
+  const topBy = (L, t, d, n) => L.map(o => [likeScore(o, t, d), o]).sort((p, q) => q[0] - p[0]).slice(0, n).map(z => z[1]);
   function okOther(x, o){
     if(!o || o === x.t) return false;
     const co = core(o); if(co.length >= 2 && x.d.includes(co)) return false;
@@ -153,9 +173,12 @@
     if(GEN.has(x.label)){
       if((co.length >= 2 && ct.includes(co)) || (ct.length >= 2 && co.includes(ct))) return false;
       const A = toks(x.t), B = toks(o); if(A.some(a => B.includes(a))) return false;
-      const ra = refOf(x.t); if(ra && ra === refOf(o)) return false;
       /* 相手の用語の説明が、問題の説明とよく似ている（どちらも正解に見える）ときは使わない */
-      const od = SHORT[o]; if(od && sim(od, x.d) >= 0.34) return false;
+      const od = DESC(o); if(od && sim(od, x.d) >= 0.5) return false;
+      /* 相手の用語の説明に答えの用語が出てくる（答えを含む大きなくくり）ものは、相手も正解に見えるので使わない */
+      if(od && ct.length >= 2 && od.includes(ct)) return false;
+      /* 「AとB」をまとめた項目名は、形が違って目立つので相手にしない */
+      if(twoIn1(o) && !twoIn1(x.t)) return false;
     }
     return true;
   }
@@ -169,8 +192,15 @@
     if((x.term && twoIn1(x.term) && /○○/.test(x.t)) || (!x.term && GEN.has(x.label) && twoIn1(x.t) && (/○○/.test(d) || toks(x.t).some(k => d.includes(k))))) return null;
     if(x.term){   // 逆引き：正解の説明に用語名が入っていたら「○○」にする
       let t = x.t; toks(x.term).sort((a, b) => b.length - a.length).forEach(k => { t = t.split(k).join("○○"); });
-      if((t.match(/○○/g) || []).length > 1) return null;   // 2つの用語をまとめた項目は、どちらの説明か分からなくなるので使わない
-      return {...x, t, others:(x.others || []).filter(o => o !== t)};
+      if(/○○/.test(t)) return null;   // 正解の説明だけに「○○」が入ると、それだけで正解と分かってしまうので使わない
+      /* 相手の説明：「◯◯は…」とほかの用語名で始まるもの（名前が見えて消去できてしまう）は使わない。
+         正解の説明と終わり方（〜攻撃、〜仕組み、〜方法など）や話題が近いものを優先する */
+      const named = o => /^[^、。\s]{1,24}は[、]?/.test(o) && !/^(これ|それ|データ|情報|利用者|処理|ネットワーク)は/.test(o);
+      if(named(t)) return null;
+      const tail = o => o.replace(/[。．]$/, "").slice(-2);
+      const os = (x.others || []).filter(o => o !== t && sim(o, t) < 0.5 && !named(o) && !/○○/.test(o));
+      const ranked = os.map(o => [sim(o, t) * 2 + (tail(o) === tail(t) ? 1 : 0) - Math.abs(o.length - t.length) / 40 + Math.random() * 0.1, o]).sort((p, q) => q[0] - p[0]).slice(0, 6).map(z => z[1]);
+      return ranked.length >= 3 ? {...x, t, others:ranked} : null;
     }
     if(GEN.has(x.label) && !x.term){
       const T = toks(x.t).sort((a, b) => b.length - a.length);
@@ -181,6 +211,7 @@
       if((d.match(/○○/g) || []).length > 1) return null;   // 「○○は…、○○は…」のように、どれを指すか分からないものは使わない
       if(d.replace(/○○|【[^】]*】|[「」。、\s]/g, "").length < (/○○/.test(d) ? 16 : 10)) return null;
     }
+    if(core(x.t).length < 2 && !/^[A-Za-z]{1}$/.test("")) return null;   // 「D」「A」のように1文字の答えは、元の問題がないと意味が分からない
     if(x.label === "選択肢の説明"){
       if(!isTerm(x.t) || /どちら|両方|この|その|それ|ここ|設問|問題文|原則として|だけ$|ない。$/.test(d)) return null;
     }
@@ -191,10 +222,14 @@
        そういう相手は外し、残らなければ問題ごと使わない（教材から作った問題のみ。手書きの組は文を直してある） */
     let others = others0;
     if(GEN.has(x.label)){
-      const a = bg2(core(x.t)), dd = bg2(d), hit = [...a].some(k => dd.has(k));
-      if(hit){ others = others0.filter(o => [...bg2(core(o))].some(k => dd.has(k))); if(!others.length) return null; }
+      /* 答えと説明に共通する言葉（ひらがなを含まない2文字）。相手にも同じ言葉があれば手がかりにならないので残す */
+      const strong = k => !/[\u3040-\u309F]/.test(k);
+      const dd = bg2(d), hit = [...bg2(core(x.t))].filter(k => strong(k) && dd.has(k));
+      if(hit.length){ others = others0.filter(o => { const ob = bg2(core(o)); return hit.some(k => ob.has(k)); }); if(!others.length) return null; }
     }
     if(others.length < (!GEN.has(x.label) || x.label === "問題演習" || x.label === "選択肢の説明" ? 1 : 3)) return null;
+    /* 相手の候補を、答えに似たもの上位6つにしぼる（分野の中の無関係な用語は使わない） */
+    if(GEN.has(x.label) && x.label !== "問題演習" && x.label !== "選択肢の説明" && others.length > 6) others = topBy(others, x.t, d, 6);
     return {...x, d, others};
   }
   function ensureLate(){
@@ -225,16 +260,22 @@
   const NAMES_BY = {}, ALL_NAMES = new Set();
   function NAMES_BY_RESET(){
     Object.keys(NAMES_BY).forEach(k => delete NAMES_BY[k]); ALL_NAMES.clear();
-    POOL.forEach(x => { if(x.term || x.label === "公式（場面 → 公式）" || x.label === "要点まとめノート") return; [x.a, x.b, x.t, ...(x.others || [])].forEach(t => { if(!t || t.length > 26) return; ALL_NAMES.add(t); (NAMES_BY[x.sec || "_"] ||= new Set()).add(t); }); });
+    POOL.forEach(x => { if(x.term || x.label === "公式（場面 → 公式）" || x.label === "要点まとめノート") return; [x.a, x.b, x.t, ...(x.others || [])].forEach(t => { if(!t || t.length > 26 || /^[A-ZＡ-Ｚ]の/.test(t)) return; ALL_NAMES.add(t); (NAMES_BY[x.sec || "_"] ||= new Set()).add(t); }); });
   }
   NAMES_BY_RESET();
   function extraOpts(raw, it, k){
     const right = it.c ? it.b : it.a, wrong = it.c ? it.a : it.b, used = new Set([right, wrong]);
     const xx = {d:it.d, t:right, label:raw.label, term:raw.term};
-    const ok = t => t && !used.has(t) && !it.d.includes(t) && (raw.term ? true : t.length <= 26) && (raw.src !== "group" || okOther(xx, t));
+    const cr = core(right);
+    const ok = t => t && !used.has(t) && !it.d.includes(t) && (raw.term ? true : t.length <= 26 && !(twoIn1(t) && !twoIn1(right)) && !(cr.length >= 2 && DESC(t).includes(cr)) && !(core(t).length >= 2 && (cr.includes(core(t)) || core(t).includes(cr)))) && (raw.src !== "group" || okOther(xx, t));
     const pickFrom = L => { L = L.filter(ok); for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
     const out = [];
-    for(const L of (raw.term ? [raw.others || []] : [raw.others || [], [...(NAMES_BY[it.sec || "_"] || [])], [...ALL_NAMES]])){
+    /* 補う選択肢は「名前の終わり方が同じ」か「話題がかなり近い」ものだけ。見つからなければ3択にする（目立つ仲間外れを出さない） */
+    const close = o => { if(sameTail(right, o)) return true; const od = DESC(o); return !!od && simMax(od, it.d) >= 0.2; };
+    const near = L => L.filter(o => ok(o) && close(o)).map(o => [likeScore(o, right, it.d), o]).sort((p, q) => q[0] - p[0]).slice(0, 6).map(z => z[1]);
+    for(const F of (raw.term ? [() => raw.others || []] : [() => raw.others || [], () => near([...(NAMES_BY[it.sec || "_"] || [])]), () => near([...ALL_NAMES])])){
+      if(out.length >= k) break;
+      const L = F();
       for(const t of pickFrom(L)){ if(out.length >= k) break; if(!used.has(t)){ out.push(t); used.add(t); } }
       if(out.length >= k) break;
     }
@@ -274,7 +315,8 @@
   function poolFor(sec){ return sec === "all" ? POOL : POOL.filter(x => x.sec === sec); }
   /* 苦手（前に間違えた説明）ほど出やすくする */
   function buildDeck(sec, only){
-    const src = only || poolFor(sec), m = miss();
+    /* 4択では、説明がとても短い2択用の組（「ネットワーク層 → ルータ」など）は出さない。選択肢を足すと、ほかの選択肢も正解になりうるため */
+    const src = (only || poolFor(sec)).filter(x => !(cfg().ch === 4 && x.src !== "group" && String(x.d).length < 14)), m = miss();
     const keyed = src.map(x => ({x, k: Math.pow(Math.random(), (isMastered(x.d) ? 2.5 : 1) / (1 + Math.min(m[x.d] || 0, 4) * 1.5))}));
     return keyed.sort((p, q) => q.k - p.k).map(o => o.x);
   }
@@ -362,6 +404,7 @@
       const BT = ["#gA","#gB","#gC","#gD"].slice(0, GM.opts.length);
       $("#gA").parentElement.classList.toggle("glong", GM.opts.some(t => String(t).length > 16));
       BT.forEach((id, i) => { const b = $(id); if(b){ b.innerHTML = lab(GM.opts[i]); b.disabled = false; b.classList.remove("g4-ok","g4-ng"); } });
+      ["#gC","#gD"].forEach((id, i) => { const b = $(id); if(b) b.hidden = GM.opts.length <= 2 + i; });
       GM.shownAt = Date.now();
       const look = it.term ? [it.term] : GM.opts;
       look.forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
