@@ -7,7 +7,9 @@
    2026-12 改良：
    - 用語ずかん（約640語）と略語ずかんの説明からも出題（同じ分野の別の用語を相手にした2択）
    - 60秒勝負：すばやく答えるとスピードボーナス、ミスは −5点（当てずっぽうの連打で点が伸びないように）。結果に点数の内訳
-   - 出てきた用語をすぐ調べられる（じっくり・今日の20問はプレイ中も、全モードで結果画面から） */
+   - 出てきた用語をすぐ調べられる（じっくり・今日の20問はプレイ中も、全モードで結果画面から）
+   - 問題演習の「〜はどれか」で選択肢が短い用語の問題からも出題（相手は本物の選択肢）
+   - 2択と4択を選べる（4択は同じ分野の用語から、ほかに2つまぎらわしい選択肢を足す。ベストは別々に記録） */
 (function(){
   const PAIR_SEC = ["db","db","sys","sys","dev","mgmt","sysst","sysst","sysst","basic","nw","nw","sec","db","hw","sys","st","dev","sec","st","sys","nw"];
   const BASE = PAIRS.flatMap(([a,b,list], i) => list.map(([d,c]) => ({d, a, b, c, sec:PAIR_SEC[i] || null, src:"pair"})));
@@ -48,8 +50,48 @@
     return keys.filter(k => { const m = GLOSS[k][1] || ""; return m.length >= 8 && m.length <= 70 && !m.includes(k); })
       .map(k => ({d:GLOSS[k][1], t:k, sec:null, label:"略語", others:keys.filter(u => u !== k && !(GLOSS[k][1] || "").includes(u)), src:"group"}));
   })();
-  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...GLOSS_ITEMS];
+  /* 用語ずかんの長い説明は最初の1文だけ、説明に用語名が入っているものは「○○」に置きかえて使う */
+  const TERM_ITEMS2 = (() => {
+    if(typeof TERMS === "undefined") return [];
+    const byC = {}; TERMS.forEach(t => { if(t && t.t && t.d) (byC[t.c] ||= []).push(t.t); });
+    const seen = new Set([...BASE, ...GROUP_ITEMS, ...TERM_ITEMS].map(x => x.d));
+    return TERMS.filter(t => t && t.t && t.d && (t.d.length > 95 || t.d.includes(t.t)) && (byC[t.c] || []).length >= 4).map(t => {
+      let d = t.d.length > 95 ? t.d.split("。")[0] + "。" : t.d;
+      if(t.t.length >= 2) d = d.split(t.t).join("○○");
+      return {d, t:t.t, sec:SEC_OF[t.c] || t.c, label:"用語ずかん", others:byC[t.c].filter(u => u !== t.t && !d.includes(u)), src:"group"};
+    }).filter(x => x.d.length >= 12 && x.d.length <= 110 && !seen.has(x.d) && x.others.length >= 3);
+  })();
+  /* 問題演習の「〜はどれか」で、選択肢が短い用語の問題から（相手は本物の選択肢） */
+  const Q_ITEMS = (() => {
+    if(typeof QBANK === "undefined") return [];
+    const seen = new Set([...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS].map(x => x.d)), out = [];
+    QBANK.forEach(q => {
+      if(!q || !q.opts || q.opts.length < 3 || typeof q.a !== "number" || !q.q) return;
+      if(q.q.length < 14 || q.q.length > 90 || /^【/.test(q.q) || /[0-9０-９]{2,}|計算|いくら|何[個回台%％人日件秒]|どれだけ|値は|正しい組合せ|適切でない|誤っている|でないもの|図|表の|次の/.test(q.q)) return;
+      const ans = q.opts[q.a];
+      if(!q.opts.every(o => typeof o === "string" && o.length >= 1 && o.length <= 14 && !/^[0-9.,\s%％]+$/.test(o))) return;
+      if(q.q.includes(ans) || new Set(q.opts).size !== q.opts.length || seen.has(q.q)) return;
+      seen.add(q.q);
+      out.push({d:q.q, t:ans, sec:q.sec || null, label:"問題演習", others:q.opts.filter(o => o !== ans && !q.q.includes(o)), src:"group"});
+    });
+    return out.filter(x => x.others.length >= 1);
+  })();
+  const POOL = [...BASE, ...GROUP_ITEMS, ...TERM_ITEMS, ...TERM_ITEMS2, ...GLOSS_ITEMS, ...Q_ITEMS];
   window.SORT_POOL_SIZE = () => POOL.length;
+  /* 4択用：分野ごとの用語の名前（ほかの選択肢の候補） */
+  const NAMES_BY = {}, ALL_NAMES = new Set();
+  POOL.forEach(x => [x.a, x.b, x.t, ...(x.others || [])].forEach(t => { if(!t) return; ALL_NAMES.add(t); (NAMES_BY[x.sec || "_"] ||= new Set()).add(t); }));
+  function extraOpts(raw, it, k){
+    const right = it.c ? it.b : it.a, wrong = it.c ? it.a : it.b, used = new Set([right, wrong]);
+    const ok = t => t && !used.has(t) && !it.d.includes(t) && t.length <= 24;
+    const pickFrom = L => { L = L.filter(ok); for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+    const out = [];
+    for(const L of [raw.others || [], [...(NAMES_BY[it.sec || "_"] || [])], [...ALL_NAMES]]){
+      for(const t of pickFrom(L)){ if(out.length >= k) break; if(!used.has(t)){ out.push(t); used.add(t); } }
+      if(out.length >= k) break;
+    }
+    return out;
+  }
 
   const MODES = {
     time:   {name:"60秒勝負", sub:"何点取れるか。ランクが付きます", icon:"⏱"},
@@ -73,9 +115,12 @@
     while(r[dstr(d)] != null){ n++; d.setDate(d.getDate() - 1); }
     return n;
   }
-  const cfg = () => { S.ui ||= {}; return (S.ui.gm ||= {mode:"time", sec:"all"}); };
+  const cfg = () => { S.ui ||= {}; const c = (S.ui.gm ||= {mode:"time", sec:"all"}); if(c.ch !== 4) c.ch = 2; return c; };
   const miss = () => { S.ui ||= {}; return (S.ui.gmiss ||= {}); };
   const bests = () => { S.ui ||= {}; return (S.ui.gbest ||= {sudden:0, slow:0}); };
+  /* ベストの記録は2択と4択で別々（4択は「…4」のキー） */
+  const bestKey = (mode, ch) => ch === 4 ? mode + "4" : mode;
+  const timeBest = ch => ch === 4 ? (bests().time4 || 0) : S.best.game;
 
   function poolFor(sec){ return sec === "all" ? POOL : POOL.filter(x => x.sec === sec); }
   /* 苦手（前に間違えた説明）ほど出やすくする */
@@ -101,16 +146,17 @@
     const box = document.createElement("div");
     box.className = "g2-setup";
     box.innerHTML = `
-      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length}・略語 ${GLOSS_ITEMS.length}）。</p>
+      <p class="g2-ex">説明を見て、<b>左右どちらの用語か</b>を選ぶゲームです。全${POOL.length}問の中から出ます（まぎらわしい用語の組 ${BASE.length + GROUP_ITEMS.length}・用語ずかん ${TERM_ITEMS.length + TERM_ITEMS2.length}・略語 ${GLOSS_ITEMS.length}・問題演習から ${Q_ITEMS.length}）。</p>
       <p class="small muted g2-rule">60秒勝負の点数：正解 10点 ＋ コンボボーナス（最大 +20）＋ スピードボーナス（1.5秒以内 +5、3秒以内 +2）。ミスは −5点。</p>
       <div class="g2-modes">${Object.entries(MODES).map(([k, m]) => `<button type="button" class="g2-mode${c.mode === k ? " on" : ""}" data-mode="${k}">
         <span class="g2-ic">${m.icon}</span><b>${m.name}</b><small>${m.sub}</small>
-        <small class="g2-best num">${k === "time" ? `ベスト ${S.best.game}点` : k === "sudden" ? `ベスト ${bs.sudden}問連続` : k === "daily" ? (dailyRec()[today()] != null ? `今日 ${dailyRec()[today()]}/20 済` : (dailyStreak() ? `${dailyStreak()}日連続中` : "まだ挑戦していない")) : bs.slow ? `ベスト ${bs.slow}/20` : ""}</small></button>`).join("")}</div>
+        <small class="g2-best num">${k === "time" ? `ベスト ${timeBest(c.ch)}点` : k === "sudden" ? `ベスト ${bs[bestKey("sudden", c.ch)] || 0}問連続` : k === "daily" ? (dailyRec()[today()] != null ? `今日 ${dailyRec()[today()]}/20 済` : (dailyStreak() ? `${dailyStreak()}日連続中` : "まだ挑戦していない")) : bs[bestKey("slow", c.ch)] ? `ベスト ${bs[bestKey("slow", c.ch)]}/20` : ""}</small></button>`).join("")}</div>
+      <div class="g2-ch" role="group" aria-label="選択肢の数"><span class="small">選択肢</span>${[2, 4].map(v => `<button type="button" class="g2-chb${c.ch === v ? " on" : ""}" data-ch="${v}">${v}択</button>`).join("")}<span class="small muted">${c.ch === 4 ? "同じ分野の用語から4つの中で選ぶ（むずかしめ）" : "2つの用語のどちらか（すばやく判断）"}</span></div>
       <label class="g2-sec">分野 <select id="g2sec"><option value="all">すべての分野（${POOL.length}問）</option>
         ${secs.map(s => `<option value="${s.id}"${c.sec === s.id ? " selected" : ""}>${esc(s.title)}（${poolFor(s.id).length}問・マスター${poolFor(s.id).filter(x => isMastered(x.d)).length}）</option>`).join("")}</select></label>
       <div class="g2-mas"><div class="small">マスターした説明 <b class="num">${mc}</b> / ${POOL.length}　<span class="muted">（3回続けて正解でマスター）</span></div><div class="bar"><i style="width:${mc / POOL.length * 100}%"></i></div></div>
       ${weak ? `<p class="small muted">前に間違えた説明（${weak}個）は、多めに出ます。</p>` : ""}
-      ${matchMedia("(hover:hover)").matches ? `<p class="small muted">← → キー（または 1・2）でも答えられます。</p>` : ""}`;
+      ${matchMedia("(hover:hover)").matches ? `<p class="small muted">${c.ch === 4 ? "1〜4 のキーでも答えられます。" : "← → キー（または 1・2）でも答えられます。"}</p>` : ""}`;
     p.style.textAlign = "";
     p.prepend(box);
     const start = [...p.querySelectorAll("button")].find(b => /スタート/.test(b.textContent));
@@ -126,6 +172,7 @@
       const info = p.querySelector(".grank-start"); if(info) info.hidden = c.mode !== "time";
     });
     box.querySelector("#g2sec").onchange = e => { c.sec = e.target.value; save(); };
+    box.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { c.ch = Number(b.dataset.ch); save(); render(); });
     const info = p.querySelector(".grank-start"); if(info) info.hidden = c.mode !== "time";
   };
 
@@ -137,7 +184,8 @@
     const timed = mode === "time";
     const limit = mode === "slow" || mode === "daily" ? Math.min(20, (only || poolFor(c.sec)).length) : Infinity;
     GM = {state:"play", mode, sec:c.sec, retry:!!only && mode !== "daily", newMas:0, firstDaily: mode === "daily" && dailyRec()[today()] == null, pts:0, ok:0, n:0, combo:0, max:0, missed:[], deck: mode === "daily" ? only : buildDeck(c.sec, only), k:0,
-          end: timed ? Date.now() + GAME_SEC*1000 : 0, t0:Date.now(), limit, lock:false, cur:null, bd:{base:0, combo:0, speed:0, minus:0}, seen:[], shownAt:0};
+          end: timed ? Date.now() + GAME_SEC*1000 : 0, t0:Date.now(), limit, lock:false, cur:null, bd:{base:0, combo:0, speed:0, minus:0}, seen:[], shownAt:0, ch:c.ch, opts:null, ri:0};
+    const ch4 = GM.ch === 4;
     p.style.textAlign = "";
     p.innerHTML = `
       <div class="row between"><span class="num">${timed ? `<b id="gTime">${GAME_SEC}</b>秒` : mode === "sudden" ? `<b id="gTime">0</b>問連続` : `<b id="gTime">1</b> / ${limit}`}</span>
@@ -145,20 +193,25 @@
       <div class="bar"><i id="gBar" style="width:${timed ? 100 : 0}%"></i></div>
       <div class="g2-tag small muted" id="gTag"></div>
       <div class="game-q" id="gQ"></div>
-      <div class="game-btns"><button type="button" id="gA"></button><button type="button" id="gB"></button></div>
+      <div class="game-btns${ch4 ? " g4" : ""}"><button type="button" id="gA"></button><button type="button" id="gB"></button>${ch4 ? `<button type="button" id="gC"></button><button type="button" id="gD"></button>` : ""}</div>
       ${timed || mode === "sudden" ? "" : `<div class="g2-look small" id="gLook"></div>`}
       <div id="gExp"></div>
       ${timed ? "" : `<button type="button" class="btn wide" id="gQuit">やめて結果を見る</button>`}`;
     const lab = t => (typeof GLOSS !== "undefined" && GLOSS[t]) ? `${esc(t)}<small class="gfull">${esc(GLOSS[t][0])}</small>` : esc(t);
     const show = () => {
       if(GM.k >= GM.deck.length){ GM.deck = buildDeck(GM.sec, only); GM.k = 0; }
-      const it = GM.cur = makeItem(GM.deck[GM.k]);
+      const raw = GM.deck[GM.k], it = GM.cur = makeItem(raw);
       const q = $("#gQ"); q.textContent = it.d; q.className = "game-q";
-      $("#gA").innerHTML = lab(it.a); $("#gB").innerHTML = lab(it.b);
-      $("#gA").disabled = $("#gB").disabled = false;
+      if(ch4){
+        const right = it.c ? it.b : it.a, L = [it.a, it.b, ...extraOpts(raw, it, 2)];
+        for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+        GM.opts = L; GM.ri = L.indexOf(right);
+      } else { GM.opts = [it.a, it.b]; GM.ri = it.c; }
+      const BT = ["#gA","#gB","#gC","#gD"].slice(0, GM.opts.length);
+      BT.forEach((id, i) => { const b = $(id); if(b){ b.innerHTML = lab(GM.opts[i]); b.disabled = false; b.classList.remove("g4-ok","g4-ng"); } });
       GM.shownAt = Date.now();
-      [it.a, it.b].forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
-      const lk = $("#gLook"); if(lk) lk.innerHTML = `📖 調べる：<button type="button" class="chipbtn" data-tj="${esc(it.a)}">${esc(it.a)}</button><button type="button" class="chipbtn" data-tj="${esc(it.b)}">${esc(it.b)}</button>`;
+      GM.opts.forEach(t => { if(!GM.seen.includes(t)) GM.seen.push(t); });
+      const lk = $("#gLook"); if(lk) lk.innerHTML = `📖 調べる：${GM.opts.map(t => `<button type="button" class="chipbtn" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}`;
       const s = it.sec && secOf(it.sec);
       $("#gTag").textContent = [s && s.title, it.label].filter(Boolean).join("・");
       $("#gExp").innerHTML = "";
@@ -170,13 +223,13 @@
       GM.state = "end";
       GM.sec2 = Math.round((Date.now() - GM.t0) / 1000);
       S.maxCombo = Math.max(S.maxCombo, GM.max);
-      if(mode === "time"){ GM.newBest = GM.pts > S.best.game; if(GM.newBest) S.best.game = GM.pts; }
+      if(mode === "time"){ GM.newBest = GM.pts > timeBest(GM.ch); if(GM.newBest){ if(GM.ch === 4) bests().time4 = GM.pts; else S.best.game = GM.pts; } }
       else if(mode === "daily"){
         if(GM.firstDaily){ dailyRec()[today()] = GM.ok; GM.newBest = true; }
       }
       else if(!only){
-        const b = bests(), v = GM.ok;
-        GM.newBest = v > (b[mode] || 0); if(GM.newBest) b[mode] = v;
+        const b = bests(), v = GM.ok, key = bestKey(mode, GM.ch);
+        GM.newBest = v > (b[key] || 0); if(GM.newBest) b[key] = v;
       }
       day().game++; gainXP(GM.ok * 2); checkMissions(); save();
       render();
@@ -190,9 +243,11 @@
     };
     const answer = choice => {
       if(GM.lock || GM.state !== "play") return;
+      if(choice >= GM.opts.length) return;
       const it = GM.cur; GM.n++;
-      const ok = choice === it.c, m = miss();
-      const right = it.c ? it.b : it.a, wrong = it.c ? it.a : it.b;
+      const ok = choice === GM.ri, m = miss();
+      const right = GM.opts[GM.ri], wrong = ok ? (it.c ? it.a : it.b) : GM.opts[choice];
+      if(ch4){ ["#gA","#gB","#gC","#gD"].forEach((id, i) => { const b = $(id); if(!b) return; if(i === GM.ri) b.classList.add("g4-ok"); else if(i === choice) b.classList.add("g4-ng"); }); }
       if(ok){
         GM.ok++; GM.combo++; GM.max = Math.max(GM.max, GM.combo);
         const cbn = Math.min(GM.combo-1, 10)*2, dt = Date.now() - GM.shownAt, spd = dt <= 1500 ? 5 : dt <= 3000 ? 2 : 0;
@@ -217,7 +272,7 @@
       if(ok && GM.combo % 5 === 0) burst(cb, 10);
       if(!timed) $("#gBar").style.width = (mode === "slow" ? GM.n / GM.limit * 100 : Math.min(100, GM.ok * 2)) + "%";
       GM.lock = true;
-      $("#gA").disabled = $("#gB").disabled = true;
+      ["#gA","#gB","#gC","#gD"].forEach(id => { const b = $(id); if(b) b.disabled = true; });
       if(!ok && mode === "sudden"){ setTimeout(finish, 1400); return; }
       if(!ok && (mode === "slow" || mode === "daily")){
         $("#gExp").innerHTML = `<div class="g2-exp">${DEF[wrong] ? `<p><b>${esc(wrong)}</b>：${esc(DEF[wrong])}</p>` : ""}${DEF[right] && DEF[right] !== it.d ? `<p><b>${esc(right)}</b>：${esc(DEF[right])}</p>` : ""}
@@ -226,16 +281,18 @@
         $("#gNext").onclick = next; $("#gNext").focus();
         return;
       }
-      setTimeout(next, ok ? 180 : 900);
+      setTimeout(next, ok ? (ch4 ? 260 : 180) : (ch4 ? 1200 : 900));
     };
     $("#gA").onclick = () => answer(0);
     $("#gB").onclick = () => answer(1);
+    if(ch4){ $("#gC").onclick = () => answer(2); $("#gD").onclick = () => answer(3); }
     const quit = $("#gQuit"); if(quit) quit.onclick = () => { if(GM.n) finish(); else { GM = {state:"ready"}; detachKeys(); render(); } };
     detachKeys();
     keyH = e => {
       if(GM.state !== "play" || !$("#gQ")){ detachKeys(); return; }
       if(e.key === "ArrowLeft" || e.key === "1"){ answer(0); e.preventDefault(); e.stopImmediatePropagation(); }
       else if(e.key === "ArrowRight" || e.key === "2"){ answer(1); e.preventDefault(); e.stopImmediatePropagation(); }
+      else if(ch4 && (e.key === "3" || e.key === "4")){ answer(Number(e.key) - 1); e.preventDefault(); e.stopImmediatePropagation(); }
     };
     document.addEventListener("keydown", keyH, true);
     show();
@@ -276,7 +333,7 @@
       p.innerHTML = `<div style="text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
         ${mascot(GM.newBest ? "happy" : "normal","bob")}<span class="phase">${head}</span>
         <span class="big">${big}</span>
-        <p class="num small">${MODES[GM.mode].name}　最大コンボ ${GM.max}</p>
+        <p class="num small">${MODES[GM.mode].name}（${GM.ch === 4 ? "4択" : "2択"}）　最大コンボ ${GM.max}</p>
         <p class="xp-pop">+${GM.ok*2} XP</p></div>
         ${uniq.length ? `<div><b>間違えた説明（ここだけ覚え直そう）</b><div class="missed">${uniq.map(m=>`<div>${esc(m.d)} → <button type="button" class="chipbtn" data-tj="${esc(m.c ? m.b : m.a)}">${esc(m.c ? m.b : m.a)}</button></div>`).join("")}</div></div>` : (GM.n ? "<p>ノーミス！ 完ぺきです。</p>" : "")}`;
       const b = document.createElement("button");
@@ -294,6 +351,7 @@
     const missT = new Set(GM.missed.flatMap(m => [m.a, m.b])), seen = (GM.seen || []).slice().sort((x, y) => (missT.has(y) ? 1 : 0) - (missT.has(x) ? 1 : 0));
     const look = seen.length ? `<details class="g2-seen"${GM.missed.length ? " open" : ""}><summary>このゲームで出た用語を調べる（${seen.length}語）</summary><p class="small muted">タップすると解説が開きます。${missT.size ? "赤い枠は、間違えた問題の用語です。" : ""}</p><div class="tj-chips">${seen.map(t => `<button type="button" class="chipbtn${missT.has(t) ? " g2-miss" : ""}" data-tj="${esc(t)}">${esc(t)}</button>`).join("")}</div></details>` : "";
     if(sb){ const d = document.createElement("div"); d.innerHTML = sb; const h = p.firstElementChild; h ? h.after(d.firstElementChild) : p.prepend(d.firstElementChild); }
+    if(GM.mode === "time" && GM.ch === 4){ const ph = p.querySelector(".phase"); if(ph) ph.textContent += "（4択）"; }
     extra.innerHTML = look + `${GM.newMas ? `<p class="g2-newmas">⭐ 新しく<b>${GM.newMas}</b>個マスターしました（合計 ${POOL.filter(x => isMastered(x.d)).length} / ${POOL.length}）</p>` : ""}${GM.n ? `<p class="small muted num">1問あたり 約${per}秒${GM.mode === "time" ? "（2秒を切るとSランクが見えてきます）" : ""}</p>` : ""}`;
     if(missedSrc.length){
       const r = document.createElement("button");

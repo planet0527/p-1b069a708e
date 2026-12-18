@@ -42,7 +42,7 @@
     return `<details class="grank-table"><summary>ランクの基準を見る</summary><table>
       <tr><th>ランク</th><th>点数</th><th>正答率</th></tr>
       ${RANKS.map(x => `<tr><td>${badge(x.r)}</td><td class="num">${x.pts ? x.pts+"点以上" : "—"}</td><td class="num">${x.acc ? x.acc+"%以上" : "—"}</td></tr>`).join("")}
-    </table><p class="small muted">点数と正答率の両方を満たすとそのランク。ミスは −5点なので、当てずっぽうの連打より、正確さ・コンボ・すばやさが大事です（2026年12月に、スピードボーナスとミス減点を入れたのに合わせて基準を少し上げました）。</p></details>`;
+    </table><p class="small muted">2択・4択とも同じ基準です。点数と正答率の両方を満たすとそのランク。ミスは −5点なので、当てずっぽうの連打より、正確さ・コンボ・すばやさが大事です（2026年12月に、スピードボーナスとミス減点を入れたのに合わせて基準を少し上げました）。</p></details>`;
   }
 
   function bCardHTML(){
@@ -76,7 +76,7 @@
     if(!GM.ranked && GM.n > 0){
       GM.ranked = true;
       g.plays = (g.plays || 0) + 1;
-      g.hist.push({r:cur.r, pts:GM.pts, acc, t:Date.now()});
+      g.hist.push({r:cur.r, pts:GM.pts, acc, t:Date.now(), ch:GM.ch || 2});
       if(g.hist.length > 20) g.hist = g.hist.slice(-20);
       g.count[cur.r] = (g.count[cur.r] || 0) + 1;
       if(!g.best || order(cur.r) < order(g.best)){ firstRank = !!g.best || cur.r !== "C"; g.best = cur.r; }
