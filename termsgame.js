@@ -4,6 +4,17 @@
      「問題」「課題」のように短くて一般的な名前は、組の名前を（ ）で添えて区別する。 */
 (() => {
 const GL_ADD = {
+"HSV":["Hue, Saturation, Value","色合い・あざやかさ・明るさで色を表す方式"],
+"CMYK":["Cyan, Magenta, Yellow, Key plate (Black)","印刷で使う、インク4色で色を表す方式"],
+"TPM":["Trusted Platform Module","暗号の鍵などを安全に保管する、基板上のセキュリティチップ"],
+"HSM":["Hardware Security Module","暗号の鍵の生成・保管を専門に行う装置"],
+"SLO":["Service Level Objective","サービスの品質の目標値"],
+"SLI":["Service Level Indicator","サービスの品質を測る指標"],
+"PoC":["Proof of Concept","概念実証（実現できるかを小さく試す）"],
+"MVP":["Minimum Viable Product","価値を届けられる最小限の製品"],
+"IRR":["Internal Rate of Return","内部収益率"],
+"NPV":["Net Present Value","正味現在価値"],
+"BSC":["Balanced Scorecard","バランススコアカード（4つの視点で評価する手法）"],
 "CPA":["Cost Per Acquisition","成果（購入・申込み）1件あたりの広告費"],
 "NPS":["Net Promoter Score","顧客が人に勧めたいかを数値化した指標"],
 "LTV":["Life Time Value","顧客生涯価値（1人の客が取引の間にもたらす価値）"],
