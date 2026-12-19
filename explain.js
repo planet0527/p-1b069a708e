@@ -25,8 +25,11 @@ const REASONS = [
 const st = () => ((S.ui ||= {}).miss ||= {});
 
 const baseQuiz = quiz;
+/* 「適切でないもの」など、逆向きに聞く問題は、その言葉を目立たせて読み違いを防ぐ */
+const NEG = /(適切でない|誤っている|含まれない|仲間でない|使われない|当てはまらない|正しくない|該当しない)(もの)?/g;
+const markNeg = h => typeof h === "string" ? h.split(/(<[^>]*>)/).map(x => x.startsWith("<") ? x : x.replace(NEG, '<b class="q-neg">$&</b>')).join("") : h;
 quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
-  return baseQuiz(qHTML, opts, ans, (ok, i) => {
+  return baseQuiz(markNeg(qHTML), opts, ans, (ok, i) => {
     const extra = onAnswer ? onAnswer(ok, i) || "" : "";
     try{
       const q = findQ(qHTML), why = whyOf(q);

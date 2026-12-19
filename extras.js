@@ -25,7 +25,7 @@ function questionById(id){
   if(id.startsWith("t:")){ const name = id.slice(2); return termQuestions().find(x => x.id === id) || null; }
   return null;
 }
-function wrongIds(){ return Object.entries(S.log || {}).filter(([,r]) => r.last === 0).map(([id]) => id); }
+function wrongIds(){ return Object.entries(S.log || {}).filter(([id, r]) => r.last === 0 && questionById(id)).map(([id]) => id); }   /* 出題しなくなった問題は数えない */
 function startSet(list){
   PR.set = {list: shuffle(list), i:0, ok:0, miss:[]};
   go("#practice");

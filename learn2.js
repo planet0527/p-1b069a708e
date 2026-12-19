@@ -20,7 +20,7 @@ rec = function(q, ok){
   }
   save();
 };
-window.dueIds = () => Object.entries(S.log || {}).filter(([, r]) => r.due && r.due <= today()).map(([id]) => id);
+window.dueIds = () => Object.entries(S.log || {}).filter(([id, r]) => r.due && r.due <= today() && (typeof questionById !== "function" || questionById(id))).map(([id]) => id);
 window.scheduleNote = q => {
   const r = S.log?.[q.id];
   if(!r) return "";

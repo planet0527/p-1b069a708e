@@ -1048,7 +1048,10 @@ function moreHTML(qText, open){
   if(!L) return "";
   const lines = L.map(s => {
     const cls = /^💡/.test(s) ? "qm-tip" : /^⚠/.test(s) ? "qm-trap" : /^[①-⑳]/.test(s) ? "qm-step" : "";
-    return `<p${cls ? ` class="${cls}"` : ""}>${esc(s)}</p>`;
+    /* 行の最後の「○」は「この行が答え（または確かめて合っている）」の印。記号だけだと分かりにくいので言葉を添える */
+    const m = /\s*○$/.exec(s);
+    const body = m ? esc(s.slice(0, m.index)) + `<span class="qm-ok">○ ${/^確かめ/.test(s) ? "合っている" : "これが答え"}</span>` : esc(s);
+    return `<p${cls ? ` class="${cls}"` : ""}>${body}</p>`;
   }).join("");
   return `<details class="qm"${open ? " open" : ""}><summary>くわしい解説（はじめての人向け）</summary><div class="qm-body">${lines}</div></details>`;
 }

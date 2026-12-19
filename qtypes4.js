@@ -45,7 +45,9 @@ names.forEach((n, i) => {
     const right = maskName(ORIGINS[n][f], n), opts = [right, ...pick.map(m => maskName(ORIGINS[m][f], m))];
     if(new Set(opts).size !== 4) return;
     const why = Object.fromEntries([[right, `正しい。「${n}」の${lab}。`], ...pick.map((m, j) => [opts[j + 1], `これは「${m}」についての説明。`])]);
-    QBANK.push({sec:T2SEC[c] || "basic", kind, q:qf(n), opts, a:0,
+    /* 選択肢に〇〇があるときは、何を隠したのかを問題文で伝える */
+    const note = opts.some(o => o.includes("〇〇")) ? "（選択肢の〇〇は、その技術の名前を隠したもの）" : "";
+    QBANK.push({sec:T2SEC[c] || "basic", kind, q:qf(n) + note, idq:qf(n), opts, a:0,
       exp:(threat ? ["なぜ起きる", "対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点"]).map((h, j) => `${h}：${String(ORIGINS[n]["psw"[j]]).replace(new RegExp("^" + h + "として、"), "")}`).join("　"), why});
   });
 });
