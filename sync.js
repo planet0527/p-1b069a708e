@@ -9,14 +9,70 @@
 (() => {
 if(typeof S === "undefined" || typeof normalizeRecord !== "function") return;
 const PREFIX = "KA2:";
-const LOCAL_ONLY = ["ui", "lessonSession", "timer"];   /* 端末ごとに違ってよいもの */
+const LOCAL_ONLY = ["lessonSession", "timer"];   /* 端末ごとに違ってよいもの */
+/* S.ui の中には「画面の設定」と「学習の記録」が混ざっている。設定だけを端末ごとに残し、記録は送って合わせる。 */
+const UI_LOCAL = new Set(["cfg", "pr", "prAdv", "bias", "gm", "easy", "tourDone", "noYomi", "fcDirection", "listenVolume", "listenContent",
+  "mgClosed", "mgStrip", "mgSeen", "moreToday", "guardHide", "lastBackup", "whyHide", "fullHome", "nbMoreOpen", "nbTerm", "jmSeen",
+  "seenTips", "referenceRecent", "recent", "rec", "lvMig", "devId", "font", "theme"]);
+const uiLocalKey = k => UI_LOCAL.has(k) || /^tab/.test(k) || /^lt[A-Z_]/.test(k);
+const uiShared = ui => { const o = {}; if(ui && typeof ui === "object") Object.keys(ui).forEach(k => { if(!uiLocalKey(k)) o[k] = ui[k]; }); return o; };
+const uiLocal = ui => { const o = {}; if(ui && typeof ui === "object") Object.keys(ui).forEach(k => { if(uiLocalKey(k)) o[k] = ui[k]; }); return o; };
+window.SYNC_UI_SHARED = uiShared;
 
-/* ---------- 圧縮して文字列に ---------- */
+/* ---------- 回数の記録（XP・解いた数・日ごとの回数）は「端末ごとの分」を持って足し合わせる ----------
+   どちらの端末でも進めた分が、大きいほうだけでなく両方とも数えられるようにする。 */
+const COUNTER_ROOTS = ["xp", "drillOk", "reviewOk", "practice.done", "practice.ok", "days", "minutes", "qday", "grow", "ui.gr.plays", "ui.miss", "ui.body.link"];
+function devId(){ const u = (S.ui ||= {}); if(!u.devId) u.devId = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); return u.devId; }
+function getPath(o, p){ return p.split(".").reduce((x, k) => (x && typeof x === "object") ? x[k] : undefined, o); }
+function setPath(o, p, v){ const ks = p.split("."), last = ks.pop(); let x = o; ks.forEach(k => { if(!x[k] || typeof x[k] !== "object") x[k] = {}; x = x[k]; }); x[last] = v; }
+function flatCounters(rec){
+  const out = {};
+  const walk = (v, p) => { if(typeof v === "number" && Number.isFinite(v)) out[p] = v; else if(v && typeof v === "object" && !Array.isArray(v)) Object.keys(v).forEach(k => walk(v[k], p + "." + k)); };
+  COUNTER_ROOTS.forEach(r => walk(getPath(rec, r), r));
+  return out;
+}
+/* この端末の分 ＝ いまの合計 − ほかの端末の分 */
+function claimOwn(rec, me){
+  const tot = flatCounters(rec), cnt = (rec.cnt && typeof rec.cnt === "object") ? rec.cnt : {}, own = {};
+  let broken = false;
+  Object.keys(tot).forEach(p => {
+    let other = 0; Object.keys(cnt).forEach(d => { if(d !== me) other += +(cnt[d]?.[p] || 0); });
+    if(tot[p] < other) broken = true; own[p] = tot[p] - other;
+  });
+  rec.cnt = broken ? {[me]: tot} : {...cnt, [me]: own};
+  return rec;
+}
+function mergeCounters(local, remote, out, me){
+  const lt = flatCounters(local), rt = flatCounters(remote), lc = local.cnt || {}, rc = isMapC(remote.cnt) ? remote.cnt : null;
+  const common = rc ? Object.keys(rc).filter(d => Object.hasOwn(lc, d)) : [];
+  if(!rc || !common.length){
+    /* はじめて合わせる相手・古い記録：重なっている分が分からないので、大きいほうに合わせる（同じ分を二重に数えない） */
+    const m = {}, rsum = {};
+    new Set([...Object.keys(lt), ...Object.keys(rt)]).forEach(p => { m[p] = Math.max(lt[p] || 0, rt[p] || 0); setPath(out, p, m[p]); });
+    if(!rc){ out.cnt = {[me]: m}; return; }
+    Object.values(rc).forEach(c => Object.keys(c || {}).forEach(p => { rsum[p] = (rsum[p] || 0) + (+c[p] || 0); }));
+    const mine = {}; Object.keys(m).forEach(p => { mine[p] = Math.max(0, m[p] - (rsum[p] || 0)); });
+    out.cnt = {...rc, [me]: mine}; return;
+  }
+  /* 前に合わせたことがある相手：端末ごとの分を大きいほうでそろえてから足す */
+  const cnt = {};
+  new Set([...Object.keys(lc), ...Object.keys(rc)]).forEach(d => {
+    const a = lc[d] || {}, b = rc[d] || {}, c = {};
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(p => { c[p] = Math.max(+a[p] || 0, +b[p] || 0); });
+    cnt[d] = c;
+  });
+  const sum = {};
+  Object.values(cnt).forEach(c => Object.keys(c).forEach(p => { sum[p] = (sum[p] || 0) + c[p]; }));
+  Object.keys(sum).forEach(p => setPath(out, p, Math.max(sum[p], lt[p] || 0, rt[p] || 0)));
+  out.cnt = cnt;
+}
+const isMapC = x => x !== null && typeof x === "object" && !Array.isArray(x);
+
 const b64u = bytes => { let s = ""; const n = bytes.length; for(let i = 0; i < n; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = t => { const s = atob(t.replace(/-/g, "+").replace(/_/g, "/")); const b = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
 async function pipe(bytes, stream){ const out = new Response(new Blob([bytes]).stream().pipeThrough(stream)); return new Uint8Array(await out.arrayBuffer()); }
 const canZip = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
-function payload(){ const d = {...S}; LOCAL_ONLY.forEach(k => delete d[k]); return d; }
+function payload(){ claimOwn(S, devId()); const d = {...S}; LOCAL_ONLY.forEach(k => delete d[k]); d.ui = uiShared(S.ui); return d; }
 async function pack(){
   const json = new TextEncoder().encode(JSON.stringify(payload()));
   if(canZip){ try{ return PREFIX + "z" + b64u(await pipe(json, new CompressionStream("deflate-raw"))); }catch(e){} }
@@ -33,11 +89,20 @@ window.SYNC_PACK = pack; window.SYNC_UNPACK = unpack;
 
 /* ---------- 2つの記録を合わせる ---------- */
 const isMap = x => x !== null && typeof x === "object" && !Array.isArray(x);
-const NEWER_NUM = new Set(["last", "lv", "box", "start", "streak"]);   /* 回数ではなく「状態」を表す数 */
+const NEWER_NUM = new Set(["last", "lv", "box", "start", "streak", "st", "rv", "tickets", "earnedAt", "bShown"]);   /* 回数ではなく「状態」を表す数 */
+const ATOMIC = new Set(["mockCur", "mockLast"]);   /* 中身がそろっていないと壊れるもの：新しいほうをそのまま使う */
+const stampOf = x => isMap(x) ? (typeof x.t === "number" ? x.t : typeof x.at === "number" ? x.at : null) : null;
 function mergeVal(a, b, key, bNewer){
-  if(a === undefined) return b;
-  if(b === undefined) return a;
+  if(a === undefined || a === null) return b === undefined ? a : b;
+  if(b === undefined || b === null) return a;
+  if(ATOMIC.has(key)) return bNewer ? b : a;
   if(isMap(a) && isMap(b)){
+    const ta = stampOf(a), tb = stampOf(b);
+    if(ta !== null && tb !== null){   /* 時刻つきの記録（理解度・計算の見直しなど）：新しいほうを土台に、回数だけ大きいほう */
+      const out = {...(tb > ta ? b : a)};
+      ["n", "ok"].forEach(k => { if(typeof a[k] === "number" && typeof b[k] === "number") out[k] = Math.max(a[k], b[k]); });
+      return out;
+    }
     const out = {};
     new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { out[k] = mergeVal(a[k], b[k], k, bNewer); });
     return out;
@@ -45,6 +110,8 @@ function mergeVal(a, b, key, bNewer){
   if(Array.isArray(a) && Array.isArray(b)){
     const seen = new Set(a.map(x => JSON.stringify(x))), out = a.slice();
     b.forEach(x => { const s = JSON.stringify(x); if(!seen.has(s)){ seen.add(s); out.push(x); } });
+    if(out.length && out.every(x => isMap(x) && typeof x.t === "number")){ out.sort((x, y) => x.t - y.t); if(key === "hist") return out.slice(-20); }
+    else if(out.length && out.every(x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x))) out.sort();
     return out;
   }
   if(typeof a === "number" && typeof b === "number") return NEWER_NUM.has(key) ? (bNewer ? b : a) : Math.max(a, b);
@@ -52,13 +119,17 @@ function mergeVal(a, b, key, bNewer){
   return bNewer ? b : a;
 }
 function mergeRecords(local, remote){
+  const me = devId();
+  local = claimOwn(JSON.parse(JSON.stringify(local)), me);
   const bNewer = (remote.savedAt || 0) > (local.savedAt || 0);
   const out = {};
   new Set([...Object.keys(local), ...Object.keys(remote)]).forEach(k => {
-    if(LOCAL_ONLY.includes(k)) out[k] = isMap(local[k]) && isMap(remote[k]) ? {...remote[k], ...local[k]} : (local[k] !== undefined ? local[k] : remote[k]);
+    if(k === "cnt") return;
+    if(LOCAL_ONLY.includes(k)) out[k] = local[k] !== undefined ? local[k] : remote[k];
+    else if(k === "ui") out.ui = {...mergeVal(uiShared(local.ui), uiShared(remote.ui), "ui", bNewer), ...uiLocal(local.ui)};
     else out[k] = mergeVal(local[k], remote[k], k, bNewer);
   });
-  /* 復習ボックスで「もう覚えた」状態のカードが、もう一方では復習待ちになっていたら、新しいほうに合わせる（上の bNewer で処理済み） */
+  mergeCounters(local, remote, out, me);
   out.savedAt = Date.now();
   return normalizeRecord(out, true);
 }
@@ -90,7 +161,7 @@ async function importRecord(rec){
   const info = `読み込む記録：答えた問題 ${answered(rec)}問・XP ${rec.xp || 0}（${fmt(rec.savedAt)} 保存）<br>この端末の記録：答えた問題 ${answered(S)}問・XP ${S.xp || 0}`;
   const how = await choose(info);
   if(!how) return false;
-  const next = how === "merge" ? mergeRecords(S, rec) : normalizeRecord({...rec, ui:S.ui}, true);
+  const next = how === "merge" ? mergeRecords(S, rec) : normalizeRecord({...rec, ui:{...uiShared(rec.ui), ...uiLocal(S.ui)}}, true);
   resetLearningSessions();
   S = next; save();
   LP = restoreLessonSession(S.lessonSession);
