@@ -232,7 +232,7 @@ function secStats(id){
 
 /* ---------- 復習ボックス（間隔反復） ---------- */
 const GAPS = [0, 0, 1, 3];   // レベル1は当日、2は1日後、3は3日後。レベル3で正解すれば卒業
-function toReview(i){ S.review[i] = {lv:1, due: today()}; }
+function toReview(i){ S.review[i] = {lv:1, due: today(), t: Date.now()}; }
 const dueList = () => Object.keys(S.review).map(Number).filter(i => S.review[i].due <= today());
 function updateBadge(){
   const n = dueList().length, el = $("#reviewCnt");
@@ -1009,10 +1009,10 @@ function renderReview(){
       RV.ok++; S.reviewOk++;
       const lv = (S.review[idx]?.lv || 1) + 1;
       if(lv > 3){ delete S.review[idx]; S.cards[idx] = {...S.cards[idx], seen:true, ok:true}; msg = "卒業！ もう大丈夫です。"; }
-      else { S.review[idx] = {lv, due: addDays(GAPS[lv])}; msg = `次は${GAPS[lv]}日後にもう一度。`; }
+      else { S.review[idx] = {lv, due: addDays(GAPS[lv]), t: Date.now()}; msg = `次は${GAPS[lv]}日後にもう一度。`; }
       gainXP(8);
     } else {
-      S.review[idx] = {lv:1, due: addDays(1)};
+      S.review[idx] = {lv:1, due: addDays(1), t: Date.now()};
       msg = "明日もう一度出します。下の解説で確認しておきましょう。";
       gainXP(2);
     }

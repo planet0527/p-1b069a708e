@@ -5,7 +5,7 @@ function rec(q, ok){
   if(!q || !q.id) return;
   S.log ||= {};
   const r = S.log[q.id] ||= {n:0, ok:0, sec:q.sec};
-  r.n++; if(ok) r.ok++; r.last = ok ? 1 : 0; r.sec = q.sec || r.sec; r.at = today();
+  r.n++; if(ok) r.ok++; r.last = ok ? 1 : 0; r.sec = q.sec || r.sec; r.at = today(); r.t = Date.now();
   const d = day(); d.practice = (d.practice || 0) + 1;
   save();
 }
@@ -108,7 +108,8 @@ function finishMock(){
   const score = Math.round(right / m.list.length * 1000);
   const result = {date: today(), score, right, total: m.list.length, min: Math.round(m.used/60000), byF, bySec, list: m.list, ans: m.ans};
   S.mocks ||= [];
-  S.mocks.unshift({date: result.date, score, min: result.min});
+  result.t = Date.now();
+  S.mocks.unshift({date: result.date, score, min: result.min, t: result.t});
   S.mocks = S.mocks.slice(0, 20);
   S.mockLast = result;
   S.mockCur = null;

@@ -1316,7 +1316,7 @@ function renderPractice(){
     if(!g) return;
     st.guess ||= [];
     if(!st.guess.includes(q)) st.guess.push(q);
-    if(S.log?.[q.id]){ S.log[q.id].last = 0; S.log[q.id].box = 0; S.log[q.id].due = addDays(1); save(); }
+    if(S.log?.[q.id]){ S.log[q.id].last = 0; S.log[q.id].box = 0; S.log[q.id].due = addDays(1); S.log[q.id].t = Date.now(); save(); }
     g.disabled = true; g.textContent = "✓ 間違いノートに入れました。あとで解き直そう";
   });
   next.onclick = () => { st.i++; render(); };

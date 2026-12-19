@@ -90,7 +90,8 @@ window.SYNC_PACK = pack; window.SYNC_UNPACK = unpack;
 /* ---------- 2つの記録を合わせる ---------- */
 const isMap = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const NEWER_NUM = new Set(["last", "lv", "box", "start", "streak", "st", "rv", "tickets", "earnedAt", "bShown"]);   /* 回数ではなく「状態」を表す数 */
-const ATOMIC = new Set(["mockCur", "mockLast"]);   /* 中身がそろっていないと壊れるもの：新しいほうをそのまま使う */
+const ATOMIC = new Set(["mockCur", "mockLast"]);   /* 中身がそろっていないと壊れるもの：新しいほうをそのまま使う（mergeMock で別に決める） */
+const STATE_MAP = new Set(["gmiss"]);   /* 中の数が「回数」ではなく「残り」を表す：新しいほうの値を使う */
 const stampOf = x => isMap(x) ? (typeof x.t === "number" ? x.t : typeof x.at === "number" ? x.at : null) : null;
 function mergeVal(a, b, key, bNewer){
   if(a === undefined || a === null) return b === undefined ? a : b;
@@ -98,18 +99,20 @@ function mergeVal(a, b, key, bNewer){
   if(ATOMIC.has(key)) return bNewer ? b : a;
   if(isMap(a) && isMap(b)){
     const ta = stampOf(a), tb = stampOf(b);
-    if(ta !== null && tb !== null){   /* 時刻つきの記録（理解度・計算の見直しなど）：新しいほうを土台に、回数だけ大きいほう */
-      const out = {...(tb > ta ? b : a)};
+    if(ta !== null || tb !== null){   /* 片方だけ時刻つきなら、時刻つき（＝この更新のあとで変えたほう）が新しい */   /* 時刻つきの記録（理解度・計算の見直しなど）：新しいほうを土台に、回数だけ大きいほう */
+      const out = {...((tb ?? -1) > (ta ?? -1) ? b : a)};
       ["n", "ok"].forEach(k => { if(typeof a[k] === "number" && typeof b[k] === "number") out[k] = Math.max(a[k], b[k]); });
       return out;
     }
     const out = {};
+    if(STATE_MAP.has(key)){ new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { out[k] = a[k] === undefined ? b[k] : b[k] === undefined ? a[k] : (bNewer ? b[k] : a[k]); }); return out; }
     new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { out[k] = mergeVal(a[k], b[k], k, bNewer); });
     return out;
   }
   if(Array.isArray(a) && Array.isArray(b)){
     const seen = new Set(a.map(x => JSON.stringify(x))), out = a.slice();
     b.forEach(x => { const s = JSON.stringify(x); if(!seen.has(s)){ seen.add(s); out.push(x); } });
+    if(key === "mocks"){ out.sort((x, y) => (y?.t || 0) - (x?.t || 0)); return out.slice(0, 20); }   /* 新しい順に20回分 */
     if(out.length && out.every(x => isMap(x) && typeof x.t === "number")){ out.sort((x, y) => x.t - y.t); if(key === "hist") return out.slice(-20); }
     else if(out.length && out.every(x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x))) out.sort();
     return out;
@@ -118,18 +121,70 @@ function mergeVal(a, b, key, bNewer){
   if(typeof a === "boolean" && typeof b === "boolean") return a || b;
   return bNewer ? b : a;
 }
+/* ---------- 消した記録を、合わせたときに戻さない ----------
+   ブックマークを外す・「覚えた」を外す・復習カードの卒業などは、記録から項目が消える。
+   消した時刻（gone）と、新しく付けた時刻（born）を覚えておき、合わせるときに
+   「消したあとで付け直していない項目」は消したままにする。 */
+const WATCH = ["review", "terms", "bm", "qnotes", "ui.lv", "ui.whyRead", "ui.noteRead", "ui.referenceNotes", "ui.gmiss", "ui.pins", "ui.referencePins"];
+const KEEP_DAYS = 180;
+const keysAt = (rec, p) => { const v = getPath(rec, p); if(Array.isArray(v)) return new Set(v.filter(x => typeof x === "string")); if(isMap(v)) return new Set(Object.keys(v)); return new Set(); };
+let SNAP = null, SNAP_OF = null;
+function snap(){ SNAP = {}; SNAP_OF = S; WATCH.forEach(p => { SNAP[p] = keysAt(S, p); }); }
+function prune(m, now){ Object.keys(m).forEach(p => { if(!isMap(m[p])) { delete m[p]; return; } Object.keys(m[p]).forEach(k => { if(!(now - m[p][k] < KEEP_DAYS * 864e5)) delete m[p][k]; }); if(!Object.keys(m[p]).length) delete m[p]; }); }
+function track(){
+  if(!S) return;
+  if(!SNAP || SNAP_OF !== S){ snap(); return; }   /* 記録ごと入れ替わった（初期化・読み込み）ときは差分を取らない */
+  const now = Date.now(), g = isMap(S.gone) ? S.gone : (S.gone = {}), b = isMap(S.born) ? S.born : (S.born = {});
+  WATCH.forEach(p => {
+    const cur = keysAt(S, p), old = SNAP[p];
+    old.forEach(k => { if(!cur.has(k)) (g[p] ||= {})[k] = now; });
+    cur.forEach(k => { if(!old.has(k)){ (b[p] ||= {})[k] = now; if(g[p]) delete g[p][k]; } });
+    SNAP[p] = cur;
+  });
+  prune(g, now); prune(b, now);
+}
+const baseSave = save;
+save = function(){ if(storageReady) try { track(); } catch(e){} return baseSave.apply(this, arguments); };
+const maxMaps = (a, b) => { const o = {}; [a, b].forEach(m => { if(!isMap(m)) return; Object.keys(m).forEach(p => { if(!isMap(m[p])) return; const t = (o[p] ||= {}); Object.keys(m[p]).forEach(k => { const v = +m[p][k] || 0; if(v > (t[k] || 0)) t[k] = v; }); }); }); return o; };
+function applyGone(out, gone, born){
+  WATCH.forEach(p => {
+    const g = gone[p]; if(!g) return;
+    const v = getPath(out, p);
+    const dead = (k, e) => g[k] && g[k] >= Math.max(born[p]?.[k] || 0, stampOf(e) || 0);
+    if(Array.isArray(v)) setPath(out, p, v.filter(k => !(typeof k === "string" && dead(k))));
+    else if(isMap(v)) Object.keys(v).forEach(k => { if(dead(k, v[k])) delete v[k]; });
+  });
+}
+/* 模擬試験：途中のもの（mockCur）と最後の結果（mockLast）は、いちばん新しい出来事にそろえる */
+function mergeMock(local, remote, out, bNewer){
+  const L = local.mockLast, R = remote.mockLast;
+  const lt = L?.t, rt = R?.t;
+  out.mockLast = (lt || rt) ? ((rt || 0) > (lt || 0) ? R : L) : (bNewer ? (R ?? L) : (L ?? R));
+  const a = local.mockCur, c = remote.mockCur;
+  if(a?.started || c?.started){
+    const cur = (c?.started || 0) > (a?.started || 0) ? c : a;
+    const finished = out.mockLast?.t || 0;
+    out.mockCur = cur && (cur.started || 0) > finished ? cur : (cur && !finished && !cur.started ? cur : null);
+    if(cur && !cur.started && finished) out.mockCur = null;
+  } else out.mockCur = bNewer ? (c ?? null) : (a ?? null);
+  if(out.mockLast === undefined) delete out.mockLast;
+}
 function mergeRecords(local, remote){
   const me = devId();
   local = claimOwn(JSON.parse(JSON.stringify(local)), me);
   const bNewer = (remote.savedAt || 0) > (local.savedAt || 0);
   const out = {};
   new Set([...Object.keys(local), ...Object.keys(remote)]).forEach(k => {
-    if(k === "cnt") return;
+    if(k === "cnt" || k === "gone" || k === "born" || ATOMIC.has(k)) return;
     if(LOCAL_ONLY.includes(k)) out[k] = local[k] !== undefined ? local[k] : remote[k];
     else if(k === "ui") out.ui = {...mergeVal(uiShared(local.ui), uiShared(remote.ui), "ui", bNewer), ...uiLocal(local.ui)};
     else out[k] = mergeVal(local[k], remote[k], k, bNewer);
   });
   mergeCounters(local, remote, out, me);
+  mergeMock(local, remote, out, bNewer);
+  const gone = maxMaps(local.gone, remote.gone), born = maxMaps(local.born, remote.born);
+  applyGone(out, gone, born);
+  out.gone = gone; out.born = born;
   out.savedAt = Date.now();
   return normalizeRecord(out, true);
 }
@@ -187,16 +242,21 @@ function offerSendBack(){
 }
 
 /* ---------- 引き継ぎリンクで開かれたとき ---------- */
-const m = location.hash.match(/^#sync=(.+)$/);
-if(m){
-  const code = decodeURIComponent(m[1]);
+function openSyncHash(){
+  const m = location.hash.match(/^#sync=(.+)$/);
+  if(!m) return false;
+  let code = m[1]; try { code = decodeURIComponent(code); } catch(e){}
   history.replaceState(null, "", location.pathname + location.search + "#home");
   const wait = () => {
     if(typeof storageReady === "undefined" || !storageReady) return setTimeout(wait, 150);
     unpack(code).then(importRecord).catch(() => toast("リンクが途中で切れているか、壊れています。もう一度送ってください。"));
   };
   wait();
+  return true;
 }
+openSyncHash();
+/* アプリを開いたままリンクを開いたとき（同じページでURLの # だけ変わる）にも読み込む */
+window.addEventListener("hashchange", e => { if(openSyncHash()){ e.stopImmediatePropagation(); if(typeof render === "function") render(); } }, true);
 
 /* ---------- QRコード（短いときだけ） ---------- */
 const QR_MAX = 2300;
