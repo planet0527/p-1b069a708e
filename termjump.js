@@ -9,7 +9,7 @@ const e = s => (typeof esc === "function" ? esc(String(s ?? "")) : String(s ?? "
 /* 総まとめの新しいテーマで出てくる略語（略語ずかんになければ足す） */
 if(typeof GLOSS !== "undefined") Object.entries({
   "PUE":["Power Usage Effectiveness","データセンターの電力効率（全体の電力 ÷ IT機器の電力）"], "NPS":["Net Promoter Score","顧客推奨度（推奨者の割合 − 批判者の割合）"],
-  "TBW":["TeraBytes Written","SSDに書き込める総量（書込み寿命）"], "Base64":["Base64","3バイトを英数字4文字に置き換える表現の変換（暗号ではない）"],
+  "TBW":["TeraBytes Written","SSDに書き込める総量（書込み寿命）"], "Base64":["Base64","3バイトを英数字と記号の4文字に置き換える表現の変換（暗号ではない）"],
   "RFM":["Recency・Frequency・Monetary","最近いつ・何回・いくら買ったかで顧客を分ける分析"], "RACI":["Responsible・Accountable・Consulted・Informed","実行責任・説明責任・相談・報告先を表にしたもの"],
   "CPA":["Cost Per Acquisition","成約1件あたりの広告費"], "CVR":["ConVersion Rate","成約率（成約数 ÷ クリック数）"], "CTR":["Click Through Rate","クリック率（クリック数 ÷ 表示回数）"],
   "TTL":["Time To Live","パケットの生存時間。ルータを通るたびに1減り、0で捨てられる"], "SJF":["Shortest Job First","処理時間の短いジョブから実行する方式"], "FCFS":["First Come First Served","到着順に実行する方式"],

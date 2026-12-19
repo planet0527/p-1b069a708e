@@ -423,7 +423,11 @@ const GL_ADD = {
 ],
 "NISC": [
 "National center of Incident readiness and Strategy for Cybersecurity",
-"内閣サイバーセキュリティセンター"
+"内閣サイバーセキュリティセンター（2025年7月に国家サイバー統括室（NCO）へ改組）"
+],
+"NCO": [
+"National Cybersecurity Office",
+"国家サイバー統括室（国のサイバー対策の司令塔。2025年7月にNISCから改組）"
 ],
 "TQM": [
 "Total Quality Management",
