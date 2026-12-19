@@ -4,6 +4,12 @@
      「問題」「課題」のように短くて一般的な名前は、組の名前を（ ）で添えて区別する。 */
 (() => {
 const GL_ADD = {
+"IaC":["Infrastructure as Code","インフラの構成をコードで管理すること"],
+"TCO":["Total Cost of Ownership","導入から廃棄までの総費用"],
+"OEM":["Original Equipment Manufacturing","相手先のブランドで製品を作ること"],
+"ODM":["Original Design Manufacturing","相手先ブランドの製品を設計から製造まで請け負うこと"],
+"EMS":["Electronics Manufacturing Service","電子機器の製造を請け負うサービス"],
+"RFM":["Recency, Frequency, Monetary","最終購買日・購買頻度・購買金額で顧客を分析する方法"],
 "CISC":["Complex Instruction Set Computer","複雑な命令を多く持つCPUの設計"],
 "RISC":["Reduced Instruction Set Computer","単純な命令に絞ったCPUの設計"],
 "PROM":["Programmable ROM","一度だけ書き込めるROM"],
