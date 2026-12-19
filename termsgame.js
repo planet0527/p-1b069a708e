@@ -4,6 +4,18 @@
      「問題」「課題」のように短くて一般的な名前は、組の名前を（ ）で添えて区別する。 */
 (() => {
 const GL_ADD = {
+"CISC":["Complex Instruction Set Computer","複雑な命令を多く持つCPUの設計"],
+"RISC":["Reduced Instruction Set Computer","単純な命令に絞ったCPUの設計"],
+"PROM":["Programmable ROM","一度だけ書き込めるROM"],
+"EPROM":["Erasable Programmable ROM","紫外線で消して書き直せるROM"],
+"EEPROM":["Electrically Erasable Programmable ROM","電気で消して書き直せるROM"],
+"CA":["Certification Authority","認証局（電子証明書を発行する）"],
+"RA":["Registration Authority","登録局（申込者の本人確認をする）"],
+"VA":["Validation Authority","検証局（証明書の有効性に答える）"],
+"BtoB":["Business to Business","企業間の取引"],
+"BtoC":["Business to Consumer","企業と消費者の取引"],
+"CtoC":["Consumer to Consumer","消費者どうしの取引"],
+"BtoG":["Business to Government","企業と行政の取引"],
 "SATA":["Serial ATA","HDDやSSDをつなぐ一般的な規格"],
 "NVMe":["Non-Volatile Memory Express","SSDを高速につなぐ規格"],
 "SAS":["Serial Attached SCSI","サーバ向けの記憶装置の接続規格"],
