@@ -4,6 +4,15 @@
      「問題」「課題」のように短くて一般的な名前は、組の名前を（ ）で添えて区別する。 */
 (() => {
 const GL_ADD = {
+"SATA":["Serial ATA","HDDやSSDをつなぐ一般的な規格"],
+"NVMe":["Non-Volatile Memory Express","SSDを高速につなぐ規格"],
+"SAS":["Serial Attached SCSI","サーバ向けの記憶装置の接続規格"],
+"VDI":["Virtual Desktop Infrastructure","デスクトップ仮想化"],
+"MIMO":["Multiple-Input Multiple-Output","複数のアンテナで同時に送受信する技術"],
+"SSO":["Single Sign-On","一度のログインで複数のシステムを使えること"],
+"SAML":["Security Assertion Markup Language","認証の結果をやり取りするXMLの規格"],
+"OSINT":["Open Source Intelligence","公開情報を集めて分析すること"],
+"3PL":["Third-Party Logistics","物流業務をまとめて外部に任せること"],
 "HSV":["Hue, Saturation, Value","色合い・あざやかさ・明るさで色を表す方式"],
 "CMYK":["Cyan, Magenta, Yellow, Key plate (Black)","印刷で使う、インク4色で色を表す方式"],
 "TPM":["Trusted Platform Module","暗号の鍵などを安全に保管する、基板上のセキュリティチップ"],
