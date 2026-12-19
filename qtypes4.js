@@ -46,7 +46,7 @@ names.forEach((n, i) => {
     if(new Set(opts).size !== 4) return;
     const why = Object.fromEntries([[right, `正しい。「${n}」の${lab}。`], ...pick.map((m, j) => [opts[j + 1], `これは「${m}」についての説明。`])]);
     QBANK.push({sec:T2SEC[c] || "basic", kind, q:qf(n), opts, a:0,
-      exp:(threat ? ["なぜ起きる", "対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点"]).map((h, j) => `${h}：${ORIGINS[n]["psw"[j]]}`).join("　"), why});
+      exp:(threat ? ["なぜ起きる", "対策", "残る課題"] : ["困っていたこと", "そこで生まれた", "残る弱点"]).map((h, j) => `${h}：${String(ORIGINS[n]["psw"[j]]).replace(new RegExp("^" + h + "として、"), "")}`).join("　"), why});
   });
 });
 if(typeof assignGenIds === "function") assignGenIds();
