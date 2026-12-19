@@ -74,7 +74,7 @@ function addRelated(box, qHTML, opts, ans, expHTML){
   if(!why.length && !fm.length && !groups.length && !term?.k && !cbt.length) return;
   const d = document.createElement("div");
   d.className = "qrel";
-  const kShown = term?.k && [...box.querySelectorAll(".ex-point")].some(x => x.textContent.includes(term.k));   /* 「見分けるポイント」と同じ文なら2回出さない */
+  const kShown = term?.k && (/まぎらわしい仲間/.test(term.k) || [...box.querySelectorAll(".ex-point")].some(x => x.textContent.includes(term.k)));   /* 仲間の一覧だけの文は「覚え方」として出さない */   /* 「見分けるポイント」と同じ文なら2回出さない */
   d.innerHTML = `${term?.k && !kShown ? `<p class="qrel-k"><b>覚え方</b>${esc(term.k)}</p>` : ""}<span class="small muted">つながる知識</span>${groups.map((g, i) => `<button type="button" class="chipbtn qrel-d" data-g="${i}">比べる ${esc(g.label)}</button>`).join("")}${fm.map(x => `<button type="button" class="chipbtn qrel-f" data-f="${x.id}">式 ${esc(x.name)}</button><button type="button" class="chipbtn qrel-c" data-cb="${x.id}">例題と練習：${esc(x.name)}</button>`).join("")}${cbt.map(x => `<button type="button" class="chipbtn qrel-c" data-cb="${x.id}">表で練習 ${esc(x.name)}</button>`).join("")}${why.map(n => `<button type="button" class="chipbtn qrel-w" data-w="${esc(n)}">なぜ？ ${esc(n)}</button>`).join("")}`;
   d.querySelectorAll("[data-f]").forEach(b => b.onclick = () => window.FORMULA_PEEK ? FORMULA_PEEK(b.dataset.f) : go("#formula"));
   d.querySelectorAll("[data-cb]").forEach(b => b.onclick = () => go("#calcbook-" + b.dataset.cb));

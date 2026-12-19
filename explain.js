@@ -14,6 +14,10 @@ const whyOf = q => q?.why || (typeof WHY !== "undefined" && q?.id ? WHY[q.id] : 
 /* 見分けるポイント：正解が用語なら、その覚え方。区別グループにあれば、選んだ用語との違い */
 let DIFF_DESC = null;
 const diffDesc = n => { if(!DIFF_DESC){ DIFF_DESC = {}; (typeof DIFF_GROUPS !== "undefined" ? DIFF_GROUPS : []).forEach(g => g.items.forEach(([t, d]) => { DIFF_DESC[t] ||= d; DIFF_DESC[t.replace(/（[^）]*）/g, "").trim()] ||= d; })); } return DIFF_DESC[n]; };
+/* 「〇〇の1つ。まぎらわしい仲間：…」の形は見分け方ではなく仲間の一覧なので、見出しを変えて分かりやすくする */
+const pointHTML = k => /まぎらわしい仲間/.test(k)
+  ? `<p class="ex-point"><b>同じグループの用語</b>${esc(k.replace(/^「([^」]+)」の1つ。まぎらわしい仲間：/, "「$1」の仲間：").replace(/／/g, "・"))}　← この中で、違いを1つ言えるようにしよう</p>`
+  : `<p class="ex-point"><b>見分けるポイント</b>${esc(k)}</p>`;
 const termK = n => (typeof TERMS !== "undefined" ? TERMS.find(t => t.t === n)?.k : null);
 
 const REASONS = [
@@ -40,11 +44,11 @@ quiz = function(qHTML, opts, ans, onAnswer, expHTML, prev){
         const wr = why?.[right] || diffDesc(right);
         if(wm || wr) h += `<div class="ex-box"><div class="ex-row ng"><b>あなたの答え</b><span>「${esc(mine)}」${wm ? `<br><small>→ ${esc(wm)}</small>` : ""}</span></div><div class="ex-row ok"><b>正解</b><span>「${esc(right)}」${wr ? `<br><small>→ ${esc(wr)}</small>` : ""}</span></div></div>`;
         const k = termK(right);
-        if(k) h += `<p class="ex-point"><b>見分けるポイント</b>${esc(k)}</p>`;
+        if(k && q?.kind !== "mate") h += pointHTML(k);
         h += `<div class="ex-why" data-qid="${esc(q?.id || "")}"><span class="small muted">なぜ間違えた？（1つ選ぶと、次に防ぐコツが出ます）</span><div class="ex-chips">${REASONS.map(([key, lab]) => `<button type="button" class="chipbtn" data-miss="${key}">${lab}</button>`).join("")}</div><p class="ex-tip" hidden></p></div>`;
       } else {
         const k = termK(right);
-        if(k) h += `<p class="ex-point"><b>見分けるポイント</b>${esc(k)}</p>`;
+        if(k && q?.kind !== "mate") h += pointHTML(k);
       }
       return h + extra;
     }catch(e){ return extra; }
