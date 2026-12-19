@@ -40,12 +40,14 @@
   }
   /* 用語ずかん・略語ずかんの説明からも出題する（同じ分野のほかの用語が相手） */
   const SEC_OF = {ai:"sysst", law:"st"};
+  /* 仕分けゲームの組から自動で用語ずかんに入れた用語（game:1）は、ゲームの出題には重ねて使わない */
+  const TNG = () => (typeof TERMS === "undefined" ? [] : TERMS.filter(t => !t.game));
   const TERM_ITEMS = (() => {
     if(typeof TERMS === "undefined") return [];
     const byC = {};
-    TERMS.forEach(t => { if(t && t.t && t.d) (byC[t.c] ||= []).push(t.t); });
+    TNG().forEach(t => { if(t && t.t && t.d) (byC[t.c] ||= []).push(t.t); });
     const seen = new Set([...BASE, ...GROUP_ITEMS].map(x => x.d));
-    return TERMS.filter(t => t && t.t && t.d && t.d.length >= 12 && t.d.length <= 95 && !t.d.includes(t.t) && (byC[t.c] || []).length >= 4)
+    return TNG().filter(t => t && t.t && t.d && t.d.length >= 12 && t.d.length <= 95 && !t.d.includes(t.t) && (byC[t.c] || []).length >= 4)
       .filter(t => !seen.has(t.d) && (seen.add(t.d), true))
       .map(t => ({d:t.d, t:t.t, sec:SEC_OF[t.c] || t.c, label:"用語ずかん", others:byC[t.c].filter(u => u !== t.t && !t.d.includes(u)), src:"group"}))
       .filter(x => x.others.length >= 3);
@@ -59,9 +61,9 @@
   /* 用語ずかんの長い説明は最初の1文だけ、説明に用語名が入っているものは「○○」に置きかえて使う */
   const TERM_ITEMS2 = (() => {
     if(typeof TERMS === "undefined") return [];
-    const byC = {}; TERMS.forEach(t => { if(t && t.t && t.d) (byC[t.c] ||= []).push(t.t); });
+    const byC = {}; TNG().forEach(t => { if(t && t.t && t.d) (byC[t.c] ||= []).push(t.t); });
     const seen = new Set([...BASE, ...GROUP_ITEMS, ...TERM_ITEMS].map(x => x.d));
-    return TERMS.filter(t => t && t.t && t.d && (t.d.length > 95 || t.d.includes(t.t)) && (byC[t.c] || []).length >= 4).map(t => {
+    return TNG().filter(t => t && t.t && t.d && (t.d.length > 95 || t.d.includes(t.t)) && (byC[t.c] || []).length >= 4).map(t => {
       let d = t.d.length > 95 ? t.d.split("。")[0] + "。" : t.d;
       if(t.t.length >= 2) d = d.split(t.t).join("○○");
       return {d, t:t.t, sec:SEC_OF[t.c] || t.c, label:"用語ずかん", others:byC[t.c].filter(u => u !== t.t && !d.includes(u)), src:"group"};
@@ -102,9 +104,9 @@
   /* 用語ずかんの「覚え方」と「具体例」から */
   const MEMO_ITEMS = (() => {
     if(typeof TERMS === "undefined") return [];
-    const byC = {}; TERMS.forEach(t => { if(t && t.t) (byC[t.c] ||= []).push(t.t); });
+    const byC = {}; TNG().forEach(t => { if(t && t.t) (byC[t.c] ||= []).push(t.t); });
     const out = [];
-    TERMS.forEach(t => {
+    TNG().forEach(t => {
       if(!t || !t.t) return;
       [["覚え方", t.k], ["具体例", t.ex]].forEach(([lab, v]) => {
         if(typeof v !== "string" || v.length < 8) return;
@@ -121,8 +123,8 @@
   const REV_ITEMS = (() => {
     if(typeof TERMS === "undefined") return [];
     const short = t => { if(!t || !t.d) return ""; let d = t.d.split("。")[0]; if(t.t.length >= 2) d = d.split(t.t).join("○○"); return d.length >= 10 && d.length <= 44 ? d : ""; };
-    const byC = {}; TERMS.forEach(t => { const d = short(t); if(d) (byC[t.c] ||= []).push(d); });
-    return TERMS.filter(t => short(t) && (byC[t.c] || []).length >= 5).map(t => ({d:`「${t.t}」の説明はどれ？`, t:short(t), term:t.t, sec:SEC_OF[t.c] || t.c, label:"逆引き（用語 → 説明）", others:byC[t.c].filter(x => x !== short(t)), src:"group"}));
+    const byC = {}; TNG().forEach(t => { const d = short(t); if(d) (byC[t.c] ||= []).push(d); });
+    return TNG().filter(t => short(t) && (byC[t.c] || []).length >= 5).map(t => ({d:`「${t.t}」の説明はどれ？`, t:short(t), term:t.t, sec:SEC_OF[t.c] || t.c, label:"逆引き（用語 → 説明）", others:byC[t.c].filter(x => x !== short(t)), src:"group"}));
   })();
   /* 間違えたときに、正解の用語のひとこと説明を出すための辞書 */
   const SHORT = {}; (typeof TERMS !== "undefined" ? TERMS : []).forEach(t => { if(t && t.t && t.d) SHORT[t.t] ||= t.d.split("。")[0]; });

@@ -321,6 +321,7 @@ const TFig = (() => {
     return wrap(h, s, items.join(" → ").replace(/\n/g,"") + " → 最初に戻る");
   }
   return function(f, c){
+    if(!f) return "";
     switch(f.type){
       case "flow": return flow(f.items, c);
       case "vs": return vs(f.a, f.b, c);

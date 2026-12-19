@@ -340,16 +340,17 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
   const app = document.getElementById("app");
   const e = s => (typeof esc === "function" ? esc(s) : String(s));
   const termOf = n => (typeof TERMS !== "undefined" ? TERMS.find(t => t.t === n) : null);
-  const catOf = n => { const t = termOf(n); return t && typeof TCATS !== "undefined" ? TCATS.find(c => c.id === t.c) : null; };
+  const catOf = n => { const t = termOf(n); if(t && typeof TCATS !== "undefined") return TCATS.find(c => c.id === t.c); const gc = window.WHY_GROUP_CAT ? WHY_GROUP_CAT(n) : null; return gc && typeof TCATS !== "undefined" ? TCATS.find(c => c.id === gc) : null; };
   const read = () => ((S.ui ||= {}).whyRead ||= {});
 
   /* 用語カードに「なぜ生まれた？」を足す */
   if(typeof usageHTML === "function"){
     const u0 = usageHTML;
     usageHTML = function(t){
-      const o = ORIGINS[t.t];
-      const add = o ? `<details class="usage why-in"><summary aria-label="${e(t.t)}がなぜ生まれたかを見る">なぜ生まれた？</summary><div class="usage-body">
-        <p><b>${originLabels(t.t)[0]}</b>${e(o.p)}</p><p><b>${originLabels(t.t)[1]}</b>${e(o.s)}</p><p><b>${originLabels(t.t)[2]}</b>${e(o.w)}</p></div></details>` : "";
+      const gw = !ORIGINS[t.t] && window.WHY_GROUP_OF ? WHY_GROUP_OF(t.t) : null;
+      const o = ORIGINS[t.t] || (gw && gw.o), ok = ORIGINS[t.t] ? t.t : gw ? gw.key : t.t;
+      const add = o ? `<details class="usage why-in"><summary aria-label="${e(t.t)}がなぜ生まれたかを見る">なぜ生まれた？${gw ? `<span class="small muted">（${e(gw.key)}）</span>` : ""}</summary><div class="usage-body">
+        <p><b>${originLabels(ok)[0]}</b>${e(o.p)}</p><p><b>${originLabels(ok)[1]}</b>${e(o.s)}</p><p><b>${originLabels(ok)[2]}</b>${e(o.w)}</p></div></details>` : "";
       /* 似ている用語と比べる（まぎらわしい用語のグループに入っていれば表で出す） */
       const g = typeof DIFF_GROUPS === "undefined" ? null : DIFF_GROUPS.find(x => x.items.some(([n]) => n === t.t || nameParts(t.t).includes(n)) || x.items.filter(([n]) => t.t.length >= 3 && n.startsWith(t.t)).length >= 2);
       const cmp = g ? `<details class="usage why-in cmp-in"><summary>似ている用語と比べる（${e(g.label)}）</summary><div class="usage-body dp-table">${g.items.map(([n, d]) => `<div class="dp-row${n === t.t || nameParts(t.t).includes(n) ? " hit" : ""}"><b>${e(n)}</b><span>${e(d)}</span></div>`).join("")}</div></details>` : "";
@@ -369,9 +370,9 @@ function originLabels(n){ return ORIGIN_THREAT.has(n) ? ["なぜ起きる・狙�
         <li class="s"><span class="ic" aria-hidden="true">!</span><div><b>${originLabels(name)[1]}</b><p>${e(o.s)}</p></div></li>
         <li class="w"><span class="ic" aria-hidden="true">△</span><div><b>${originLabels(name)[2]}</b><p>${e(o.w)}</p></div></li>
       </ol>
-      ${o.r.length ? `<div class="why-rel"><span class="small muted">つながる技術</span>${o.r.map(r => `<button type="button" class="chipbtn" data-rel="${e(r)}">${e(r)}</button>`).join("")}</div>` : ""}
+      ${o.r.length ? `<div class="why-rel"><span class="small muted">${o.grp ? "この組の用語" : "つながる技術"}</span>${o.r.map(r => `<button type="button" class="chipbtn" data-rel="${e(r)}">${e(r)}</button>`).join("")}</div>` : ""}
       ${typeof lvHTML === "function" ? lvHTML("w:" + name) : ""}
-      <div class="row why-act"><button type="button" class="btn" data-term="${e(name)}">用語ずかんで図を見る</button></div>
+      <div class="row why-act"><button type="button" class="btn" data-term="${e(name)}">${o.grp ? "用語ずかんで、この組の用語を見る" : "用語ずかんで図を見る"}</button></div>
     </article>`;
   }
   function render(){
