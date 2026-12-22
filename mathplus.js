@@ -341,9 +341,42 @@ hand("lp", "線形計画法で、利益が最大になる生産量はどこで�
 window.MATH_DRILL = [];
 let flushed = 0;
 const seenQ = new Set();
+/* 解き方の文を分かりやすくする：記号だけの式に言葉を足し、最後に答えを書く */
+const CLAR = [
+  [/^aₙ ＝ a₁ ＋ \(n−1\)d$/, "第n項 ＝ 初項 ＋ (n − 1) × 公差（式で書くと aₙ ＝ a₁ ＋ (n−1)d）"],
+  [/^aₙ ＝ a₁ × rⁿ⁻¹$/, "第n項 ＝ 初項 × 公比を(n − 1)回かけたもの（式で書くと aₙ ＝ a₁ × rⁿ⁻¹）"],
+  [/^a⁻ⁿ ＝ 1 ÷ aⁿ$/, "指数がマイナスのときは「1 ÷」にする（a⁻ⁿ ＝ 1 ÷ aⁿ）"],
+  [/^nCr ＝ nPr ÷ r!$/, "組合せ ＝ 並べ方（順列）÷ 選んだものどうしの並べ方。順番の違いで重なった分を消す（nCr ＝ nPr ÷ r!）"],
+  [/^最大 ＝ ⌊log₂N⌋ ＋ 1$/, "最大の比較回数 ＝ log₂N の小数点以下を切り捨てた数 ＋ 1（⌊ ⌋ は切り捨ての記号）"],
+  [/^等比数列の和 ＝ 2ⁿ − 1$/, "1 ＋ 2 ＋ 4 ＋ …と2倍ずつの数を n 個足すと、合計は 2ⁿ − 1 になる"],
+  [/^−2ⁿ⁻¹ 〜 2ⁿ⁻¹ − 1$/, "nビットの2の補数で表せる範囲は −2ⁿ⁻¹ 〜 2ⁿ⁻¹ − 1（マイナス側が1つ多い）"],
+  [/^算術右シフトは符号を残したまま ÷2ᵏ$/, "算術右シフトは、符号（先頭のビット）を残したまま右へずらす。kビットずらすと ÷2ᵏ（2ビットなら ÷4）"],
+  [/^情報量 ＝ log₂\(1\/p\)$/, "情報量 ＝ log₂(1 ÷ 起きる確率)。まれなことほど情報量が大きい"],
+  [/^z ＝（/, "z（平均から標準偏差いくつ分はなれているか）＝（"],
+  [/^ρ ＝ /, "利用率 ρ（ロー）＝ 到着率 × 処理時間 ＝ "],
+  [/^待ち時間は ρ ÷ \(1 − ρ\) に比例$/, "待ち時間は ρ ÷ (1 − ρ) に比例する（ρ は利用率）"],
+  [/^0\.5：1、0\.8：4$/, "0.5 ÷ (1 − 0.5) ＝ 1、0.8 ÷ (1 − 0.8) ＝ 4"],
+  [/× 3\.3219$/, "× 3.3219（log₂10 ≒ 3.32。2³＝8 と 2⁴＝16 の間なので3と4の間）"],
+  [/^2で割った余りを下から読む$/, "2で割った余りを書き、下（最後の余り）から上へ読む"],
+  [/^(\d+)C(\d+) ＝ /, "$1C$2（$1個から$2個を選ぶ組合せ）＝ "],
+  [/^1次関数 y ＝ ax ＋ b の a が「傾き」$/, "1次関数 y ＝ ax ＋ b では、x の前の数 a が「傾き」（x が1増えたときの y の増え方）"],
+  [/^周期 ＝ 1 ÷ 周波数$/, "周期（1回分の時間）＝ 1 ÷ 周波数（1秒に何回か）"]
+];
+const clarify = (steps, right) => {
+  let st = (steps || []).map(x => { let t = String(x); CLAR.forEach(([re, to]) => { t = t.replace(re, to); }); return t.replace(/ − −(\d)/g, " ＋ $1").replace(/(^|[\s(（：])-(\d)/g, "$1−$2"); });
+  const r = String(right).replace(/<[^>]+>/g, "");
+  const core = r.replace(/[^0-9０-９.⁰-⁹¹²³⁻\/−A-Za-z]/g, "");
+  const last = st.length ? st[st.length - 1].replace(/[,，\s]/g, "") : "";
+  const ends = core && new RegExp("(＝|：|→|は)" + core.replace(/[,，]/g, "").replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&") + "[^0-9.⁰¹²³⁴⁵⁶⁷⁸⁹]*$").test(last);
+  if(r.length <= 20 && st.length && !last.includes(r.replace(/[,，\s]/g, "")) && !ends) st.push(`答え：${r}`);
+  return st;
+};
+window.MATH_CLARIFY = clarify;
 function flush(){
   for(; flushed < DRILL.length; flushed++){
     const d = DRILL[flushed], q = `【数学】${d.q}`;
+    d.steps = clarify(d.steps, d.opts[0]);
+    if(/^答え：/.test(d.exp || "")){ const body = d.steps.filter(x => !/^答え：/.test(x)); d.exp = `答え：${d.opts[0]}。${body.length > 1 ? body.map((x, i) => `${"①②③④⑤⑥"[i] || "・"}${x}`).join(" ") : body.join(" ")}`; }
     if(seenQ.has(q)) continue;   // 同じ問題文は1回だけ
     seenQ.add(q);
     const x = {sec:d.sec, kind:"math", mz:d.mz, q, opts:d.opts, a:0, exp:d.exp, steps:d.steps, ...(d.why ? {why:d.why} : {})};
