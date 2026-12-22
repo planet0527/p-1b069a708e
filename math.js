@@ -86,19 +86,21 @@ const MZ = [
     "浮動小数点数、誤差の種類を選ぶ問題、2進数の小数の変換。", {q:"10進数の 0.375 を2進数にすると？", steps:["0.375×2＝0.75 → 0","0.75×2＝1.5 → 1","0.5×2＝1.0 → 1"], a:"0.011₂"}, ""],
 ];
 
+window.MATH_MZ = MZ; window.MATH_FIGS = FIGS;   /* 数学ずかんの追加（mathplus.js）が、項目と図を足せるように */
 const e = s => String(s);
 const card = ([id, title, items, where, ex, fig], i, open) => `<details class="panel mz-card" id="mz-${id}"${open ? " open" : ""}><summary><span class="mz-no">${i + 1}</span>${title}</summary>
   ${[].concat(fig || []).filter(k => FIGS[k]).map(k => `<div class="mz-figbox">${FIGS[k]}</div>`).join("")}
   <dl class="mz-dl">${items.map(([a, b]) => `<div><dt>${e(a)}</dt>${b ? `<dd>${e(b)}</dd>` : ""}</div>`).join("")}</dl>
   <p class="mz-where"><b>試験で使う場面</b>${e(where)}</p>
   <div class="mz-ex"><b>例題</b> ${e(ex.q)}<ol>${ex.steps.map(s => `<li>${e(s)}</li>`).join("")}</ol><p>答え：<b>${e(ex.a)}</b></p></div>
+  ${window.MATH_DRILL_BTN ? window.MATH_DRILL_BTN(id) : ""}
 </details>`;
 const toc = () => `<div class="chips mz-toc">${MZ.map(m => `<button type="button" class="chipbtn" data-mz="${m[0]}">${m[1].replace(/（.*）/, "")}</button>`).join("")}</div>`;
 const jump = (root, id) => { const el = root.querySelector("#mz-" + id); if(!el) return; el.open = true; el.scrollIntoView({block:"start", behavior:"smooth"}); };
 
 ROUTES.math = function(){
   const app = document.getElementById("app");
-  app.innerHTML = (typeof pageHead === "function" ? pageHead("数学ずかん", "基本情報で使う数学（指数・対数・数列・関数・確率など）を、式・図・例題でまとめました。上の「∑ 数学」ボタンから、問題を解いている途中でも開けます。", "think") : "<h2>数学ずかん</h2>") +
+  app.innerHTML = (typeof pageHead === "function" ? pageHead("数学ずかん", `基本情報で使う数学${MZ.length}項目（指数・対数・2進数・確率・統計など）を、式・図・例題でまとめました。各項目に練習問題（全${(window.MATH_DRILL || []).length}問）つき。上の「∑ 数学」ボタンから、問題を解いている途中でも開けます。`, "think") : "<h2>数学ずかん</h2>") +
     toc() + (window.MOVED_GUIDE ? window.MOVED_GUIDE.toolbox() : "") + MZ.map((m, i) => card(m, i, false)).join("");
   if(window.MOVED_WIRE) window.MOVED_WIRE(app);
   app.querySelectorAll("[data-mz]").forEach(b => b.onclick = () => jump(app, b.dataset.mz));

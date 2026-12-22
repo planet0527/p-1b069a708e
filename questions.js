@@ -1178,7 +1178,7 @@ function startPractice(){
 }
 function renderPractice(){
   S.practice ||= {done:0, ok:0, best:{}};
-  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。19種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
+  app.innerHTML = pageHead("問題演習", `オリジナル問題${QBANK.filter(x => !x.diff && !x.kind).length}問をはじめ、全${QBANK.length}問＋用語クイズ。20種類の出し方から選べます。未回答・間違えた問題に絞って、5〜20問ずつ練習できます。`);
   const p = document.createElement("section");
   p.className = "panel";
   app.appendChild(p);
@@ -1198,17 +1198,17 @@ function renderPractice(){
       <p class="small muted" id="pinfo" role="status"></p>`;
     const secs = [{id:"all", title:"全分野"}, ...SECTIONS];
     const sEl = p.querySelector("#psec"), cEl = p.querySelector("#psrc"), info = p.querySelector("#pinfo");
-    const srcs = [["mix","ミックス"],["bank","本番形式"],["calc","計算"],["order","順番"],["term","説明→用語"],["diff","説明→用語（似た用語の中から）"],["scene","場面→用語"],["point","覚え方→用語"],["rev","用語→意味"],["purpose","用語→目的"],["idea","用語→しくみ"],["weak","用語→弱点"],["tf","○×"],["odd","仲間はずれ"],["cat","どの分類？"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","略語→正式名称"],["mate","仲間さがし"]];
+    const srcs = [["mix","ミックス"],["bank","本番形式"],["calc","計算"],["math","数学"],["order","順番"],["term","説明→用語"],["diff","説明→用語（似た用語の中から）"],["scene","場面→用語"],["point","覚え方→用語"],["rev","用語→意味"],["purpose","用語→目的"],["idea","用語→しくみ"],["weak","用語→弱点"],["tf","○×"],["odd","仲間はずれ"],["cat","どの分類？"],["abbr","略語→意味"],["abbr2","意味→略語"],["full","略語→正式名称"],["mate","仲間さがし"]];
     /* 種類は「何を見て、何を答えるか」で分けて、重なりがないようにする */
     const SRC_GROUPS = [
       ["おすすめ", "迷ったらここから", [["mix","🎲"],["bank","📝"]]],
-      ["本番で点差がつく", "計算と手順は、科目Aで差がつきやすいところ", [["calc","🧮"],["order","🔢"]]],
+      ["本番で点差がつく", "計算と手順は、科目Aで差がつきやすいところ", [["calc","🧮"],["math","∑"],["order","🔢"]]],
       ["説明を読んで、用語を答える", "答えは用語。何をヒントにするかが違う", [["term","💬"],["diff","⚖"],["scene","🏢"],["point","💡"]]],
       ["用語を見て、説明を答える", "答えは説明文。意味・目的・しくみ・弱点のどれを聞くかが違う", [["rev","📖"],["purpose","🎯"],["idea","🔧"],["weak","⚠"]]],
       ["正誤と仲間分け", "1問が短いので、すきま時間や疲れた日に", [["tf","⭕"],["odd","🧩"],["cat","🗂"],["mate","🤝"]]],
       ["略語", "英字の略語だけを集中して", [["abbr","🔤"],["abbr2","↩"],["full","🌐"]]]
     ];
-    const SRC_SHORT = {mix:"いろいろ混ぜて出す", bank:"本番と同じ形のオリジナル問題", calc:"数字を答える", order:"正しい順番を答える", term:"用語ずかんの説明から", diff:"まぎらわしい用語の中から", scene:"使われる場面から", point:"覚え方のヒントから",
+    const SRC_SHORT = {mix:"いろいろ混ぜて出す", bank:"本番と同じ形のオリジナル問題", calc:"数字を答える", math:"数学ずかんの練習問題", order:"正しい順番を答える", term:"用語ずかんの説明から", diff:"まぎらわしい用語の中から", scene:"使われる場面から", point:"覚え方のヒントから",
       rev:"その用語の意味", purpose:"何のために生まれたか", idea:"どう解決したか", weak:"苦手なこと・注意点", tf:"説明が正しいか", mate:"グループに入る用語を選ぶ", odd:"1つだけ違う仲間", cat:"どの分類に入るか", abbr:"略語を見て意味", abbr2:"意味を見て略語", full:"略語を見て英語の正式名称"};
     const count = () => practicePool().length;
     p.querySelector("#padv").addEventListener("toggle", e => { S.ui ||= {}; S.ui.prAdv = e.target.open; save(); });
@@ -1239,7 +1239,7 @@ function renderPractice(){
       const bEl = p.querySelector("#pbias"); bEl.innerHTML = "";
       BIASES.forEach(([k, l]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chipbtn"; b.textContent = l; b.setAttribute("aria-pressed", String(biasNow() === k)); b.onclick = () => { S.ui ||= {}; S.ui.bias = k; save(); draw(); }; bEl.appendChild(b); });
       p.querySelector("#pbiasinfo").textContent = biasInfo();
-      const SRC_DESC = {mix:"いろいろな形式を混ぜて出します。迷ったらこれ。", bank:"本番に近い形のオリジナル問題です。", calc:"数字を答える計算問題だけを出します。", order:"手順や流れの正しい順番を選びます。",
+      const SRC_DESC = {mix:"いろいろな形式を混ぜて出します。迷ったらこれ。", bank:"本番に近い形のオリジナル問題です。", calc:"数字を答える計算問題だけを出します。", math:"指数・対数・確率・2進数など、数学ずかんの項目ごとの練習問題です。解き方の手順つき。", order:"手順や流れの正しい順番を選びます。",
         diff:"説明を読んで、似た用語の中から正しいものを選びます。", rev:"用語を見て、正しい説明を選びます。", mate:"グループの例（同じ仲間の用語2つ）を見て、同じグループに入る用語を選びます。ほかの選択肢は別の分野の用語です。", tf:"説明が正しいかを○か×で答えます。いちばん気軽な形式です。", scene:"実際に使われる場面から、用語を当てます。", odd:"4つの用語から、1つだけ仲間でないものを選びます。", cat:"用語を見て、どの分類の仲間かを選びます。",
         point:"覚え方のヒントから、用語を当てます。", abbr:"略語（VPNなど）の意味を選びます。", abbr2:"意味から、略語を選びます。", full:"略語の英語の正式名称を選びます。", term:"用語の説明から、用語を選びます。",
         purpose:"技術が「どんな困りごとを解決するために生まれたか」を選びます。", idea:"技術が「どんな考え方で解決したか」を選びます。", weak:"技術の「弱点・注意点」を選びます。"};
