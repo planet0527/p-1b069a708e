@@ -345,8 +345,8 @@ const build = (q, ok, chosen) => {
   if(s.mz){
     const [id, title, rules, where, sample] = s.mz;
     head = title;
-    one = `${title}：${rules[0][0]}`;
-    ex = rules[0][1] + (sample ? `／例題：${sample.q} → ${sample.a}` : "");
+    one = `${title}：${rules[0][0]}${rules[0][1] ? `（例：${rules[0][1]}）` : ""}`;
+    ex = sample ? `例題「${sample.q}」→ ${sample.steps.map((x, i) => `${"①②③④⑤"[i] || ""}${x}`).join(" → ")} → 答え：${sample.a}` : rules[1] ? `${rules[1][0]}（${rules[1][1]}）` : "";
     why = `基本情報では、${String(where).replace(/。$/, "")} などで使います。計算問題は毎回出るので、確実に取りたい得点源です。`;
     if(q.steps && q.steps.length) fig = q.steps.map((x, i) => `${"①②③④⑤⑥⑦⑧"[i] || (i + 1) + "."} ${x}`).join(" → ");
     if(MZMISS[id]) miss.push(MZMISS[id]);
@@ -379,7 +379,7 @@ const build = (q, ok, chosen) => {
       if(!ex && o.r && o.r.length && g) ex = "";
       if(o.w) point.push(`注意点（弱点）：${o.w}`);
     }
-    if(!ex && g){ const it = g.items.find(([n]) => t && (n === t.t || strip(n) === strip(t.t))); const sib = g.items.find(([n]) => !t || (n !== t.t && strip(n) !== strip(t.t))); if(it && sib) ex = `同じ「${g.label}」でも、${it[0]}は「${it[1]}」、${sib[0]}は「${sib[1]}」。この違いが具体的な使い分けになります。`; }
+    if(!ex && g){ const it = g.items.find(([n]) => t && (n === t.t || strip(n) === strip(t.t))); const sib = g.items.find(([n]) => !t || (n !== t.t && strip(n) !== strip(t.t))); if(it && sib) ex = `「${g.label}」の仲間と比べると分かりやすい。問題文で「${it[1]}」と説明されていたら${it[0]}、「${sib[1]}」なら${sib[0]}です。`; }
     if(!ex && !q.kind && q.q.length > 40) ex = `この問題文の場面そのものが具体例です：${plain(q.q).replace(/【[^】]*】/, "").slice(0, 90)}${plain(q.q).length > 90 ? "…" : ""}`;
     if(!ex && q.kind === "order"){ const r = plain(q.opts[q.a]); ex = `正しい流れ：${r}`; fig ||= r.split(/\s*→\s*/).map((x, i) => `${"①②③④⑤⑥⑦⑧⑨"[i] || ""}${x}`).join(" → "); }
     if(!ex && q.kind === "odd" && s.grp){ const r = plain(q.opts[q.a]), rt = termOf(r), rg = I.grp.get(r)?.g || I.grp.get(strip(r))?.g; ex = `${r}${rt ? `（${first(rt.d).replace(/。$/, "")}）` : ""}は${rg ? `「${rg.label}」` : "別のグループ"}の用語。「${s.grp.label}」の${s.grp.items.slice(0, 2).map(([n, d]) => `${n}（${d}）`).join("や")}とは役割が違います。`; }
