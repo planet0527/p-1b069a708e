@@ -63,6 +63,110 @@ const MZMISS = {
   comp:"2の補数を「反転しただけ」で止める（反転して＋1まで）。",
   radix:"16進数の A〜F を10〜15ではなく1〜6と数える。"
 };
+/* 数学・計算の言葉（用語ずかんにない言葉を単語表に出す） */
+const MATHW = {
+"指数":["しすう","同じ数を何回かけるかを表す右上の小さな数（2³の3）"],
+"累乗":["るいじょう","同じ数を何回もかけ合わせること"],
+"底":["てい","累乗や対数で、くり返しかける元の数（log₂8の2）"],
+"対数":["たいすう","「底を何乗するとその数になるか」を表す数（log）"],
+"初項":["しょこう","数列の最初の数"],
+"公差":["こうさ","等差数列で、となりの数との差（いつも同じ）"],
+"公比":["こうひ","等比数列で、となりの数との比（いつも同じ倍率）"],
+"等差数列":["とうさすうれつ","同じ数ずつ増える（減る）数の並び"],
+"等比数列":["とうひすうれつ","同じ倍率で増える（減る）数の並び"],
+"数列":["すうれつ","決まりにしたがって並んだ数"],
+"総和":["そうわ","全部を足した合計（Σ：シグマ）"],
+"合成関数":["ごうせいかんすう","関数の結果を、別の関数に入れること（f(g(x))）"],
+"関数":["かんすう","入れた値に対して、決まった値を1つ返すしくみ"],
+"漸化式":["ぜんかしき","前の項から次の項を求める式"],
+"階乗":["かいじょう","n から1までをすべてかけた数（n!）"],
+"順列":["じゅんれつ","並べる順番を区別した選び方（nPr）"],
+"組合せ":["くみあわせ","順番を区別しない選び方（nCr）"],
+"余り":["あまり","割り算で割り切れずに残った数（mod）"],
+"切り上げ":["きりあげ","端数があれば1つ上の整数にする"],
+"切り捨て":["きりすて","端数を捨てて下の整数にする"],
+"四捨五入":["ししゃごにゅう","4以下は捨て、5以上は切り上げる"],
+"百分率":["ひゃくぶんりつ","全体を100としたときの割合（%）"],
+"増加率":["ぞうかりつ","元の値に比べて何%増えたか（増えた分÷元の値）"],
+"値上げ":["ねあげ","値段を高くすること（元の値×（1＋上げる率））"],
+"割合":["わりあい","全体に対する部分の大きさ"],
+"加重平均":["かじゅうへいきん","値ごとに重み（大事さ）をかけて求める平均"],
+"重み":["おもみ","加重平均で、その値をどれだけ重く扱うかを表す数"],
+"頂点":["ちょうてん","グラフや木の点（ノード）"],
+"辺":["へん","グラフで頂点どうしを結ぶ線"],
+"2分木":["にぶんぎ","どの節点も子が2つまでの木構造"],
+"根":["ね","木構造のいちばん上の節点（ルート）"],
+"葉":["は","子を持たない、木構造の末端の節点"],
+"節点":["せってん","木構造の点（ノード）"],
+"ノード":["ノード","グラフや木の点（節点）"],
+"行列":["ぎょうれつ","数を縦横の表の形に並べたもの"],
+"確率":["かくりつ","あることが起きる割合（0〜1）"],
+"余事象":["よじしょう","「その事が起きない」こと。確率は 1−P"],
+"期待値":["きたいち","（値×その確率）をすべて足した、平均的に見込める値"],
+"稼働率":["かどうりつ","全体の時間のうち、システムが動いている割合"],
+"直列":["ちょくれつ","1つでも止まると全体が止まるつなぎ方"],
+"並列":["へいれつ","全部止まらなければ全体は動くつなぎ方"],
+"ハミング距離":["ハミングきょり","2つのビット列で、違っているけたの数"],
+"パリティ":["パリティ","1の個数をそろえる検査用のビット"],
+"現在価値":["げんざいかち","将来のお金を、今の価値に割り戻した金額"],
+"割引率":["わりびきりつ","将来のお金を今の価値に直すときに使う率"],
+"回収期間":["かいしゅうきかん","投資したお金を利益で取り戻すまでの期間"],
+"利用率":["りようりつ","窓口が使われている割合（ρ＝到着率÷サービス率）"],
+"到着率":["とうちゃくりつ","単位時間あたりに来る人やデータの数（λ）"],
+"平均":["へいきん","全部を足して個数で割った値"],
+"中央値":["ちゅうおうち","順に並べたときの真ん中の値"],
+"最頻値":["さいひんち","最も多く出てくる値"],
+"分散":["ぶんさん","平均との差の2乗の平均（ばらつき）"],
+"標準偏差":["ひょうじゅんへんさ","分散の平方根。ばらつきを元の単位で表す"],
+"正規分布":["せいきぶんぷ","平均を中心に左右対称な山の形の分布"],
+"偏差値":["へんさち","平均を50、標準偏差を10にそろえた値"],
+"相関":["そうかん","一方が増えると他方も増える（減る）関係"],
+"散布図":["さんぷず","2つの値を点で打って関係を見る図"],
+"移動平均":["いどうへいきん","直近いくつかの期間の平均を、ずらしながら求める"],
+"指数平滑法":["しすうへいかつほう","前回の予測を、実績との差の一定割合だけ直す予測方法"],
+"方程式":["ほうていしき","わからない数（x）を含む等しい関係の式"],
+"連立方程式":["れんりつほうていしき","複数の方程式を同時に満たす値を求める"],
+"不等式":["ふとうしき","大小関係（＜、＞）を表す式"],
+"線形計画法":["せんけいけいかくほう","条件（不等式）の中で利益などを最大にする方法"],
+"真理値表":["しんりちひょう","入力のすべての組合せと結果を並べた表"],
+"論理積":["ろんりせき","AND。両方が1のときだけ1"],
+"論理和":["ろんりわ","OR。どちらかが1なら1"],
+"否定":["ひてい","NOT。0と1を逆にする"],
+"排他的論理和":["はいたてきろんりわ","XOR。2つが違うときだけ1"],
+"逆ポーランド記法":["ぎゃくポーランドきほう","演算子を後ろに書く式の書き方（後置記法）"],
+"計算量":["けいさんりょう","データ量が増えたとき、手間がどう増えるか（O記法）"],
+"補数":["ほすう","足すとけたが1つ上がる数。負の数の表し方に使う"],
+"2の補数":["にのほすう","ビットを反転して1を足した数。負の数を表す"],
+"シフト":["シフト","ビットを左右にずらす演算（左は×2、右は÷2）"],
+"基数":["きすう","何進数かを表す数（2進数なら2）"],
+"2進数":["にしんすう","0と1だけで表す数"],
+"8進数":["はっしんすう","0〜7で表す数"],
+"16進数":["じゅうろくしんすう","0〜9とA〜Fで表す数"],
+"浮動小数点数":["ふどうしょうすうてんすう","仮数部と指数部で表す小数"],
+"仮数部":["かすうぶ","浮動小数点数で、数字の並びを表す部分"],
+"指数部":["しすうぶ","浮動小数点数で、けたの位置（何乗か）を表す部分"],
+"集合":["しゅうごう","条件に合うものの集まり"],
+"和集合":["わしゅうごう","AかBの少なくとも一方に入るもの（A∪B）"],
+"積集合":["せきしゅうごう","AとBの両方に入るもの（A∩B）"],
+"補集合":["ほしゅうごう","全体のうち、その集合に入らないもの"],
+"ベン図":["ベンず","集合の重なりを円で表した図"],
+"待ち行列":["まちぎょうれつ","窓口に並んで待つ様子を計算するモデル"],
+"平方根":["へいほうこん","2乗するとその数になる数（√）"],
+"誤差":["ごさ","本当の値と計算した値のずれ"],
+"伝送効率":["でんそうこうりつ","回線の速さのうち、実際にデータを運べる割合"],
+"伝送時間":["でんそうじかん","データを送り終えるまでの時間（データ量÷実際の速さ）"],
+"回線":["かいせん","データを送る通信の道"],
+"ビット":["ビット","0か1の1けた。通信速度（bps）はビットで数える"],
+"バイト":["バイト","8ビットのまとまり。ファイルの大きさはバイトで数える"],
+"人日":["にんにち","1人が1日でできる仕事の量"],
+"工数":["こうすう","仕事の量（人×日、人×月）"],
+"投資額":["とうしがく","最初に出すお金"],
+"利益":["りえき","もうけ（売上−費用）"],
+"けた":["けた","数字の位の数"],
+"通り":["とおり","場合の数（何パターンあるか）"],
+"材料":["ざいりょう","作るのに使うもの。線形計画法では条件になる"]
+};
+const SEC_OF_C = {ai:"basic", basic:"basic", hw:"hw", db:"db", nw:"nw", sec:"sec", dev:"dev", mgmt:"mgmt", st:"st", sysst:"sysst"};
 const IMPTXT = ["", "出ることがある", "ときどき出る", "よく出る"];
 const DIFTXT = ["", "やさしい", "ふつう", "むずかしい"];
 
@@ -84,17 +188,29 @@ const index = () => {
   const jp = [...name.keys()].filter(k => k.length >= 2 && /[^\x00-\x7f]/.test(k) && (full.has(k) || k.length >= 3) && !/^(選択|分散|結合|射影|木|表|列|行)$/.test(k));
   const en = [...new Set([...name.keys(), ...acr.keys(), ...Object.keys(GL)])].filter(k => k.length >= 2 && !/[^\x00-\x7f]/.test(k));
   const rx = a => a.sort((x, y) => y.length - x.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const RX = new RegExp(`(${rx(jp)})|(?<![A-Za-z0-9])(${rx(en)})(?![A-Za-z0-9])`, "g");
   const byQ = new Map();
   (G("QBANK") || []).forEach(x => { byQ.set(x.q, x); });
   (G("CARDS") || []).forEach((c, i) => { if(c.quiz && !byQ.has(c.quiz.q)) byQ.set(c.quiz.q, {...c.quiz, id:"c:" + i}); });
   const grp = new Map();
   (G("DIFF_GROUPS") || []).forEach(g => g.items.forEach(([n, d]) => { [n, strip(n)].forEach(k => { if(!grp.has(k)) grp.set(k, {g, d}); }); }));
+  /* 用語ずかんにない区別グループの用語も、本文から拾えるようにする */
+  const gx = [...grp.keys()].filter(k => !name.has(k) && k.length >= 3 && !/^[A-Za-z]{1,2}$/.test(k));
+  gx.filter(k => /[^\x00-\x7f]/.test(k)).forEach(k => jp.push(k));
+  gx.filter(k => !/[^\x00-\x7f]/.test(k)).forEach(k => en.push(k));
+  Object.keys(MATHW).forEach(k => { if(!name.has(k)) jp.push(k); });
+  const RX = new RegExp(`(${rx([...new Set(jp)])})|(?<![A-Za-z0-9])(${rx([...new Set(en)])})(?![A-Za-z0-9])`, "g");
   const glab = new Map((G("DIFF_GROUPS") || []).map(g => [g.label, g]));
   const mz = new Map((window.MATH_MZ || []).map(m => [m[0], m]));
-  return IX = {name, acr, RX, byQ, grp, glab, mz, GL};
+  return IX = {name, acr, RX, byQ, grp, glab, mz, GL, exq:null};
 };
-const termOf = n => { const I = index(); n = String(n || "").trim(); return I.name.get(n) || I.name.get(strip(n)) || I.acr.get(n) || I.acr.get(strip(n)) || null; };
+const PSEUDO = new Map();
+const termOf = n => { const I = index(); n = String(n || "").trim(); const t = I.name.get(n) || I.name.get(strip(n)) || I.acr.get(n) || I.acr.get(strip(n)); if(t) return t;
+  const gi = I.grp.get(n) || I.grp.get(strip(n)); if(!gi) return null;
+  const key = gi.g.label + "|" + n; if(!PSEUDO.has(key)){ const nm = gi.g.items.find(([x]) => x === n || strip(x) === strip(n))?.[0] || n; PSEUDO.set(key, {t:nm, d:gi.d.replace(/[^。]$/, "$&。"), f:1, pseudo:1, g:gi.g, y:/^[A-Za-z][A-Za-z ]+$/.test(nm) ? "" : ""}); }
+  return PSEUDO.get(key); };
+/* 用語 → その用語が答えになる本試験形式の問題（具体例として使う） */
+const exQ = t => { const I = index(); if(!I.exq){ I.exq = new Map(); (G("QBANK") || []).forEach(q => { if(q.kind) return; const r = I.name.get(plain(q.opts[q.a])) || I.name.get(strip(plain(q.opts[q.a]))); if(r && !I.exq.has(r.t)) I.exq.set(r.t, q); }); } return I.exq.get(t.t) || null; };
+const qmoreOf = q => { const M = window.QMORE; if(!M || !/^b:\d+$/.test(q.id || "")) return null; return M[+q.id.slice(2)] || null; };
 const isAcr = s => /^[A-Za-z][A-Za-z0-9\-\/&+]*$/.test(s) && /[A-Z].*[A-Z]|^[A-Z]{2,}/.test(s);
 const acrOfTerm = t => { if(!t) return null; const m = /^([A-Za-z][A-Za-z0-9\-\/&+]*)\s*[：:]\s*(.+)$/.exec(t.y || ""); if(m) return [m[1], m[2]]; const s = strip(t.t); const GL = index().GL; if(GL[s]) return [s, GL[s][0]]; return null; };
 const glossOf = a => index().GL[a] || null;
@@ -113,7 +229,7 @@ const subject = q => {
   }
   const r = plain(q.opts[q.a]); const t = termOf(r); if(t) return {t};
   if(I.GL[r]) return {acr:r};
-  const hits = scan(q.q); if(hits.length) return hits[0].t ? {t:hits[0].t} : {acr:hits[0].a};
+  const hits = scan(q.q).filter(h => h.t || h.a); if(hits.length) return hits[0].t ? {t:hits[0].t} : {acr:hits[0].a};
   return {};
 };
 /* 本文に出てくる用語・略語を拾う */
@@ -122,7 +238,7 @@ const scan = text => {
   String(text || "").replace(I.RX, (m, j, e) => {
     const k = j || e; const t = termOf(k);
     const key = t ? t.t : k; if(seen.has(key)) return m; seen.add(key);
-    if(t) out.push({k, t}); else if(I.GL[k]) out.push({k, a:k});
+    if(t) out.push({k, t}); else if(I.GL[k]) out.push({k, a:k}); else if(MATHW[k]) out.push({k, mw:k});
     return m;
   });
   return out;
@@ -198,8 +314,14 @@ const table = (q, main) => {
   let rows = scan(text);
   if(main && !rows.some(r => r.t === main)) rows.unshift({k:main.t, t:main});
   rows = rows.slice(0, 10);
-  if(!rows.length) return "";
+  if(!rows.length){
+    const s = subject(q);
+    if(s.mz) rows.push({k:s.mz[1], mw2:[s.mz[1], s.mz[2][0][0]]});
+    else rows.push({k:plain(q.opts[q.a]), mw2:[plain(q.opts[q.a]).slice(0, 30), first(plain(q.exp || "")) || "この問題の答え"]});
+  }
   const tr = rows.map(r => {
+    if(r.mw2) return `<tr><th scope="row">${H(r.mw2[0])}</th><td>${H(r.mw2[1])}</td></tr>`;
+    if(r.mw) return `<tr><th scope="row">${H(r.k)}<div class="qg-read">${H(MATHW[r.k][0])}</div></th><td>${H(MATHW[r.k][1])}</td></tr>`;
     const t = r.t, a = t ? acrOfTerm(t) : [r.a, glossOf(r.a)?.[0] || ""];
     const nm = t ? t.t : r.a;
     let read = "", mean = "";
@@ -262,12 +384,24 @@ const build = (q, ok, chosen) => {
     if(!ex && q.kind === "order"){ const r = plain(q.opts[q.a]); ex = `正しい流れ：${r}`; fig ||= r.split(/\s*→\s*/).map((x, i) => `${"①②③④⑤⑥⑦⑧⑨"[i] || ""}${x}`).join(" → "); }
     if(!ex && q.kind === "odd" && s.grp){ const r = plain(q.opts[q.a]), rt = termOf(r), rg = I.grp.get(r)?.g || I.grp.get(strip(r))?.g; ex = `${r}${rt ? `（${first(rt.d).replace(/。$/, "")}）` : ""}は${rg ? `「${rg.label}」` : "別のグループ"}の用語。「${s.grp.label}」の${s.grp.items.slice(0, 2).map(([n, d]) => `${n}（${d}）`).join("や")}とは役割が違います。`; }
     if(!ex && t){ const d2 = String(t.d || "").trim().slice(first(t.d).length).trim(); if(d2) ex = `具体的には：${first(d2)}`; }
+    const qm = qmoreOf(q);
+    if(!ex && t && !q.kind && q.q.length <= 40){ ex = `この問題では「${plain(q.q)}」と問われ、答えは「${t.t}」です。`; }
+    if(!ex && t){ const bq = exQ(t); if(bq && bq.q !== q.q) ex = `本番ではこんな形で出ます：「${plain(bq.q).slice(0, 80)}${plain(bq.q).length > 80 ? "…" : ""}」→ 答え：${t.t}`; }
+    if(!ex && qm){ const l = qm.find(x => /例|たとえば|なら|とき/.test(x) && !/^[💡⚠]/.test(x)) || qm[1] || qm[0]; if(l) ex = l.replace(/^[①-⑳]\s*/, ""); }
     if(!ex && t && t.fig) ex = `図にすると：${figText(t.fig)}`;
+    if(!ex && t) ex = `問題文に「${first(t.d).replace(/。$/, "")}」のような説明が出たら、答えは「${t.t}」です。${t.k && !/まぎらわしい仲間/.test(t.k) ? `覚え方は「${t.k.replace(/。$/, "")}」。` : ""}`;
     if(!ex && s.acr){ ex = `${s.acr} は ${I.GL[s.acr][0]} の頭文字。単語の意味をつなげると「${I.GL[s.acr][1]}」になります。`; }
-    if(!why) why = SECWHY[q.sec] || "";
+    if(!why) why = SECWHY[q.sec] || SECWHY[t && SEC_OF_C[t.c]] || "基本情報の科目Aで出題される知識です。用語の意味と使う場面をセットで覚えると、文章が長い問題でも答えを選べます。";
     if(!fig && o) fig = `困りごと（${o.p.replace(/。$/, "").slice(0, 40)}${o.p.length > 41 ? "…" : ""}）→ 解決のアイデア（${(t ? t.t : okey)}）→ 残る弱点（${String(o.w || "").replace(/。$/, "").slice(0, 30)}${String(o.w || "").length > 31 ? "…" : ""}）`;
     if(!fig && g){ const tN = t ? t.t : ""; fig = `［${g.label}］の仲間：` + g.items.slice(0, 6).map(([n]) => n === tN || strip(n) === strip(tN) ? `【${n}】← これ` : n).join(" ／ "); }
+    if(!fig && qm){ const st = qm.filter(x => /^[①-⑳]/.test(x)); if(st.length >= 2) fig = st.slice(0, 4).join(" → "); }
     if(!fig){ const a = t ? acrOfTerm(t) : s.acr ? [s.acr, I.GL[s.acr][0]] : null; if(a && window.ACR_EXPLAIN){ const w = window.ACR_EXPLAIN(a[0], a[1]).words.filter(x => !x[3]); if(w.length) fig = w.map(([x, , m]) => `${x[0]}＝${x}${m ? `（${m}）` : ""}`).join(" ＋ ") + ` → ${a[0]}`; } }
+    if(!fig && qm && qm.length >= 2) fig = qm.filter(x => !/^[💡⚠]/.test(x)).slice(0, 3).map((x, i) => `${"①②③"[i]}${x.replace(/^[①-⑳]\s*/, "").slice(0, 45)}`).join(" → ");
+    if(!fig && t) fig = `［${t.t}］→ どんなもの？：${first(t.d).replace(/。$/, "").slice(0, 50)}${t.k && !/まぎらわしい仲間/.test(t.k) ? ` → 覚え方：${t.k.replace(/。$/, "").slice(0, 40)}` : ""}`;
+    if(!fig && !q.kind) fig = `問題文の条件 → ${String(first(plain(q.exp || ""))).replace(/。$/, "").slice(0, 60)} → 答え「${plain(q.opts[q.a])}」`;
+    if(!fig && s.acr) fig = `${s.acr}（${say(s.acr)}）→ ${I.GL[s.acr][0]} → 意味：${I.GL[s.acr][1]}`;
+    if(!fig || !ex){ const r = plain(q.opts[q.a]); fig ||= `4つの選択肢 → 仲間に入るもの3つ ／ 入らないもの1つ（${r}）`; ex ||= `「${r}」だけが、ほかの3つと違う分野の言葉です。${first(plain(q.exp || ""))}`; }
+    if(!ex && !q.kind) ex = `この問題では、${plain(q.q).replace(/[？?]$/, "").slice(0, 70)}…という場面で「${plain(q.opts[q.a])}」が答えになります。`;
     if(g){
       const tN = t ? t.t : "";
       const sibs = g.items.filter(([n]) => n !== tN && strip(n) !== strip(tN)).slice(0, 2);
@@ -276,6 +410,18 @@ const build = (q, ok, chosen) => {
     if(wrong){
       const wt = termOf(wrong), wd = q.why?.[wrong] || (wt ? first(wt.d) : "") || I.grp.get(wrong)?.d || "";
       if(wd) miss.unshift(wt || I.grp.get(wrong) ? `選んだ「${wrong}」は別物：${wd.replace(/。$/, "")}。` : `選んだ「${wrong.length > 30 ? wrong.slice(0, 30) + "…" : wrong}」が違う理由：${wd.replace(/。$/, "")}。`);
+    }
+  }
+  if(!miss.length && !s.mz){
+    const t = s.t || (s.acr ? termOf(s.acr) : null);
+    const sim = t && !t.pseudo ? (G("TERMS") || []).find(x => x !== t && x.c === t.c && [...strip(t.t)].some((ch, i, a) => { if(i > a.length - 3) return false; const w = a[i] + a[i + 1] + a[i + 2]; return !/システ|ステム|ネット|ワーク|データ|管理|分析|マネジ|ネジメ|ジメン|メント/.test(w) && strip(x.t).includes(w); })) : null;
+    if(sim) miss.push(`名前が似ている「${sim.t}」と混同しやすい。${sim.t}は${first(sim.d).replace(/。$/, "")}。`);
+    else if(t) miss.push(`名前だけで覚えて、何のためのものかを説明できない。「${t.t}＝${first(t.d).replace(/。$/, "").slice(0, 40)}」と一言で言えるようにする。`);
+    else if(!q.kind){
+      const dt = q.opts.map((o, i) => i === q.a ? null : termOf(plain(o))).find(Boolean);
+      if(dt) miss.push(`選択肢の「${dt.t}」と取り違えやすい。${dt.t}は${first(dt.d).replace(/。$/, "")}。`);
+      else if(/\d/.test(q.q)) miss.push("問題文の数字や単位（ビットとバイト、%など）を1つ読み落として、別の選択肢を選んでしまう。条件に線を引くつもりで読む。");
+      else miss.push("選択肢の言葉だけを見て選び、問題文の条件（だれが・何を・いつ）と合っているかを確かめない。");
     }
   }
   if(NEG.test(q.q)) miss.push(`「${NEG.exec(q.q)[1]}もの」を聞かれているのに、当てはまる方を選んでしまう。問題文の最後の聞き方を先に確かめる。`);
@@ -372,6 +518,10 @@ if(typeof ROUTES !== "undefined" && ROUTES.practice){
     return r;
   };
 }
+
+/* 最初に開いた画面にも英語名の読みを付ける（この部品より先に描かれた分） */
+const fillY = () => { try{ document.querySelectorAll(".ty").forEach(p => { if(p.querySelector(".qg-yread")) return; p.insertAdjacentHTML("beforeend", window.QG_YREAD(p.textContent)); }); }catch(e){} };
+setTimeout(fillY, 0); window.addEventListener("load", () => setTimeout(fillY, 50));
 
 /* ---------- 見た目 ---------- */
 const css = document.createElement("style");
