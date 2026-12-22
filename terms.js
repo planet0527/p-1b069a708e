@@ -423,7 +423,7 @@ function renderTerms(){
     const hidden = TM.hide && !TM.open[id];
     el.innerHTML = `
       <div class="term-top"><span class="tcat">${cat.name}</span><span class="stars" aria-label="頻出度${t.f}">${"★".repeat(t.f)}<span class="off">${"★".repeat(3-t.f)}</span></span>${t.n ? '<span class="newb">NEW</span>' : ""}<span style="flex:1"></span>${typeof bmBtn === "function" ? bmBtn("t:" + t.t) : ""}</div>
-      <h3>${t.t}</h3><p class="ty">${t.y}</p>
+      <h3>${t.t}</h3><p class="ty">${t.y}${window.QG_YREAD ? QG_YREAD(t.y) : ""}</p>
       ${hidden ? `<button type="button" class="reveal">答えを見る（図と説明）</button>` :
       `${t.easy ? `<p class="teasy"><span class="klbl">たとえると</span>${t.easy}</p>` : ""}<figure class="tfig">${TFig(t.fig, cat.color)}</figure>
       <p class="tdesc">${gl(t.d)}</p>

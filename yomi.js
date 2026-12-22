@@ -45,7 +45,12 @@ const Y = {
  "企図":"きと","惹起":"じゃっき","毀損":"きそん","棄損":"きそん","踏襲":"とうしゅう","齟齬":"そご","乖離":"かいり","逼迫":"ひっぱく","枯渇":"こかつ"
 };
 const KEYS = Object.keys(Y).sort((a, b) => b.length - a.length);
-const RE = new RegExp(KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+const escR = k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/* 英語の略語（CPU、LAN など）にも読みを付ける（acrwords.js の読み方）。英字の途中では付けない */
+const ACRS = (() => { try{ const g = typeof GLOSS !== "undefined" ? Object.keys(GLOSS) : []; return [...new Set(g)].filter(k => /^[A-Za-z][A-Za-z0-9&\-]*$/.test(k) && (k.match(/[A-Z]/g) || []).length >= 2 && !Y[k]); }catch(e){ return []; } })().sort((a, b) => b.length - a.length);
+const RE = new RegExp(KEYS.map(escR).join("|") + (ACRS.length && window.ACR_SAY ? "|(?<![A-Za-z0-9])(?:" + ACRS.map(escR).join("|") + ")(?![A-Za-z0-9])" : ""), "g");
+const readOf = w => Y[w] || (window.ACR_SAY ? window.ACR_SAY(w) : "");
+window.YOMI_Y = Y;
 const on = () => !((typeof S !== "undefined" && S.ui && S.ui.noYomi));
 const SKIP = "script,style,textarea,input,select,code,pre,svg,.yomi,.num,.tj-fig,.ht-logo";
 const BLOCK = ".q,.opt,.fb,.qm,.ex-box,.ex-point,.tj-dlg,.panel,.card,.lesson,.block,section,dialog,li";
@@ -54,7 +59,7 @@ function annotate(root){
   if(!on() || !root || root.nodeType !== 1) return;
   const seen = new WeakMap();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => {
-    if(!n.nodeValue || !/[一-鿿]/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+    if(!n.nodeValue || !/[一-鿿]|[A-Z][A-Za-z]/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
     const p = n.parentElement; if(!p || p.closest(SKIP) || p.closest("[data-noyomi]")) return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
   }});
@@ -71,7 +76,7 @@ function annotate(root){
       frag ||= document.createDocumentFragment();
       if(m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
       const sp = document.createElement("span");
-      sp.className = "yomi"; sp.dataset.r = Y[w]; sp.textContent = w;
+      sp.className = "yomi"; sp.dataset.r = readOf(w); if(!sp.dataset.r){ frag.appendChild(document.createTextNode(w)); last = m.index + w.length; continue; } sp.textContent = w;
       frag.appendChild(sp);
       last = m.index + w.length;
     }

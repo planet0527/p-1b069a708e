@@ -30,12 +30,12 @@ const DRILL = [];   // {mz, sec, q, opts, a, exp}
 function add(mz, q, right, wrongs, steps, sec = "basic"){
   const r = typeof right === "number" ? fmt(right) : String(right);
   const ws = [];
-  wrongs.forEach(w => { if(Object.is(w, -0)) return; const s = typeof w === "number" ? fmt(w) : String(w); if(s !== r && !ws.includes(s) && s !== "NaN" && s !== "Infinity") ws.push(s); });
+  wrongs.forEach(w => { if(Object.is(w, -0)) return; if(/チェックディジット/.test(q) && +w >= 10) return; const s = typeof w === "number" ? fmt(w) : String(w); if(s !== r && !ws.includes(s) && s !== "NaN" && s !== "Infinity") ws.push(s); });
   /* 足りないときは、正解の数を少しずらした「ありがちな計算ミス」で補う */
   const m = /^(−|-)?([\d,]+(?:\.\d+)?)(.*)$/.exec(r);
   if(ws.length < 3 && m && !/^[01]+(\.[01]+)?$/.test(r.replace(/,/g, "")) || ws.length < 3 && m && r.length <= 2){
     const n = (m[1] ? -1 : 1) * parseFloat(m[2].replace(/,/g, "")), tail = m[3];
-    [n + 1, n - 1, n * 2, n + 2, n + 10, n / 2, n * 10].forEach(v => { if(ws.length >= 3 || !isFinite(v) || (Number.isInteger(n) && !Number.isInteger(v)) || (n >= 0 && v < 0)) return; const t = fmt(+v.toFixed(4)) + tail; if(t !== r && !ws.includes(t)) ws.push(t); });
+    [n + 1, n - 1, n * 2, n + 2, n + 10, n / 2, n * 10].forEach(v => { if(ws.length >= 3 || !isFinite(v) || /チェックディジット/.test(q) && v >= 10 || (Number.isInteger(n) && !Number.isInteger(v)) || (n >= 0 && v < 0)) return; const t = fmt(+v.toFixed(4)) + tail; if(t !== r && !ws.includes(t)) ws.push(t); });
   }
   if(ws.length < 3){ (window.MATH_REJECT ||= []).push(mz + "｜" + q + "｜" + r + "｜" + ws.join("/")); return; }
   DRILL.push({mz, sec, q, opts:[r, ...ws.slice(0, 3)], a:0, steps,
@@ -337,10 +337,23 @@ hand("lp", "線形計画法で、利益が最大になる生産量はどこで�
   add("matrix", `行列 (${a} ${b} / ${c} ${d}) × (${e2} ${f} / ${g} ${h}) の${nm}は？`, m[k], [terms[0] * terms[1] * terms[2] * terms[3] || m[k] + 1, terms[0] * terms[3] + terms[2] * terms[1], terms[0] + terms[1] + terms[2] + terms[3]].map(v => v === m[k] ? v + 2 : v), [`左の${nm[0]}行目と右の${nm[2]}列目を、順にかけて足す`, `${terms[0]}×${terms[1]} ＋ ${terms[2]}×${terms[3]} ＝ ${m[k]}`]); });
 
 /* 問題演習にも入れる（kind:"math"） */
-const before = QBANK.length;
-DRILL.forEach(d => QBANK.push({sec:d.sec, kind:"math", mz:d.mz, q:`【数学】${d.q}`, opts:d.opts, a:0, exp:d.exp, ...(d.why ? {why:d.why} : {})}));
-if(typeof assignGenIds === "function") assignGenIds();
-window.MATH_DRILL = QBANK.slice(before);
+/* 作った問題を QBANK に入れる。あとから足すファイル（mathplus2.js など）も同じ道具で足せるようにする */
+window.MATH_DRILL = [];
+let flushed = 0;
+const seenQ = new Set();
+function flush(){
+  for(; flushed < DRILL.length; flushed++){
+    const d = DRILL[flushed], q = `【数学】${d.q}`;
+    if(seenQ.has(q)) continue;   // 同じ問題文は1回だけ
+    seenQ.add(q);
+    const x = {sec:d.sec, kind:"math", mz:d.mz, q, opts:d.opts, a:0, exp:d.exp, steps:d.steps, ...(d.why ? {why:d.why} : {})};
+    QBANK.push(x); window.MATH_DRILL.push(x);
+  }
+  if(typeof assignGenIds === "function") assignGenIds();
+}
+flush();
+const addTopics = list => { if(!MZ) return; list.forEach(([id, title, items, where, ex, fig, after]) => { if(MZ.some(m => m[0] === id)) return; const k = MZ.findIndex(m => m[0] === after); MZ.splice(k >= 0 ? k + 1 : MZ.length, 0, [id, title, items, where, ex, fig]); }); };
+window.MATH_KIT = {add, hand, flush, addTopics, FIGS, fmt, sup, sub, p2, frac, gcd, fact, P, Cn, ceilLog2, bin, DAYS};
 const byTopic = id => window.MATH_DRILL.filter(q => q.mz === id);
 
 /* ---------- 数学ずかんの中で解く ---------- */
@@ -376,7 +389,7 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("[data-mzdrill]"); if(!b) return;
   ev.preventDefault();
   const id = b.dataset.mzdrill, box = b.parentElement.querySelector(".mz-drun"), m = MZ && MZ.find(x => x[0] === id);
-  b.hidden = true; run(box, byTopic(id).map(q => ({...q, steps:(DRILL.find(d => `【数学】${d.q}` === q.q) || {}).steps})), m ? m[1] : "練習問題");
+  b.hidden = true; run(box, byTopic(id), m ? m[1] : "練習問題");
 });
 /* 数学ずかんのページの上に「数学ドリル」：全部の項目から10問 */
 if(typeof ROUTES !== "undefined" && typeof ROUTES.math === "function"){
@@ -387,7 +400,7 @@ if(typeof ROUTES !== "undefined" && typeof ROUTES.math === "function"){
     if(toc && !app.querySelector(".mz-all")){
       const p = document.createElement("section");
       p.className = "panel mz-all";
-      const all = window.MATH_DRILL.map(q => ({...q, steps:(DRILL.find(d => `【数学】${d.q}` === q.q) || {}).steps}));
+      const all = window.MATH_DRILL;
       p.innerHTML = `<h2 class="h3">✏️ 数学ドリル</h2><p class="small">全${MZ.length}項目・${all.length}問から、10問ずつ出します。各項目の中にも「この項目の練習問題」があります。問題演習の「∑ 数学」からも解けます。</p><button type="button" class="btn primary wide" data-mzall>10問はじめる</button><div class="mz-drun"></div>`;
       toc.after(p);
       p.querySelector("[data-mzall]").onclick = ev => { ev.target.hidden = true; run(p.querySelector(".mz-drun"), all, "数学ドリル"); };

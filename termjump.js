@@ -67,7 +67,7 @@ function open(ref){
   let body = "";
   if(ref.kind === "t"){
     const t = ref.t, hasWhy = whyOf(t.t);
-    body = `<h3>${e(t.t)}</h3>${t.y ? `<p class="small muted">${e(t.y)}</p>` : ""}
+    body = `<h3>${e(t.t)}</h3>${t.y ? `<p class="small muted">${e(t.y)}${window.QG_YREAD ? QG_YREAD(t.y) : ""}</p>` : ""}
       <p class="tj-d">${e(t.d)}</p>${figHTML(t)}
       ${t.k ? `<p class="tj-k"><b>覚え方</b>${e(t.k)}</p>` : ""}${t.easy ? `<p class="tj-k"><b>たとえると</b>${e(t.easy)}</p>` : ""}${t.ex ? `<p class="small"><b>例</b> ${e(t.ex)}</p>` : ""}
       ${typeof lvHTML === "function" ? lvHTML("t:" + t.t, true) : ""}
