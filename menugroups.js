@@ -11,7 +11,7 @@ const STAGES = [
   {key:"plan", no:"0", title:"進め方を決める", when:"最初と、迷ったとき", items:["#road","#badges","#guide"]},
   {key:"understand", no:"1", title:"読んで理解する", when:"初めて学ぶ分野。まず意味と理由をつかむ", items:["#notes","#why","#guidedeep"]},
   {key:"remember", no:"2", title:"用語を覚える", when:"理解したあと、くり返して定着させる", items:["#terms","#glossary","#cards","#game","#compare","#body"]},
-  {key:"calc", no:"3", title:"計算を身につける", when:"計算・表の読み取りは、覚えるより「解ける」ことが大事", items:["#calcbook","#formula","#drill","#calcbasics","#math"]},
+  {key:"calc", no:"3", title:"計算を身につける", when:"計算・表の読み取りは、覚えるより「解ける」ことが大事", items:["#calcbook","#formula","#drill","#calcbasics","#math","#mathbook"]},
   {key:"solve", no:"4", title:"問題を解く力をつける", when:"覚えた知識を、本番の問い方で使えるようにする", items:["#practice","#patterns","#play"]},
   {key:"check", no:"5", title:"本番形式で確かめる", when:"ひととおり終えたら、時間を計って実力を確かめる", items:["#test","#mock"]},
   {key:"review", no:"6", title:"見直す", when:"毎日。間違えた・自信のないところだけをくり返す", items:["#notebook","#marks"]}
@@ -32,7 +32,8 @@ const ROLE = {
   "#calcbook":"まずここ。公式→例題→自分で解くを1つずつ",
   "#guidedeep":"図を動かしたり例で確かめたりして、仕組みを理解する",
   "#calcbasics":"計算問題の解き方のコツと、ミスしやすい計算の基本",
-  "#math":"指数・対数・数列・関数など、基本情報で使う数学",
+  "#math":"指数・対数・数列・関数など、基本情報で使う数学（1ページで開け閉め）",
+  "#mathbook":"数学ずかんを1項目＝1ページで。分類別の一覧から選ぶ",
   "#formula":"式を忘れたときに引く（公式の辞書）",
   "#drill":"身につけた計算を、速く・たくさん解く",
   "#practice":"分野と答え方を選んで、数をこなす",

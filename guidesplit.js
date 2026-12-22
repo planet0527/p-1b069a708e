@@ -72,7 +72,7 @@ if(typeof MENU !== "undefined"){
   const add = (after, item) => { if(MENU.some(m => m.go === item.go)) return; const k = MENU.findIndex(m => m.go === after); MENU.splice(k < 0 ? MENU.length : k + 1, 0, item); };
   add("#guide", {go:"#guidedeep", icon:"深", title:"もっと深く理解する", color:"#0f766e", sub:() => "図・動く図・例で仕組みを理解（23項目）"});
   add("#drill", {go:"#calcbasics", icon:"基", title:"計算のきほん", color:"#b45309", sub:() => "解き方のコツ・単位・ミスしやすい計算"});
-  add("#calcbasics", {go:"#math", icon:"∑", title:"数学ずかん", color:"#1d4ed8", sub:() => "指数・対数・数列・関数・確率など16項目"});
+  add("#calcbasics", {go:"#math", icon:"∑", title:"数学ずかん", color:"#1d4ed8", sub:() => `指数・対数・数列・関数・確率など${(window.MATH_MZ || []).length}項目`});
 }
 ROUTES.guidedeep = function(){
   base.apply(this, arguments);

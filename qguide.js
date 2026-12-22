@@ -444,6 +444,7 @@ const build = (q, ok, chosen) => {
   </details>`;
 };
 window.QG_BUILD = build;
+window.QG_MATH = {MZIMP, MZMISS, MATHW};
 /* 用語ずかん・用語の説明窓：英語名に読みと単語ごとの意味を付ける */
 window.QG_YREAD = y => {
   try{
